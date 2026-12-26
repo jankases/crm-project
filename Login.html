@@ -45,10 +45,10 @@
 
       <!-- Footer Links -->
       <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-        <a href="#" class="login-footer-link" onclick="alert('โปรดติดต่อ Admin เพื่อขอรีเซ็ตรหัสผ่าน'); return false;">
+        <a href="#" class="login-footer-link" onclick="(window.customAlert ? window.customAlert('โปรดติดต่อ Admin เพื่อขอรีเซ็ตรหัสผ่าน', 'info') : null); return false;">
           <i class="fa-solid fa-file-signature me-1"></i> Forgot Password
         </a>
-        <a href="#" class="login-footer-link" onclick="alert('ฟังก์ชั่นนี้อยู่ระหว่างการพัฒนา'); return false;">
+        <a href="#" class="login-footer-link" onclick="(window.customAlert ? window.customAlert('ฟังก์ชั่นนี้อยู่ระหว่างการพัฒนา', 'info') : null); return false;">
           <i class="fa-solid fa-key me-1"></i> Change Password
         </a>
       </div>
@@ -72,7 +72,7 @@
     const password = passInput.value.trim();
 
     if (!email || !password) {
-      alert("⚠️ กรุณากรอก Email และ Password ให้ครบถ้วน");
+      (window.customAlert ? window.customAlert("⚠️ กรุณากรอก Email และ Password ให้ครบถ้วน", "warning") : console.warn("⚠️ กรุณากรอก Email และ Password ให้ครบถ้วน"));
       return;
     }
 
@@ -172,7 +172,7 @@
 
     } catch (err) {
       console.error("Login Error:", err);
-      alert("❌ " + err.message);
+      (window.customAlert ? window.customAlert("❌ " + err.message, "warning") : console.warn("❌ " + err.message));
       btn.disabled = false;
       btn.innerHTML = 'Log In';
     }
