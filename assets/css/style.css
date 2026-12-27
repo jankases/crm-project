@@ -3731,3 +3731,10 @@ body,
     padding: 3px 7px !important;
   }
 }
+
+/* Align 30px logo cleanly with 68px left rail (19 + 15 = 34px) and expanded rail (8 + 11 = 19px) */
+@media (min-width: 768px) {
+  .cx-hdr {
+    padding-left: 19px !important;
+  }
+}
