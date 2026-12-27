@@ -58,6 +58,7 @@ window.rowsPerPage = 20;
 
 window.currentDocPage = 1;
 window.docRowsPerPage = 20;
+window.docStatusFilter = '';
 
 window._isDocInitRunning = false;
 window.isDocInitialLoading = true;
@@ -591,7 +592,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
       window.DocManagerCache.myAllowedTerIds = allowedTerIds;
       window.DocManagerCache.myAllowedDocIds = allowedDocIds;
 
-      let docQuery = sb.from('Doctors').select('Specialty_ID, Specialty, DoctorType_ID, Type');
+      let docQuery = sb.from('Doctors').select('Doc_ID, Status, Specialty_ID, Specialty, DoctorType_ID, Type');
       if (!isGlobalViewer) {
         if (allowedDocIds.length > 0) {
           docQuery = docQuery.in('Doc_ID', allowedDocIds);
@@ -602,6 +603,29 @@ window.loadIndexDropdowns = async function(forceReload = false) {
 
       const docDistinctRes = await docQuery;
       const validDocsData = docDistinctRes.data || [];
+
+      // Compute scoped Doctor KPI stats from the single query (zero extra DB call)
+      const pendingMapForKpi = window.DocManagerCache.pendingDcrMap || {};
+      const pendingIds = [];
+      let activeCnt = 0;
+      let inactiveCnt = 0;
+      validDocsData.forEach(item => {
+        const st = String(item.Status || 'Active').trim();
+        if (st === 'Inactive') inactiveCnt++;
+        else activeCnt++;
+        const did = String(item.Doc_ID || '').trim();
+        if (did && pendingMapForKpi[did] && pendingIds.indexOf(did) === -1) {
+          pendingIds.push(did);
+        }
+      });
+      window.DocManagerCache.kpiStats = {
+        total: validDocsData.length,
+        active: activeCnt,
+        inactive: inactiveCnt,
+        pendingDcr: pendingIds.length,
+        pendingIds: pendingIds
+      };
+      if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
 
       window.DocManagerCache.indexLoaded = true;
 
@@ -778,6 +802,25 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       query = query.eq('DoctorType_ID', selectedTypes);
     }
 
+    if (window.docStatusFilter === 'Active') {
+      query = query.eq('Status', 'Active');
+    } else if (window.docStatusFilter === 'Inactive') {
+      query = query.eq('Status', 'Inactive');
+    } else if (window.docStatusFilter === 'DCR_PENDING') {
+      const statsPending = (window.DocManagerCache && window.DocManagerCache.kpiStats && Array.isArray(window.DocManagerCache.kpiStats.pendingIds))
+        ? window.DocManagerCache.kpiStats.pendingIds
+        : Object.keys((window.DocManagerCache && window.DocManagerCache.pendingDcrMap) || {});
+      if (statsPending.length > 0) {
+        query = query.in('Doc_ID', statsPending);
+      } else {
+        query = query.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+      }
+    }
+
+    if (typeof window.updateDocStatCardActiveUI === 'function') {
+      window.updateDocStatCardActiveUI(window.docStatusFilter || '');
+    }
+
     const sortCol = window.currentDocSortCol || 'Doc_Name';
     query = query.order(sortCol, { ascending: window.currentDocSortAsc });
 
@@ -809,6 +852,8 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
  window.renderDoctorTableServerSide = function() {
   const tbody = document.getElementById('doctorTableBody');
   if (!tbody) return;
+
+  if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
 
   const data = window.globalDoctors || [];
   const totalItems = window.totalDoctorsCount || 0;
@@ -977,11 +1022,15 @@ window.debouncedFilterDoctors = function() {
 window.clearDoctorFilters = function() {
   const clearTs = (id) => {
     const el = document.getElementById(id);
-    if (el && el.tomselect) el.tomselect.clear();
+    if (el && el.tomselect) el.tomselect.clear(true);
   };
-  window.clearDocSearchInput();
+  window.docStatusFilter = '';
+  if (typeof window.updateDocStatCardActiveUI === 'function') {
+    window.updateDocStatCardActiveUI('');
+  }
   clearTs('filterDocSpecialty');
   clearTs('filterDocType');
+  window.clearDocSearchInput();
 };
 
 window.sortDoctors = function(col) {
@@ -3500,3 +3549,55 @@ window.addEventListener('appLanguageChanged', function() {
 document.addEventListener('DOMContentLoaded', function() {
   setTimeout(window.renderTargetPeriodDropdown, 500);
 });
+
+
+// ==========================================
+// 📊 DOCTOR KPI STRIP & QUICK STATUS FILTER (v6.2)
+// ==========================================
+window.updateDocKpiCards = function() {
+  const stats = (window.DocManagerCache && window.DocManagerCache.kpiStats) || null;
+  const elTotal = document.getElementById('docKpiTotal');
+  const elActive = document.getElementById('docKpiActive');
+  const elPending = document.getElementById('docKpiPendingDcr');
+  const elInactive = document.getElementById('docKpiInactive');
+
+  if (stats) {
+    if (elTotal) elTotal.innerText = stats.total;
+    if (elActive) elActive.innerText = stats.active;
+    if (elPending) elPending.innerText = stats.pendingDcr;
+    if (elInactive) elInactive.innerText = stats.inactive;
+  } else {
+    const fallbackTotal = window.totalDoctorsCount || (window.globalDoctors ? window.globalDoctors.length : 0);
+    if (elTotal && elTotal.innerText === '-') elTotal.innerText = fallbackTotal;
+  }
+  window.updateDocStatCardActiveUI(window.docStatusFilter || '');
+};
+
+window.updateDocStatCardActiveUI = function(statusKey) {
+  const cAll = document.getElementById('docKpiCardAll');
+  const cAct = document.getElementById('docKpiCardActive');
+  const cPnd = document.getElementById('docKpiCardPendingDcr');
+  const cIna = document.getElementById('docKpiCardInactive');
+
+  [cAll, cAct, cPnd, cIna].forEach(c => {
+    if (c) c.classList.remove('active-total', 'active-submitted', 'active-pending', 'active-inactive');
+  });
+
+  if (statusKey === 'Active') {
+    if (cAct) cAct.classList.add('active-submitted');
+  } else if (statusKey === 'DCR_PENDING') {
+    if (cPnd) cPnd.classList.add('active-pending');
+  } else if (statusKey === 'Inactive') {
+    if (cIna) cIna.classList.add('active-inactive');
+  } else {
+    if (cAll) cAll.classList.add('active-total');
+  }
+};
+
+window.clickDocStatCard = function(statusKey) {
+  const nextStatus = (window.docStatusFilter === statusKey && statusKey !== '') ? '' : statusKey;
+  window.docStatusFilter = nextStatus;
+  window.updateDocStatCardActiveUI(nextStatus);
+  window.currentDocPage = 1;
+  window.loadDoctors(true, true);
+};
