@@ -223,15 +223,9 @@ async function loadComponent(page, _skipUnsavedCheck) {
         default: page = 'visit'; url = './pages/ManageVisits.html'; 
     }
 
-    const menuItems = document.querySelectorAll('.nav-menu-item');
-    menuItems.forEach(item => item.classList.remove('active'));
-    const targetMenu = document.querySelector(`.nav-menu-item[data-page="${page}"]`);
-    if (targetMenu) targetMenu.classList.add('active');
-
-    const ipadMenuItems = document.querySelectorAll('.sidebar-icon-btn');
-    ipadMenuItems.forEach(item => item.classList.remove('active'));
-    const targetIpadMenu = document.querySelector(`.sidebar-icon-btn.menu-${page}`);
-    if (targetIpadMenu) targetIpadMenu.classList.add('active');
+    if (typeof window.updateCrmShellActiveState === 'function') {
+        window.updateCrmShellActiveState(page);
+    }
 
     const mainContent = document.getElementById('mainContent');
     if (!mainContent) return;
@@ -566,3 +560,71 @@ function initIdleTimeout() {
 initIdleTimeout();
 
  
+
+// ==========================================
+// 🧭 CX SMART PLANNER LEFT APP RAIL CONTROLLER
+// ==========================================
+window.toggleCrmLeftRail = function(forceState) {
+    const rail = document.getElementById('crmLeftRail');
+    if (!rail) return;
+    const willExpand = typeof forceState === 'boolean' ? forceState : !rail.classList.contains('expanded');
+    rail.classList.toggle('expanded', willExpand);
+    localStorage.setItem('crmLeftRailExpanded', willExpand ? '1' : '0');
+
+    const ic = document.getElementById('crmRailCollapseIcon');
+    const txt = document.getElementById('crmRailCollapseText');
+    if (ic) ic.innerHTML = willExpand ? '<i class="fa-solid fa-chevron-left"></i>' : '<i class="fa-solid fa-chevron-right"></i>';
+    if (txt) txt.innerText = willExpand ? 'Collapse' : 'Expand';
+};
+
+window.updateCrmShellActiveState = function(page) {
+    const adminPages = ['organization', 'target', 'matrix', 'assignment', 'indexData', 'dcr', 'media', 'user'];
+    const isAdminPage = adminPages.includes(page);
+
+    document.querySelectorAll('.cx-rail-btn').forEach(btn => {
+        btn.classList.remove('active', 'active-visit', 'active-doctor', 'active-hospital', 'active-admin');
+    });
+
+    if (page === 'visit') {
+        const b = document.querySelector('.cx-rail-btn.menu-visit');
+        if (b) b.classList.add('active', 'active-visit');
+    } else if (page === 'doctor') {
+        const b = document.querySelector('.cx-rail-btn.menu-doctor');
+        if (b) b.classList.add('active', 'active-doctor');
+    } else if (page === 'hospital') {
+        const b = document.querySelector('.cx-rail-btn.menu-hospital');
+        if (b) b.classList.add('active', 'active-hospital');
+    } else if (isAdminPage) {
+        const b = document.querySelector('.cx-rail-btn.menu-admin');
+        if (b) b.classList.add('active', 'active-admin');
+    }
+
+    const chip = document.getElementById('crmActiveModChip');
+    if (chip) {
+        chip.classList.remove('mod-visit', 'mod-doctor', 'mod-hospital', 'mod-admin');
+        const metaMap = {
+            visit:        { cls: 'mod-visit',    ic: 'fa-calendar-check',  label: 'Visit Logs',       sub: 'Field Activity, Doctor Visit Logs & Relationship Tracker' },
+            doctor:       { cls: 'mod-doctor',   ic: 'fa-user-doctor',     label: 'Doctors',          sub: 'Doctor Profiles, Workplaces & Target Visits Management' },
+            hospital:     { cls: 'mod-hospital', ic: 'fa-hospital',        label: 'Hospitals',        sub: 'Hospital Directory, Provinces & Affiliated Doctors' },
+            organization: { cls: 'mod-admin',    ic: 'fa-sitemap',         label: 'Organization',     sub: 'Business Units, Teams, Products & Territory Structure' },
+            target:       { cls: 'mod-admin',    ic: 'fa-bullseye',        label: 'Manage Targets',   sub: 'Target Call Frequency Rules by Classification' },
+            matrix:       { cls: 'mod-admin',    ic: 'fa-border-all',      label: 'Matrix',           sub: 'Adoption & Potential Classification Rating Matrix' },
+            assignment:   { cls: 'mod-admin',    ic: 'fa-link',            label: 'Assignment',       sub: 'Doctor & Hospital Territory Mapping' },
+            indexData:    { cls: 'mod-admin',    ic: 'fa-list-ul',         label: 'Settings',         sub: 'System Master Data, Categories & Visit Form Config' },
+            dcr:          { cls: 'mod-admin',    ic: 'fa-file-signature',  label: 'DCR Approvals',    sub: 'Review & Approve Data Change Requests' },
+            media:        { cls: 'mod-admin',    ic: 'fa-file-powerpoint', label: 'Media Management', sub: 'e-Detailing Slides, PDFs & Video Library' },
+            user:         { cls: 'mod-admin',    ic: 'fa-users',           label: 'Users Management', sub: 'User Accounts, Roles & Territory Access Scopes' }
+        };
+        const m = metaMap[page] || metaMap.visit;
+        chip.classList.add(m.cls);
+        chip.innerHTML = `<i class="fa-solid ${m.ic}"></i><span>${m.label}</span>`;
+        const subEl = document.getElementById('crmHeaderSubtitle');
+        if (subEl) subEl.innerText = m.sub;
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem('crmLeftRailExpanded') === '1') {
+        window.toggleCrmLeftRail(true);
+    }
+});
