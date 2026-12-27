@@ -3665,3 +3665,12 @@ body,
     flex: 1 1 calc(50% - 4px) !important;
   }
 }
+
+
+/* ============================================================================
+   🩹 v6.3 HOTFIX: Lock hidden SPA views without touching Bootstrap d-none
+   ============================================================================ */
+#mainContent > .spa-page-view.d-none,
+.spa-page-view.d-none {
+  display: none !important;
+}
