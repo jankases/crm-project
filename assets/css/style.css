@@ -1782,7 +1782,6 @@ button.feature-action-btn-lg.has-data-samples i {
 /* ==========================================
    🌟 BOOTSTRAP D-NONE ULTIMATE OVERRIDE
    ========================================== */
-.d-none,
 #visitListView.d-none,
 #visitFormView.d-none,
 #doctorListView.d-none,
@@ -2445,9 +2444,7 @@ body,
   background: var(--cx-surface-header) !important;
   border-bottom: 1px solid #dce4f0 !important;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
-  min-height: 58px !important;
-  padding-top: 0.35rem !important;
-  padding-bottom: 0.35rem !important;
+  padding: 0 !important;
 }
 
 .cx-logo-mark {
@@ -3216,5 +3213,169 @@ body,
   }
   .cx-main-canvas {
     padding-bottom: 60px !important;
+  }
+}
+
+
+/* ============================================================================
+   ✨ CX SMART PLANNER HEADER POLISH & BUGFIX (v6.1)
+   - Restored Bootstrap responsive classes (removed bare .d-none override)
+   - Balanced 2-line Header Band + User Control Box (matches CX Smart Planner)
+   - Fixed EN/TH active gradient specificity
+   ============================================================================ */
+.cx-hdr {
+  padding: 6px 16px 6px 14px !important;
+  min-height: 60px !important;
+}
+
+.cx-hdr-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cx-brand-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  gap: 1px;
+}
+
+.cx-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.cx-brand-subtitle {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right User Control Box (CX Smart Planner style) */
+.cx-user-box {
+  background: #ffffff;
+  border: 1px solid #d8e2f0;
+  border-radius: 12px;
+  padding: 4px 10px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.cx-user-top-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.cx-user-bot-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  color: #64748b;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.cx-user-name-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.cx-user-name-inline i {
+  color: #1d4ed8;
+  font-size: 0.72rem;
+}
+
+.cx-hdr-divider {
+  width: 1px;
+  height: 16px;
+  background: #dce4f0;
+  flex-shrink: 0;
+}
+
+/* High-specificity fix for EN/TH gradient pill (beats earlier white pill rule) */
+.desktop-lang-wrapper {
+  background: #eef3fb !important;
+  border: 1px solid #d8e2f0 !important;
+  border-radius: 8px !important;
+  padding: 2px !important;
+  height: 26px !important;
+  box-shadow: none !important;
+}
+
+.desktop-lang-wrapper .desktop-lang-btn,
+.desktop-lang-wrapper button {
+  height: 20px !important;
+  min-height: 20px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  color: #475569 !important;
+}
+
+.desktop-lang-wrapper .desktop-lang-btn.active,
+.desktop-lang-wrapper button.active,
+.desktop-lang-wrapper button.btn-primary {
+  background: linear-gradient(135deg, #1482FA 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 5px rgba(20, 130, 250, 0.28) !important;
+}
+
+.desktop-lang-wrapper .desktop-lang-btn:not(.active):not(.btn-primary):hover,
+.desktop-lang-wrapper button:not(.active):not(.btn-primary):hover {
+  background: #dce8fc !important;
+  color: #0b3578 !important;
+}
+
+/* Sleek Logout Button inside User Control Box */
+#logoutBtn.cx-logout-btn {
+  padding: 3px 9px !important;
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+  border-radius: 7px !important;
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 1px solid #fca5a5 !important;
+  font-weight: 700 !important;
+}
+#logoutBtn.cx-logout-btn:hover {
+  background: #fecaca !important;
+  color: #991b1b !important;
+}
+#logoutBtn.cx-logout-btn i {
+  color: #b91c1c !important;
+}
+
+/* Mobile Header Spacing */
+@media (max-width: 575.98px) {
+  .cx-hdr {
+    padding: 6px 10px !important;
+    min-height: 52px !important;
+  }
+  .cx-user-box {
+    padding: 3px 6px;
+    border-radius: 10px;
   }
 }
