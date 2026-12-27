@@ -156,99 +156,129 @@
 
 <div class="container-fluid p-0 doc-module-wrapper">
 
-  <!-- ================= 1. LIST VIEW ================= -->
+  <!-- ================= 1. LIST VIEW (CX Smart Planner Compact Unified v6.2) ================= -->
   <div id="doctorListView" class="w-100 doc-view-container">
- 
-    <!-- HEADER -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mt-1 mb-2 gap-3 flex-shrink-0">
-      
-      <!-- 🌟 โซนซ้าย: Icon & Breadcrumb -->
-      <div class="d-flex align-items-center gap-2">
-        <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center shadow-xs" style="width: 30px; height: 30px;">
-          <i class="fa-solid fa-user-doctor" style="font-size: 0.9rem;"></i>
+
+    <!-- Compact Top Action & KPI Bar (No redundant title row!) -->
+    <div class="cx-page-topbar d-flex flex-wrap justify-content-between align-items-center gap-2 flex-shrink-0">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+
+        <div class="kpi-card-elevated kpi-border-blue kpi-card-clickable doc-kpi-card active-total" id="docKpiCardAll" onclick="window.clickDocStatCard('')">
+          <div class="kpi-icon-square bg-primary-subtle text-primary"><i class="fa-solid fa-user-doctor"></i></div>
+          <div class="d-flex flex-column justify-content-center overflow-hidden">
+            <span class="kpi-label-text" data-i18n="kpi_total_doctors">Total Doctors</span>
+            <span class="kpi-value-text text-primary" id="docKpiTotal">-</span>
+          </div>
         </div>
-        <div class="d-flex align-items-center flex-wrap gap-2">
-          <h6 class="text-dark fw-bold mb-0" data-i18n="doc_title" style="font-size: 1.05rem;">Doctor Profiles</h6>
-          <i class="fa-solid fa-chevron-right text-muted opacity-50" style="font-size: 0.7rem;"></i> 
-          <span class="text-muted fw-medium" data-i18n="desc_doc_profiles" style="font-size: 0.85rem;">Directory & Profile Management</span>
+
+        <div class="kpi-card-elevated kpi-border-emerald kpi-card-clickable doc-kpi-card" id="docKpiCardActive" onclick="window.clickDocStatCard('Active')">
+          <div class="kpi-icon-square bg-success-subtle text-success"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="d-flex flex-column justify-content-center overflow-hidden">
+            <span class="kpi-label-text" data-i18n="kpi_active_doctors">Active</span>
+            <span class="kpi-value-text text-success" id="docKpiActive">-</span>
+          </div>
         </div>
+
+        <div class="kpi-card-elevated kpi-border-amber kpi-card-clickable doc-kpi-card" id="docKpiCardPendingDcr" onclick="window.clickDocStatCard('DCR_PENDING')">
+          <div class="kpi-icon-square bg-warning-subtle text-warning"><i class="fa-solid fa-hourglass-half"></i></div>
+          <div class="d-flex flex-column justify-content-center overflow-hidden">
+            <span class="kpi-label-text" data-i18n="kpi_dcr_pending">DCR Pending</span>
+            <span class="kpi-value-text text-warning-emphasis" id="docKpiPendingDcr">-</span>
+          </div>
+        </div>
+
+        <div class="kpi-card-elevated kpi-border-slate kpi-card-clickable doc-kpi-card" id="docKpiCardInactive" onclick="window.clickDocStatCard('Inactive')">
+          <div class="kpi-icon-square bg-danger-subtle text-danger"><i class="fa-solid fa-user-slash"></i></div>
+          <div class="d-flex flex-column justify-content-center overflow-hidden">
+            <span class="kpi-label-text" data-i18n="kpi_inactive_doctors">Inactive</span>
+            <span class="kpi-value-text text-danger" id="docKpiInactive">-</span>
+          </div>
+        </div>
+
       </div>
 
-      <!-- โซนขวา: Action Buttons -->
-      <div class="d-flex gap-2">
+      <div class="d-flex gap-2 align-items-center ms-auto">
         <button type="button" class="btn btn-premium-icon" onclick="window.forceReloadDoctors()" id="btnRefreshDoctors" title="Refresh Data">
-          <i class="fa-solid fa-arrows-rotate fs-6"></i>
+          <i class="fa-solid fa-arrows-rotate"></i>
         </button>
-        <button type="button" class="btn btn-sm btn-premium-primary py-1.5 px-3" onclick="window.openAddDoctorView()">
+        <button type="button" class="btn btn-sm btn-premium-primary cx-btn-compact" onclick="window.openAddDoctorView()">
           <i class="fa-solid fa-plus me-1.5"></i><span data-i18n="btn_add_doctor">Add New Doctor</span>
         </button>
       </div>
-      
     </div>
 
-    <!-- MIDDLE CONTENT (Table) -->
+    <!-- Loading Card (sibling of #doctorMainContentContainer so .is-loading shows it properly!) -->
+    <div id="doctorTableLoading" class="card p-5 border-0 shadow-sm visit-card w-100 flex-grow-1 align-items-center justify-content-center">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <h6 class="fw-bold text-dark mb-1" id="docLoadingTitleText" data-i18n="status_loading">Loading Doctors...</h6>
+      <p class="text-muted small mb-0" id="docLoadingDescText" data-i18n="status_loading_desc">Retrieving doctors database and workplaces.</p>
+    </div>
+
+    <!-- UNIFIED SINGLE CARD: Integrated Filter Toolbar + Table + Sticky Pagination -->
     <div class="doc-content" id="doctorMainContentContainer">
-       <div class="card p-2 px-3 border-0 shadow-sm visit-card mb-2.5 doctor-filter-group visit-filter-compact w-100 flex-shrink-0" id="doctorFilterZoneGroup">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-          
-          <div class="d-flex align-items-center gap-2 flex-wrap">
-            <div style="width: 380px;">
-              <div class="input-group border bg-light-subtle overflow-hidden premium-radius align-items-center">
-                <span class="input-group-text bg-transparent border-0 ps-2.5 text-muted cursor-pointer"><i class="fa-solid fa-magnifying-glass"></i></span>
-                <input type="text" class="form-control border-0 bg-transparent shadow-none pe-1 fs-6" id="smartDocSearchInput" placeholder="Search Doctor Name or Hospital (EN/TH)..." data-i18n-placeholder="ph_search_doc_hosp" oninput="window.handleDocSearchInput(this)">
+      <div id="doctorListZone" class="card border-0 visit-card cx-unified-card w-100 flex-grow-1 d-flex flex-column" style="min-height: 0;">
+
+        <!-- Integrated Filter Toolbar -->
+        <div class="cx-integrated-toolbar doctor-filter-group visit-filter-compact w-100 flex-shrink-0" id="doctorFilterZoneGroup">
+          <div class="cx-toolbar-row">
+            <div class="cx-toolbar-search">
+              <div class="input-group border bg-white overflow-hidden premium-radius align-items-center">
+                <span class="input-group-text bg-transparent border-0 ps-2.5 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" class="form-control border-0 bg-transparent shadow-none pe-1" id="smartDocSearchInput" placeholder="Search Doctor Name or Hospital (EN/TH)..." data-i18n-placeholder="ph_search_doc_hosp" oninput="window.handleDocSearchInput(this)">
+                <button class="btn btn-link text-decoration-none border-0 bg-transparent px-2 d-none" type="button" id="btnClearDocSearch" onclick="window.clearDocSearchInput()" title="Clear search">
+                  <i class="fa-solid fa-circle-xmark text-secondary opacity-50"></i>
+                </button>
+                <button class="btn btn-link text-decoration-none text-muted border-0 bg-transparent px-2.5" type="button" id="btnMicDocSearch" onclick="window.toggleSpeechSearch('smartDocSearchInput', 'btnMicDocSearch', 'micDocSearchIcon')" title="Voice Search">
+                  <i class="fa-solid fa-microphone" id="micDocSearchIcon"></i>
+                </button>
               </div>
             </div>
-            <div style="width: 220px;">
+
+            <div class="cx-toolbar-select cx-sel-spec">
               <select id="filterDocSpecialty" onchange="window.filterDoctors()" multiple></select>
             </div>
-            <div style="width: 200px;">
+
+            <div class="cx-toolbar-select cx-sel-type">
               <select id="filterDocType" onchange="window.filterDoctors()" multiple></select>
             </div>
-          </div>
-          
-          <!-- ปุ่ม Clear -->
-          <div class="d-flex ms-auto">
-            <button class="btn btn-light border shadow-sm text-secondary premium-radius px-3 py-1.5" type="button" onclick="window.clearDoctorFilters()">
-              <i class="fa-solid fa-eraser me-2 text-danger"></i> <span class="small fw-semibold" data-i18n="btn_clear_filters">Clear Filters</span>
+
+            <button class="btn cx-btn-clear-flt flex-shrink-0" type="button" onclick="window.clearDoctorFilters()" title="Clear Filters">
+              <i class="fa-solid fa-eraser me-1.5 text-danger"></i><span data-i18n="btn_clear_filters">Clear Filters</span>
             </button>
           </div>
-          
         </div>
-      </div>
 
-      <div id="doctorTableLoading" class="card p-5 border-0 shadow-sm visit-card w-100 flex-grow-1 align-items-center justify-content-center">
-        <div class="spinner-border text-primary mb-3" style="width: 3.5rem; height: 3.5rem;" role="status"></div>
-        <h5 class="fw-bold text-dark mb-1" data-i18n="status_loading">Loading Doctors...</h5>
-      </div>
-
-      <div id="doctorListZone" class="card p-3 border-0 shadow-sm visit-card w-100 flex-grow-1 d-flex flex-column overflow-hidden" style="min-height: 0;">
-        <div class="flex-grow-1 overflow-y-auto" style="min-height: 0;">
-          <table class="table table-hover align-middle border-0 mb-0" style="font-size: 0.95rem;">
+        <!-- Table Scroll Area (Flush directly under toolbar) -->
+        <div class="flex-grow-1 overflow-y-auto table-scroll-inside cx-unified-table-wrap" style="min-height: 0;">
+          <table class="table table-hover align-middle border-0 mb-0 cx-compact-table">
             <thead class="table-custom-header text-center" style="position: sticky; top: 0; z-index: 10;">
               <tr>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctors('Doc_Name')"><span data-i18n="th_doc_name_en">Doctor (EN)</span> <i class="fa-solid fa-sort-up text-primary ms-1" id="icon-sort-doc-Doc_Name"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctors('Doc_Name_TH')"><span data-i18n="th_doc_name_th">Doctor (TH)</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Doc_Name_TH"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctors('Specialty')"><span data-i18n="th_specialty">Specialty</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Specialty"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctors('Hospital_ID')"><span data-i18n="th_primary_hosp">Primary Hospital</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Hospital_ID"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctors('Status')"><span data-i18n="th_status">Status</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Status"></i></th>
-                <th class="py-2.5" style="width: 50px;"></th>
+                <th class="text-start ps-3 sortable-th" onclick="window.sortDoctors('Doc_Name')"><span data-i18n="th_doc_name_en">Doctor (EN)</span> <i class="fa-solid fa-sort-up text-primary ms-1" id="icon-sort-doc-Doc_Name"></i></th>
+                <th class="sortable-th" onclick="window.sortDoctors('Doc_Name_TH')"><span data-i18n="th_doc_name_th">Doctor (TH)</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Doc_Name_TH"></i></th>
+                <th class="sortable-th" onclick="window.sortDoctors('Specialty')"><span data-i18n="th_specialty">Specialty</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Specialty"></i></th>
+                <th class="sortable-th" onclick="window.sortDoctors('Hospital_ID')"><span data-i18n="th_primary_hosp">Primary Hospital</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Hospital_ID"></i></th>
+                <th class="sortable-th" onclick="window.sortDoctors('Status')"><span data-i18n="th_status">Status</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doc-Status"></i></th>
+                <th style="width: 36px;"></th>
               </tr>
             </thead>
             <tbody id="doctorTableBody"></tbody>
           </table>
         </div>
-        <div id="doctorPaginationContainer" class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top flex-shrink-0 d-none">
+
+        <!-- Sticky Compact Pagination Footer -->
+        <div id="doctorPaginationContainer" class="cx-card-footer-bar d-flex flex-wrap justify-content-between align-items-center gap-2 flex-shrink-0 d-none">
           <div class="d-flex align-items-center">
             <label class="text-muted small fw-bold me-2 mb-0" data-i18n="lbl_show_rows">Show rows:</label>
-            <select class="form-select form-select-sm shadow-sm premium-radius" id="doctorRowsPerPage" onchange="window.changeDocRowsPerPage()" style="width: 80px;">
+            <select class="form-select form-select-sm shadow-xs premium-radius" id="doctorRowsPerPage" onchange="window.changeDocRowsPerPage()" style="width: 72px; min-height: 30px; height: 30px;">
               <option value="10">10</option>
               <option value="20" selected>20</option>
               <option value="50">50</option>
             </select>
-            <span class="text-muted small ms-3" id="doctorPageInfo">Showing 1 to 10 entries</span>
+            <span class="text-muted small ms-2.5" id="doctorPageInfo">-</span>
           </div>
           <nav aria-label="Page navigation"><ul class="pagination pagination-sm custom-pagination mb-0" id="doctorPagination"></ul></nav>
         </div>
+
       </div>
     </div>
   </div>
