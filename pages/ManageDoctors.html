@@ -202,7 +202,7 @@
           <i class="fa-solid fa-arrows-rotate"></i>
         </button>
         <button type="button" class="btn btn-sm btn-premium-primary cx-btn-compact" onclick="window.openAddDoctorView()">
-          <i class="fa-solid fa-plus me-1.5"></i><span data-i18n="btn_add_doctor">Add New Doctor</span>
+          <i class="fa-solid fa-plus me-2"></i><span data-i18n="btn_add_doctor">Add New Doctor</span>
         </button>
       </div>
     </div>
@@ -223,12 +223,12 @@
           <div class="cx-toolbar-row">
             <div class="cx-toolbar-search">
               <div class="input-group border bg-white overflow-hidden premium-radius align-items-center">
-                <span class="input-group-text bg-transparent border-0 ps-2.5 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <span class="input-group-text bg-transparent border-0 ps-2 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
                 <input type="text" class="form-control border-0 bg-transparent shadow-none pe-1" id="smartDocSearchInput" placeholder="Search Doctor Name or Hospital (EN/TH)..." data-i18n-placeholder="ph_search_doc_hosp" oninput="window.handleDocSearchInput(this)">
                 <button class="btn btn-link text-decoration-none border-0 bg-transparent px-2 d-none" type="button" id="btnClearDocSearch" onclick="window.clearDocSearchInput()" title="Clear search">
                   <i class="fa-solid fa-circle-xmark text-secondary opacity-50"></i>
                 </button>
-                <button class="btn btn-link text-decoration-none text-muted border-0 bg-transparent px-2.5" type="button" id="btnMicDocSearch" onclick="window.toggleSpeechSearch('smartDocSearchInput', 'btnMicDocSearch', 'micDocSearchIcon')" title="Voice Search">
+                <button class="btn btn-link text-decoration-none text-muted border-0 bg-transparent px-2" type="button" id="btnMicDocSearch" onclick="window.toggleSpeechSearch('smartDocSearchInput', 'btnMicDocSearch', 'micDocSearchIcon')" title="Voice Search">
                   <i class="fa-solid fa-microphone" id="micDocSearchIcon"></i>
                 </button>
               </div>
@@ -243,7 +243,7 @@
             </div>
 
             <button class="btn cx-btn-clear-flt flex-shrink-0" type="button" onclick="window.clearDoctorFilters()" title="Clear Filters">
-              <i class="fa-solid fa-eraser me-1.5 text-danger"></i><span data-i18n="btn_clear_filters">Clear Filters</span>
+              <i class="fa-solid fa-eraser me-2 text-danger"></i><span data-i18n="btn_clear_filters">Clear Filters</span>
             </button>
           </div>
         </div>
@@ -274,7 +274,7 @@
               <option value="20" selected>20</option>
               <option value="50">50</option>
             </select>
-            <span class="text-muted small ms-2.5" id="doctorPageInfo">-</span>
+            <span class="text-muted small ms-2" id="doctorPageInfo">-</span>
           </div>
           <nav aria-label="Page navigation"><ul class="pagination pagination-sm custom-pagination mb-0" id="doctorPagination"></ul></nav>
         </div>
