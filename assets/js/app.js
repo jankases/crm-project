@@ -105,11 +105,10 @@ function hasUnsavedChanges() {
     const visitFormView = document.getElementById('visitFormView');
 
     if (isVisible(visitPageView) && isVisible(visitFormView)) {
-        const details = document.getElementById('visitDetails')?.value.trim();
-        const insight = document.getElementById('visitInsight')?.value.trim();
-        const nextAction = document.getElementById('visitNextAction')?.value.trim();
-
-        if (details || insight || nextAction) {
+        const statusEl = document.getElementById('visitStatus');
+        const saveBtn = document.getElementById('saveVisitBtn');
+        const isReadOnly = (statusEl && statusEl.value === 'Submitted') || (saveBtn && saveBtn.dataset.mode === 'disabled');
+        if (!isReadOnly && window.isVisitFormChanged) {
             return appLang === 'en' 
                 ? "You have unsaved changes in the Visit Form. Are you sure you want to leave?" 
                 : "คุณมีข้อมูลการเยี่ยมที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่?";
@@ -185,11 +184,26 @@ async function ensureControllerLoaded(page) {
    CRM System - Main Router Engine (app.js)
    ========================================= */
 
-async function loadComponent(page) {
-    const confirmMsg = hasUnsavedChanges();
-    if (confirmMsg) {
-        const userConfirmed = confirm(confirmMsg);
-        if (!userConfirmed) return;
+async function loadComponent(page, _skipUnsavedCheck) {
+    if (!_skipUnsavedCheck) {
+        const confirmMsg = hasUnsavedChanges();
+        if (confirmMsg) {
+            const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+            const isEN = appLang === 'en';
+            if (typeof window.customConfirm === 'function') {
+                window.customConfirm(
+                    confirmMsg,
+                    function() {
+                        window.isVisitFormChanged = false;
+                        loadComponent(page, true);
+                    },
+                    isEN ? "Unsaved Changes" : "ยังไม่ได้บันทึกข้อมูล",
+                    isEN ? "Leave" : "ออก",
+                    isEN ? "Stay" : "อยู่ต่อ"
+                );
+                return;
+            }
+        }
     }
 
     let url = '';
