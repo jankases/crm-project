@@ -3674,3 +3674,60 @@ body,
 .spa-page-view.d-none {
   display: none !important;
 }
+
+
+/* ============================================================================
+   ✨ v6.4 POLISH: Compact Table Row Density (Desktop) + Touch-Friendly iPad
+   - Removes forced 36px height on tr/td so rows tighten to ~28–30px on Desktop
+   - Tightens table header & soft badge vertical padding
+   - Preserves comfortable row height on iPad / Mobile (< 1200px)
+   ============================================================================ */
+.cx-compact-table thead th,
+.table-scroll-inside thead th {
+  padding: 5px 8px !important;
+  line-height: 1.2 !important;
+}
+
+.table-scroll-inside .table tbody tr,
+.cx-compact-table tbody tr {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.table-scroll-inside table.table tbody tr td,
+.table-scroll-inside .table tbody tr td,
+.cx-compact-table tbody tr td {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  line-height: 1.15 !important;
+  vertical-align: middle !important;
+}
+
+.table-scroll-inside .badge,
+.table-scroll-inside .badge[class*="badge-soft-"],
+.cx-compact-table .badge {
+  padding: 2px 7px !important;
+  font-size: 0.73rem !important;
+  line-height: 1.15 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Keep comfortable tap target height on iPad & Mobile */
+@media (max-width: 1199.98px) {
+  .table-scroll-inside table.table tbody tr td,
+  .table-scroll-inside .table tbody tr td,
+  .cx-compact-table tbody tr td {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    line-height: 1.25 !important;
+  }
+  .table-scroll-inside .badge[class*="badge-soft-"],
+  .cx-compact-table .badge {
+    padding: 3px 7px !important;
+  }
+}
