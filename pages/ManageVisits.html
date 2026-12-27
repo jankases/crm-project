@@ -53,19 +53,19 @@
 
       <div class="d-flex gap-2 align-items-center flex-wrap ms-auto">
         <div class="d-flex bg-white p-1 border me-1 premium-radius shadow-xs">
-        <button type="button" class="btn btn-sm btn-premium-primary px-3 py-1.5 fw-bold premium-radius" id="btnToggleList" onclick="window.toggleMainView('list')"><i class="fa-solid fa-list me-2"></i> <span data-i18n="btn_list">List</span></button>
-        <button type="button" class="btn btn-sm text-secondary bg-transparent px-3 py-1.5 fw-bold border-0 premium-radius" id="btnToggleCal" onclick="window.toggleMainView('calendar')"><i class="fa-regular fa-calendar-days me-2"></i> <span data-i18n="btn_calendar">Calendar</span></button>
+        <button type="button" class="btn btn-sm btn-premium-primary px-3 py-1 fw-bold premium-radius" id="btnToggleList" onclick="window.toggleMainView('list')"><i class="fa-solid fa-list me-2"></i> <span data-i18n="btn_list">List</span></button>
+        <button type="button" class="btn btn-sm text-secondary bg-transparent px-3 py-1 fw-bold border-0 premium-radius" id="btnToggleCal" onclick="window.toggleMainView('calendar')"><i class="fa-regular fa-calendar-days me-2"></i> <span data-i18n="btn_calendar">Calendar</span></button>
       </div>
 
         <button type="button" class="btn btn-premium-icon" onclick="window.initVisitPage(true)" id="btnRefreshVisits" title="Refresh Data">
           <i class="fa-solid fa-arrows-rotate fs-6"></i>
         </button>
 
-        <button type="button" class="btn btn-sm btn-premium-secondary py-1.5 px-3" onclick="window.openAddTotModal()">
+        <button type="button" class="btn btn-sm btn-premium-secondary py-1 px-3" onclick="window.openAddTotModal()">
           <i class="fa-solid fa-umbrella-beach me-2"></i><span data-i18n="btn_add_tot">Add TOT</span>
         </button>
 
-        <button type="button" class="btn btn-sm btn-premium-primary py-1.5 px-3" onclick="window.openAddVisitView()">
+        <button type="button" class="btn btn-sm btn-premium-primary py-1 px-3" onclick="window.openAddVisitView()">
           <i class="fa-solid fa-plus me-2"></i><span data-i18n="btn_add_visit">Add New Visit</span>
         </button>
       </div>
@@ -91,7 +91,7 @@
             <!-- Smart Search Input -->
             <div class="cx-toolbar-search">
               <div class="input-group border bg-light-subtle overflow-hidden premium-radius align-items-center">
-                <span class="input-group-text bg-transparent border-0 ps-2.5 text-muted cursor-pointer" onclick="window.triggerSmartSearch()"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <span class="input-group-text bg-transparent border-0 ps-2 text-muted cursor-pointer" onclick="window.triggerSmartSearch()"><i class="fa-solid fa-magnifying-glass"></i></span>
                 
                 <input type="text" class="form-control border-0 bg-transparent shadow-none pe-1 fs-6" id="smartSearchInput" data-i18n-placeholder="opt_smart_search_ph" placeholder="Search Doctor, Hospital or Products..." onkeydown="if(event.key === 'Enter') { event.preventDefault(); window.triggerSmartSearch(); }" oninput="window.handleSearchInput(this)">
                 
@@ -99,7 +99,7 @@
                   <i class="fa-solid fa-circle-xmark text-secondary opacity-50"></i>
                 </button>
 
-                <button class="btn btn-link text-decoration-none text-muted border-0 bg-transparent px-2.5" type="button" id="btnMicSmartSearch" onclick="window.toggleSpeechSearch('smartSearchInput', 'btnMicSmartSearch', 'micSmartSearchIcon')"><i class="fa-solid fa-microphone" id="micSmartSearchIcon"></i></button>
+                <button class="btn btn-link text-decoration-none text-muted border-0 bg-transparent px-2" type="button" id="btnMicSmartSearch" onclick="window.toggleSpeechSearch('smartSearchInput', 'btnMicSmartSearch', 'micSmartSearchIcon')"><i class="fa-solid fa-microphone" id="micSmartSearchIcon"></i></button>
               </div>
             </div>
  
@@ -129,7 +129,7 @@
             <div class="dropdown position-relative">
               
               <!-- ปุ่มเปิดเมนู Advanced Filters -->
-              <button class="btn btn-light border shadow-sm text-secondary premium-radius px-4 py-1.5" type="button" id="btnAdvFilterDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" style="height: 38px;">
+              <button class="btn btn-light border shadow-sm text-secondary premium-radius px-4 py-1" type="button" id="btnAdvFilterDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" style="height: 38px;">
                 <i class="fa-solid fa-sliders me-2 text-primary"></i>
                 <span class="fw-semibold" data-i18n="btn_adv_filters">Advanced Filters</span>
               </button>
@@ -260,12 +260,12 @@
             <table class="table table-hover align-middle border-0 mb-0 cx-compact-table">
               <thead class="table-custom-header text-center">
                 <tr>
-                  <th class="sortable-th" onclick="window.sortVisits('date')"><span data-i18n="th_date">Date</span> <i class="fa-solid fa-sort-down text-primary ms-1.5" id="icon-sort-date"></i></th>
-                  <th class="text-start ps-3 sortable-th" onclick="window.sortVisits('doctor')"><span data-i18n="th_doctor">Doctor</span> <i class="fa-solid fa-sort text-muted ms-1.5" id="icon-sort-doctor"></i></th>
-                  <th class="sortable-th" onclick="window.sortVisits('hospital')"><span data-i18n="th_hospital">Hospital</span> <i class="fa-solid fa-sort text-muted ms-1.5" id="icon-sort-hospital"></i></th>
-                  <th class="sortable-th" onclick="window.sortVisits('products')"><span data-i18n="th_products">Products</span> <i class="fa-solid fa-sort text-muted ms-1.5" id="icon-sort-products"></i></th>
-                  <th class="sortable-th" onclick="window.sortVisits('purpose')"><span data-i18n="th_purpose">Purpose</span> <i class="fa-solid fa-sort text-muted ms-1.5" id="icon-sort-purpose"></i></th>
-                  <th class="sortable-th" onclick="window.sortVisits('status')"><span data-i18n="th_status">Status</span> <i class="fa-solid fa-sort text-muted ms-1.5" id="icon-sort-status"></i></th>
+                  <th class="sortable-th" onclick="window.sortVisits('date')"><span data-i18n="th_date">Date</span> <i class="fa-solid fa-sort-down text-primary ms-1" id="icon-sort-date"></i></th>
+                  <th class="text-start ps-3 sortable-th" onclick="window.sortVisits('doctor')"><span data-i18n="th_doctor">Doctor</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-doctor"></i></th>
+                  <th class="sortable-th" onclick="window.sortVisits('hospital')"><span data-i18n="th_hospital">Hospital</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-hospital"></i></th>
+                  <th class="sortable-th" onclick="window.sortVisits('products')"><span data-i18n="th_products">Products</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-products"></i></th>
+                  <th class="sortable-th" onclick="window.sortVisits('purpose')"><span data-i18n="th_purpose">Purpose</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-purpose"></i></th>
+                  <th class="sortable-th" onclick="window.sortVisits('status')"><span data-i18n="th_status">Status</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-status"></i></th>
                   <th style="width: 36px;"></th>
                 </tr>
               </thead>
@@ -282,7 +282,7 @@
               <option value="20" selected>20</option>
               <option value="50">50</option>
             </select>
-            <span class="text-muted small ms-2.5" id="visitPageInfo">-</span>
+            <span class="text-muted small ms-2" id="visitPageInfo">-</span>
           </div>
           <nav><ul class="pagination pagination-sm custom-pagination mb-0" id="visitPagination"></ul></nav>
         </div>
