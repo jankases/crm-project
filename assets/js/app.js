@@ -1,4 +1,9 @@
 // =========================================
+// 🌐 GLOBAL APP VERSION (Cache Control)
+// =========================================
+window.APP_VER = '6.7';
+
+// =========================================
 // CRM System - Language Dictionary & Functions
 // =========================================
 
@@ -76,7 +81,7 @@ window.addEventListener('load', async () => {
 
 async function loadLoginComponent() {
     try {
-        const response = await fetch('Login.html');
+        const response = await fetch(`Login.html?v=${window.APP_VER}`);
         if (!response.ok) throw new Error("File Login.html not found");
         const htmlText = await response.text();
         const container = document.getElementById('loginComponent');
@@ -154,17 +159,17 @@ window.loadScriptDynamically = function(url) {
 async function ensureControllerLoaded(page) {
     // กำหนดว่าหน้าไหน ต้องดึงไฟล์ JS ตัวไหนมาทำงาน (เพิ่มหน้าใหม่ในอนาคตได้ที่นี่เลย)
     const scriptMap = {
-        'visit': `assets/js/controllers/visitCtrl.js?v=${Date.now()}`,
-        'doctor': `assets/js/controllers/docCtrl.js?v=${Date.now()}`,
-        //'hospital': `assets/js/controllers/hospCtrl.js?v=${Date.now()}`,
-        'organization': `assets/js/controllers/orgCtrl.js?v=${Date.now()}`,
-        //'target': `assets/js/controllers/orgCtrl.js?v=${Date.now()}`,
-        'matrix': `assets/js/controllers/matrixCtrl.js?v=${Date.now()}`,
-        //'assignment': `assets/js/controllers/assignmentCtrl.js?v=${Date.now()}`,
-        'indexData': `assets/js/controllers/indexCtrl.js?v=${Date.now()}`
-        //'dcr': `assets/js/controllers/dcrCtrl.js?v=${Date.now()}`,
-        //'media': `assets/js/controllers/mediaCtrl.js?v=${Date.now()}`,
-        //'user': `assets/js/controllers/userCtrl.js?v=${Date.now()}`
+        'visit': `assets/js/controllers/visitCtrl.js?v=${window.APP_VER}`,
+        'doctor': `assets/js/controllers/docCtrl.js?v=${window.APP_VER}`,
+        //'hospital': `assets/js/controllers/hospCtrl.js?v=${window.APP_VER}`,
+        'organization': `assets/js/controllers/orgCtrl.js?v=${window.APP_VER}`,
+        //'target': `assets/js/controllers/orgCtrl.js?v=${window.APP_VER}`,
+        'matrix': `assets/js/controllers/matrixCtrl.js?v=${window.APP_VER}`,
+        //'assignment': `assets/js/controllers/assignmentCtrl.js?v=${window.APP_VER}`,
+        'indexData': `assets/js/controllers/indexCtrl.js?v=${window.APP_VER}`
+        //'dcr': `assets/js/controllers/dcrCtrl.js?v=${window.APP_VER}`,
+        //'media': `assets/js/controllers/mediaCtrl.js?v=${window.APP_VER}`,
+        //'user': `assets/js/controllers/userCtrl.js?v=${window.APP_VER}`
     };
  
 
@@ -275,16 +280,11 @@ async function loadComponent(page, _skipUnsavedCheck) {
             if (typeof window.forceReloadOrgData === 'function') await window.forceReloadOrgData();
         }
 
-        const navbarCollapse = document.getElementById('navbarNav');
-        if (navbarCollapse && navbarCollapse.classList.contains('show')) {
-            const bsCollapse = bootstrap.Collapse.getInstance(navbarCollapse);
-            if(bsCollapse) bsCollapse.hide();
-        }
         return;
     }
 
     try {
-        const response = await fetch(url);
+        const response = await fetch(`${url}?v=${window.APP_VER}`);
         if (!response.ok) throw new Error('File not found at ' + url);
         const html = await response.text();
 
@@ -331,11 +331,6 @@ async function loadComponent(page, _skipUnsavedCheck) {
             if (typeof window.forceReloadOrgData === 'function') await window.forceReloadOrgData();
         }
         
-        const navbarCollapse = document.getElementById('navbarNav');
-        if (navbarCollapse && navbarCollapse.classList.contains('show')) {
-             const bsCollapse = bootstrap.Collapse.getInstance(navbarCollapse);
-             if(bsCollapse) bsCollapse.hide();
-        }
         
         if (typeof setLanguage === 'function' && typeof currentLang !== 'undefined') setLanguage(currentLang);
 
@@ -578,19 +573,61 @@ initIdleTimeout();
  
 
 // ==========================================
-// 🧭 CX SMART PLANNER LEFT APP RAIL CONTROLLER
+// 🧭 CX SMART PLANNER LEFT APP RAIL CONTROLLER (v6.7)
 // ==========================================
+window._crmSubtitleFallback = {
+    visit:        'Field Activity, Doctor Visit Logs & Relationship Tracker',
+    doctor:       'Doctor Profiles, Workplaces & Target Visits Management',
+    hospital:     'Hospital Directory, Provinces & Affiliated Doctors',
+    organization: 'Organization — Business Units, Teams, Products & Territory Structure',
+    target:       'Manage Targets — Target Call Frequency Rules by Classification',
+    matrix:       'Matrix — Adoption & Potential Classification Rating Matrix',
+    assignment:   'Assignment — Doctor & Hospital Territory Mapping',
+    indexData:    'Settings — System Master Data, Categories & Visit Form Config',
+    dcr:          'DCR Approvals — Review & Approve Data Change Requests',
+    media:        'Media Management — e-Detailing Slides, PDFs & Video Library',
+    user:         'Users Management — User Accounts, Roles & Territory Access Scopes'
+};
+
+window.updateCrmHeaderSubtitle = function(page) {
+    const subEl = document.getElementById('crmHeaderSubtitle');
+    if (!subEl) return;
+    const keyPage = (page && window._crmSubtitleFallback[page]) ? page : 'visit';
+    const i18nKey = 'sub_' + keyPage;
+    let text = '';
+    if (typeof t === 'function') {
+        const translated = t(i18nKey);
+        if (translated && translated !== i18nKey) text = translated;
+    }
+    subEl.innerText = text || window._crmSubtitleFallback[keyPage];
+};
+
+window.updateRailCollapseLabel = function() {
+    const rail = document.getElementById('crmLeftRail');
+    const ic = document.getElementById('crmRailCollapseIcon');
+    const txt = document.getElementById('crmRailCollapseText');
+    const isExpanded = !!(rail && rail.classList.contains('expanded'));
+
+    if (ic) {
+        ic.innerHTML = isExpanded
+            ? '<i class="fa-solid fa-chevron-left"></i>'
+            : '<i class="fa-solid fa-chevron-right"></i>';
+    }
+    if (txt) {
+        const key = isExpanded ? 'btn_collapse' : 'btn_expand';
+        const fallback = isExpanded ? 'Collapse' : 'Expand';
+        const translated = (typeof t === 'function') ? t(key) : '';
+        txt.innerText = (translated && translated !== key) ? translated : fallback;
+    }
+};
+
 window.toggleCrmLeftRail = function(forceState) {
     const rail = document.getElementById('crmLeftRail');
     if (!rail) return;
     const willExpand = typeof forceState === 'boolean' ? forceState : !rail.classList.contains('expanded');
     rail.classList.toggle('expanded', willExpand);
     localStorage.setItem('crmLeftRailExpanded', willExpand ? '1' : '0');
-
-    const ic = document.getElementById('crmRailCollapseIcon');
-    const txt = document.getElementById('crmRailCollapseText');
-    if (ic) ic.innerHTML = willExpand ? '<i class="fa-solid fa-chevron-left"></i>' : '<i class="fa-solid fa-chevron-right"></i>';
-    if (txt) txt.innerText = willExpand ? 'Collapse' : 'Expand';
+    window.updateRailCollapseLabel();
 };
 
 window.updateCrmShellActiveState = function(page) {
@@ -615,25 +652,62 @@ window.updateCrmShellActiveState = function(page) {
         if (b) b.classList.add('active', 'active-admin');
     }
 
-    const subMap = {
-        visit:        'Field Activity, Doctor Visit Logs & Relationship Tracker',
-        doctor:       'Doctor Profiles, Workplaces & Target Visits Management',
-        hospital:     'Hospital Directory, Provinces & Affiliated Doctors',
-        organization: 'Organization — Business Units, Teams, Products & Territory Structure',
-        target:       'Manage Targets — Target Call Frequency Rules by Classification',
-        matrix:       'Matrix — Adoption & Potential Classification Rating Matrix',
-        assignment:   'Assignment — Doctor & Hospital Territory Mapping',
-        indexData:    'Settings — System Master Data, Categories & Visit Form Config',
-        dcr:          'DCR Approvals — Review & Approve Data Change Requests',
-        media:        'Media Management — e-Detailing Slides, PDFs & Video Library',
-        user:         'Users Management — User Accounts, Roles & Territory Access Scopes'
-    };
-    const subEl = document.getElementById('crmHeaderSubtitle');
-    if (subEl) subEl.innerText = subMap[page] || subMap.visit;
+    window.updateCrmHeaderSubtitle(page);
 };
+
+// Switch Admin menu direction cleanly: dropup on mobile bottom bar (< 768px), dropend on iPad/Desktop
+window.syncAdminDropdownDirection = function() {
+    const wrap = document.querySelector('.cx-rail-admin-wrap');
+    if (!wrap) return;
+    const menu = wrap.querySelector('.admin-dropdown-menu');
+    const isMobile = window.innerWidth < 768;
+
+    if (isMobile) {
+        wrap.classList.remove('dropend');
+        wrap.classList.add('dropup');
+        if (menu) {
+            menu.classList.remove('ms-2');
+            menu.classList.add('dropdown-menu-end', 'mb-2');
+        }
+    } else {
+        wrap.classList.remove('dropup');
+        wrap.classList.add('dropend');
+        if (menu) {
+            menu.classList.remove('dropdown-menu-end', 'mb-2');
+            menu.classList.add('ms-2');
+        }
+    }
+};
+
+// Warn user before refreshing/closing browser tab with unsaved Visit/Doctor changes
+window.addEventListener('beforeunload', function(e) {
+    const confirmMsg = (typeof hasUnsavedChanges === 'function') ? hasUnsavedChanges() : null;
+    if (confirmMsg) {
+        e.preventDefault();
+        e.returnValue = confirmMsg;
+        return confirmMsg;
+    }
+});
+
+// Keep header subtitle & rail toggle text synced when EN/TH language changes
+window.addEventListener('appLanguageChanged', function() {
+    window.updateCrmHeaderSubtitle(window._activeSpaPage || 'visit');
+    window.updateRailCollapseLabel();
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem('crmLeftRailExpanded') === '1') {
         window.toggleCrmLeftRail(true);
+    } else {
+        window.updateRailCollapseLabel();
+    }
+    window.updateCrmHeaderSubtitle(window._activeSpaPage || 'visit');
+    window.syncAdminDropdownDirection();
+
+    const adminBtn = document.getElementById('adminToolsDropdown');
+    if (adminBtn) {
+        adminBtn.addEventListener('show.bs.dropdown', window.syncAdminDropdownDirection);
     }
 });
+
+window.addEventListener('resize', window.syncAdminDropdownDirection);
