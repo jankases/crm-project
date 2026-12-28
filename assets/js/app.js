@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.0';
+window.APP_VER = '7.1';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
