@@ -225,7 +225,7 @@ const i18nDictionary = {
     opt_tot_pending: "⏳ Pending",
     btn_delete: "Delete",
 
-    btn_last_history: "📜 History",
+    btn_last_history: "History",
     lbl_location_coords: "Location Coordinates",
     lbl_sign_instruction: "Use finger or stylus to sign within the box below",
     lbl_sample_items_title: "Sample & Promo Items List",
@@ -292,7 +292,13 @@ const i18nDictionary = {
     sub_indexData: "Settings — System Master Data, Categories & Visit Form Config",
     sub_dcr: "DCR Approvals — Review & Approve Data Change Requests",
     sub_media: "Media Management — e-Detailing Slides, PDFs & Video Library",
-    sub_user: "Users Management — User Accounts, Roles & Territory Access Scopes"
+    sub_user: "Users Management — User Accounts, Roles & Territory Access Scopes",
+
+    // --- Visit Form Quick Controls & Status Options (v7.0) ---
+    btn_quick_now: "Now",
+    btn_quick_30m: "+30m",
+    opt_form_status_pending: "Pending",
+    opt_form_status_submitted: "Submitted"
   },
 
   th: {
@@ -517,7 +523,7 @@ const i18nDictionary = {
     opt_tot_pending: "⏳ รออนุมัติ (Pending)",
     btn_delete: "ลบรายการ",
 
-    btn_last_history: "📜 ประวัติเยี่ยม",
+    btn_last_history: "ประวัติเยี่ยม",
     lbl_location_coords: "พิกัดตำแหน่ง",
     lbl_sign_instruction: "ใช้นิ้วหรือปากกา Stylus วาดลายเซ็นภายในกรอบด้านล่าง",
     lbl_sample_items_title: "รายการของแจก / สินค้าตัวอย่าง",
@@ -584,7 +590,13 @@ const i18nDictionary = {
     sub_indexData: "ตั้งค่าระบบ — ข้อมูลหลัก หมวดหมู่ และค่าตั้งต้นฟอร์มเยี่ยม",
     sub_dcr: "อนุมัติคำขอแก้ไขข้อมูล — ตรวจสอบและอนุมัติรายการ DCR",
     sub_media: "จัดการสื่อ — สไลด์นำเสนอ PDF และวิดีโอ",
-    sub_user: "จัดการผู้ใช้งาน — บัญชี บทบาท และสิทธิ์การเข้าถึงเขตพื้นที่"
+    sub_user: "จัดการผู้ใช้งาน — บัญชี บทบาท และสิทธิ์การเข้าถึงเขตพื้นที่",
+
+    // --- Visit Form Quick Controls & Status Options (v7.0) ---
+    btn_quick_now: "ตอนนี้",
+    btn_quick_30m: "+30 น.",
+    opt_form_status_pending: "ฉบับร่าง",
+    opt_form_status_submitted: "ส่งแล้ว"
   }
 };
 
