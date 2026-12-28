@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '6.7';
+window.APP_VER = '6.9';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -628,6 +628,11 @@ window.toggleCrmLeftRail = function(forceState) {
     rail.classList.toggle('expanded', willExpand);
     localStorage.setItem('crmLeftRailExpanded', willExpand ? '1' : '0');
     window.updateRailCollapseLabel();
+    setTimeout(function() {
+        if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
+            window.globalCalendarInstance.updateSize();
+        }
+    }, 240);
 };
 
 window.updateCrmShellActiveState = function(page) {
@@ -696,7 +701,8 @@ window.addEventListener('appLanguageChanged', function() {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (localStorage.getItem('crmLeftRailExpanded') === '1') {
+    // Only auto-expand left rail on Desktop / iPad Landscape (>= 1024px) to preserve space on iPad Portrait
+    if (localStorage.getItem('crmLeftRailExpanded') === '1' && window.innerWidth >= 1024) {
         window.toggleCrmLeftRail(true);
     } else {
         window.updateRailCollapseLabel();
@@ -711,3 +717,11 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 window.addEventListener('resize', window.syncAdminDropdownDirection);
+window.addEventListener('orientationchange', function() {
+    setTimeout(function() {
+        window.syncAdminDropdownDirection();
+        if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
+            window.globalCalendarInstance.updateSize();
+        }
+    }, 250);
+});
