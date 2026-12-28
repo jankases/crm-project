@@ -302,8 +302,8 @@
     <form id="visitForm" onsubmit="window.handleSaveVisit(event)" novalidate class="h-100 d-flex flex-column justify-content-between">
       <input type="hidden" id="visitId">
 
-      <!-- Top Header Bar -->
-      <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0">
+      <!-- Top Header Bar (v7.1 balanced spacing) -->
+      <div class="d-flex align-items-center justify-content-between flex-shrink-0 cx-visit-form-topbar">
         <div class="d-flex align-items-center gap-2">
           <button type="button" class="btn btn-sm btn-light border bg-white text-secondary shadow-xs fw-bold rounded-pill px-3 d-inline-flex align-items-center me-1" style="height: 36px;" onclick="window.cancelVisitForm()">
             <i class="fa-solid fa-arrow-left me-2 text-primary"></i><span data-i18n="btn_back">Back</span>
@@ -345,11 +345,11 @@
 
       <!-- Main Cards Grid Container -->
       <!-- 🌟 [FIX]: เอา overflow-hidden ออกเพื่อป้องกันเงาการ์ดหาย และเติม min-height: 0 -->
-      <div class="row g-3 flex-grow-1 my-1" style="min-height: 0; margin-bottom: 0.75rem !important;">
+      <div class="row gx-3 gy-0 flex-grow-1 cx-visit-form-grid" style="min-height: 0;">
         
         <!-- 🔹 Left Column (Visit Information & Evidences) -->
         <!-- 🌟 [FIX]: อัปเกรดจุดพับหน้าจอจาก lg เป็น xl เพื่อให้ iPad แนวนอนจัดเป็นคอลัมน์เดียวเหมือนหน้า Doctor -->
-        <div class="col-12 col-xl-5 d-flex flex-column h-100 mb-3 mb-xl-0" style="min-height: 0;">
+        <div class="col-12 col-xl-5 d-flex flex-column h-100 cx-visit-form-col-left" style="min-height: 0;">
           <div class="p-3 rounded-4 border bg-white h-100 d-flex flex-column justify-content-between shadow-xs" style="border-radius: 18px !important;">
             <div>
               <!-- ไอคอนหัวข้อ -->
@@ -524,14 +524,18 @@
 
       </div>
 
-      <!-- 📌 FULL-WIDTH FLOATING STICKY ACTION BAR (v7.0 — Back sits at top-left, no duplicate Cancel) -->
+      <!-- 📌 FULL-WIDTH FLOATING STICKY ACTION BAR (v7.1 — Centered Status Pill + FontAwesome Icon) -->
       <div class="full-width-action-bar rounded-4 border bg-white py-2 px-3 px-md-4 shadow-sm d-flex align-items-center justify-content-end flex-wrap flex-shrink-0 gap-3" style="border-radius: 16px !important;">
-        <div class="d-flex align-items-center gap-2" style="min-width: 190px;">
-          <label class="compact-label mb-0 text-secondary text-nowrap" data-i18n="lbl_status">Status</label>
-          <select class="form-select form-select-sm shadow-xs fw-bold rounded-3 flex-grow-1 is-status-pending" id="visitStatus" onchange="if(typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle(); if(typeof window.loadProductMedia === 'function') window.loadProductMedia();">
-            <option value="Pending" id="formOptPending" data-i18n="opt_form_status_pending">Pending</option>
-            <option value="Submitted" id="formOptSubmitted" data-i18n="opt_form_status_submitted">Submitted</option>
-          </select>
+        <div class="cx-status-field d-flex align-items-center gap-2">
+          <label class="compact-label mb-0 text-secondary text-nowrap" for="visitStatus" data-i18n="lbl_status">Status</label>
+          <div class="cx-status-select-wrap is-status-pending" id="visitStatusWrap">
+            <i class="fa-solid fa-hourglass-half cx-status-icon" id="visitStatusIcon" aria-hidden="true"></i>
+            <select class="form-select form-select-sm shadow-none fw-bold is-status-pending" id="visitStatus" onchange="if(typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle(); if(typeof window.loadProductMedia === 'function') window.loadProductMedia();">
+              <option value="Pending" id="formOptPending" data-i18n="opt_form_status_pending">Pending</option>
+              <option value="Submitted" id="formOptSubmitted" data-i18n="opt_form_status_submitted">Submitted</option>
+            </select>
+            <span class="cx-status-readonly-text" id="visitStatusReadonlyText" aria-live="polite">Pending</span>
+          </div>
         </div>
 
         <button type="submit" class="btn btn-sm btn-premium-primary px-4 py-2 rounded-3 shadow-sm d-inline-flex align-items-center justify-content-center" id="saveVisitBtn" data-mode="save" data-state-key="save">
