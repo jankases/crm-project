@@ -349,7 +349,13 @@ window.updateFormUserInfo = function(repObj, fallbackTerrId, visitData) {
   var cache = window.VisitManagerCache || {};
   var userRole = targetUser ? String(targetUser.Role || targetUser.role || '').trim() : '';
   var userRoleLower = userRole.toLowerCase();
-  var rawTerrId = targetUser ? String(targetUser.Territory_ID || targetUser.territory_id || '').trim() : (visitData ? String(visitData.Territory_ID || '').trim() : '');
+  var crmSessionUser = null;
+  try { crmSessionUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch(e) {}
+  var isSameAsCurrent = !!(targetUser && crmSessionUser && String(targetUser.Rep_ID || targetUser.Email || '').trim().toLowerCase() === String(crmSessionUser.Rep_ID || crmSessionUser.Email || '').trim().toLowerCase());
+
+  var rawTerrId = targetUser ? String(targetUser.Territory_ID || targetUser.territory_id || fallbackTerrId || '').trim() : (visitData ? String(visitData.Territory_ID || '').trim() : String(fallbackTerrId || '').trim());
+  var rawTeamId = targetUser ? String(targetUser.Team_ID || targetUser.team_id || (isSameAsCurrent ? (window.myUserTeamId || '') : '') || rawTerrId || '').trim() : rawTerrId;
+  var rawBuId = targetUser ? String(targetUser.BU_ID || targetUser.bu_id || (isSameAsCurrent ? (window.myUserBuId || '') : '') || rawTerrId || '').trim() : rawTerrId;
 
   if (userRoleLower === 'sales' || userRoleLower === 'sales rep' || userRoleLower === 'rep') {
     labelText = appLang === 'th' ? 'เขตพื้นที่ (Territory)' : 'Territory';
@@ -360,14 +366,14 @@ window.updateFormUserInfo = function(repObj, fallbackTerrId, visitData) {
   } else if (userRoleLower === 'manager' || userRoleLower === 'sales manager') {
     labelText = appLang === 'th' ? 'ทีมที่ดูแล (Team)' : 'Team';
     var teams = cache.teams || window.globalTeamList || [];
-    var tObj = teams.find(function(tm) { return String(tm.Team_ID || tm.id || tm.Team) === rawTerrId; });
-    locNameShow = tObj ? (tObj.Team || tObj.Team_Name) : '-';
+    var tObj = teams.find(function(tm) { return String(tm.Team_ID || tm.id || tm.Team) === rawTeamId; });
+    locNameShow = tObj ? (tObj.Team || tObj.Team_Name) : (targetUser && (targetUser.Team || targetUser.Team_Name) ? (targetUser.Team || targetUser.Team_Name) : '-');
 
   } else if (userRoleLower.indexOf('bu') !== -1 || userRoleLower.indexOf('head') !== -1) {
     labelText = appLang === 'th' ? 'หน่วยธุรกิจ (BU)' : 'Business Unit';
-    var bus = cache.bus || window.globalBuList || [];
-    var bObj = bus.find(function(b) { return String(b.BU_ID || b.id || b.BU) === rawTerrId; });
-    locNameShow = bObj ? (bObj.BU || bObj.BU_Name) : '-';
+    var bus = cache.bus || window.globalBuList || window.globalBUs || [];
+    var bObj = bus.find(function(b) { return String(b.BU_ID || b.id || b.BU) === rawBuId; });
+    locNameShow = bObj ? (bObj.BU || bObj.BU_Name) : (targetUser && (targetUser.BU || targetUser.BU_Name) ? (targetUser.BU || targetUser.BU_Name) : '-');
 
   } else if (userRole !== '') {
     labelText = appLang === 'th' ? 'บทบาท (Role)' : 'Role';
@@ -1033,7 +1039,7 @@ window.handleSaveTot = async function(e) {
       var msgErr = appLang === 'en' ? "Error: " : "เกิดข้อผิดพลาด: ";
       if (window.showToast) window.showToast(msgErr + err.message, "error");
   } finally {
-      if(btn) { btn.disabled = false; btn.innerHTML = '💾 Save'; }
+      if(btn) { btn.disabled = false; var _totSaveLbl = (typeof window.t === 'function' && window.t('btn_save') !== 'btn_save') ? window.t('btn_save') : (appLang === 'th' ? 'บันทึก' : 'Save'); btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span data-i18n="btn_save">' + _totSaveLbl + '</span>'; }
   }
 };
 
@@ -1203,7 +1209,9 @@ window.handleSaveTot = async function(e) {
             sb.from('Territory').select('Territory_ID, Territory, Team_ID'),
             sb.from('IndexType').select('*'),
             sb.from('Index').select('*').order('Value', { ascending: true }),
-            sb.from('Rep_Users').select('Rep_ID, Rep_Name, Email, Role, Team_ID, Territory_ID')
+            sb.from('Rep_Users').select('Rep_ID, Rep_Name, Email, Role, BU_ID, Team_ID, Territory_ID'),
+            sb.from('Team').select('*'),
+            sb.from('BU').select('*')
         ];
 
         var results = await Promise.all(promises);
@@ -1214,6 +1222,8 @@ window.handleSaveTot = async function(e) {
         window.VisitManagerCache.indexTypes = (results[3] && results[3].data) ? results[3].data : [];
         window.VisitManagerCache.indexes = (results[4] && results[4].data) ? results[4].data : [];
         window.VisitManagerCache.users = (results[5] && results[5].data) ? results[5].data : [];
+        window.VisitManagerCache.teams = (results[6] && results[6].data) ? results[6].data : [];
+        window.VisitManagerCache.bus = (results[7] && results[7].data) ? results[7].data : [];
         window.VisitManagerCache.dropdownsLoaded = true;
     }
 
@@ -1221,6 +1231,14 @@ window.handleSaveTot = async function(e) {
     window.globalProductsList = window.VisitManagerCache.products || [];
     window.globalTerritoryList = window.VisitManagerCache.territories || [];
     window.globalUsersList = window.VisitManagerCache.users || [];
+    window.globalTeamList = window.VisitManagerCache.teams || window.globalTeamList || [];
+    window.globalBuList = window.VisitManagerCache.bus || window.globalBuList || [];
+
+    var openFormEl = document.getElementById('visitFormView');
+    var openVisitIdEl = document.getElementById('visitId');
+    if (openFormEl && !openFormEl.classList.contains('d-none') && (!openVisitIdEl || !openVisitIdEl.value)) {
+        if (typeof window.initUserInfo === 'function') window.initUserInfo();
+    }
 
     if (typeof window.buildDataIndexes === 'function') window.buildDataIndexes(); 
 
@@ -2878,7 +2896,7 @@ window.toggleVisitFormEditable = function(isEditable) {
 
   var appLangTitle = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
   var titleTextEdit = (typeof window.t === 'function') ? window.t('title_edit_visit') : (appLangTitle === 'th' ? 'แก้ไขข้อมูลการเยี่ยม' : 'Edit Visit');
-  document.getElementById('formVisitTitle').innerHTML = '✏️ <span data-i18n="title_edit_visit">' + titleTextEdit + '</span>';
+  document.getElementById('formVisitTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-primary me-2"></i><span data-i18n="title_edit_visit">' + titleTextEdit + '</span>';
 
   if (v) {
       var userList = window.globalUsersList || (window.VisitManagerCache ? window.VisitManagerCache.users : []) || [];
@@ -2909,6 +2927,7 @@ window.toggleVisitFormEditable = function(isEditable) {
       document.getElementById('visitInsight').value = v.Insight || ''; 
       document.getElementById('visitNextAction').value = v.Next_Action || '';
       document.getElementById('visitStatus').value = v.Status || 'Pending';
+      if (typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle();
       
       var chkCoach = document.getElementById('visitIsCoaching');
       var coachWrapper = document.getElementById('visitCoachWrapper');
@@ -3068,45 +3087,51 @@ window.toggleVisitFormEditable = function(isEditable) {
   if (isPendingUnlock) {
     if (typeof window.toggleVisitFormEditable === 'function') window.toggleVisitFormEditable(false);
     if (btn) {
-      btn.disabled = true; 
-      btn.className = 'btn btn-premium-locked px-4';
-      btn.innerHTML = '<i class="fa-solid fa-clock me-1"></i>' + (currentAppLang === 'en' ? 'Pending Unlock' : 'รอแอดมินปลดล็อก'); 
+      btn.disabled = true;
+      btn.className = 'btn btn-sm btn-premium-locked px-4 py-2 rounded-3 d-inline-flex align-items-center justify-content-center';
+      btn.innerHTML = '<i class="fa-solid fa-clock me-2"></i><span>' + (currentAppLang === 'en' ? 'Pending Unlock' : 'รอแอดมินปลดล็อก') + '</span>';
       btn.dataset.mode = 'disabled';
+      btn.dataset.stateKey = 'pending_unlock';
     }
   } else if (v && v.Status === 'Submitted') {
     if (typeof window.toggleVisitFormEditable === 'function') window.toggleVisitFormEditable(false);
     if (btn) {
       if (canEdit) {
-        btn.disabled = false; 
-        btn.className = 'btn btn-premium-warning px-4';
-        btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole me-1"></i>' + (currentAppLang === 'en' ? 'Request Unlock' : 'ขอปลดล็อกแก้ไข'); 
+        btn.disabled = false;
+        btn.className = 'btn btn-sm btn-premium-warning px-4 py-2 rounded-3 d-inline-flex align-items-center justify-content-center';
+        btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole me-2"></i><span>' + (currentAppLang === 'en' ? 'Request Unlock' : 'ขอปลดล็อกแก้ไข') + '</span>';
         btn.dataset.mode = 'request_unlock';
+        btn.dataset.stateKey = 'request_unlock';
       } else {
-        btn.disabled = true; 
-        btn.className = 'btn btn-premium-locked px-4';
-        btn.innerHTML = '<i class="fa-solid fa-lock me-1"></i>' + (currentAppLang === 'en' ? 'Read-Only' : 'ดูได้อย่างเดียว'); 
+        btn.disabled = true;
+        btn.className = 'btn btn-sm btn-premium-locked px-4 py-2 rounded-3 d-inline-flex align-items-center justify-content-center';
+        btn.innerHTML = '<i class="fa-solid fa-lock me-2"></i><span>' + (currentAppLang === 'en' ? 'Read-Only' : 'ดูได้อย่างเดียว') + '</span>';
         btn.dataset.mode = 'disabled';
+        btn.dataset.stateKey = 'read_only';
       }
     }
   } else {
     if (canEdit) {
       if (typeof window.toggleVisitFormEditable === 'function') window.toggleVisitFormEditable(true);
       if (btn) {
-        btn.disabled = false; 
-        btn.className = 'btn btn-premium-primary px-4';
-        btn.innerHTML = '💾 <span data-i18n="btn_save">' + (currentAppLang === 'en' ? 'Save' : 'บันทึก') + '</span>'; 
+        btn.disabled = false;
+        btn.className = 'btn btn-sm btn-premium-primary px-4 py-2 rounded-3 shadow-sm d-inline-flex align-items-center justify-content-center';
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i><span data-i18n="btn_save">' + (currentAppLang === 'en' ? 'Save' : 'บันทึก') + '</span>';
         btn.dataset.mode = 'save';
+        btn.dataset.stateKey = 'save';
       }
     } else {
       if (typeof window.toggleVisitFormEditable === 'function') window.toggleVisitFormEditable(false);
       if (btn) {
-        btn.disabled = true; 
-        btn.className = 'btn btn-premium-locked px-4';
-        btn.innerHTML = '<i class="fa-solid fa-lock me-1"></i>' + (currentAppLang === 'en' ? 'Read-Only' : 'ดูได้อย่างเดียว'); 
+        btn.disabled = true;
+        btn.className = 'btn btn-sm btn-premium-locked px-4 py-2 rounded-3 d-inline-flex align-items-center justify-content-center';
+        btn.innerHTML = '<i class="fa-solid fa-lock me-2"></i><span>' + (currentAppLang === 'en' ? 'Read-Only' : 'ดูได้อย่างเดียว') + '</span>';
         btn.dataset.mode = 'disabled';
+        btn.dataset.stateKey = 'read_only';
       }
     }
   }
+  if (typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle();
 
   var isReadOnly = true;
   if (!isPendingUnlock && v && v.Status !== 'Submitted' && canEdit) {
@@ -3127,7 +3152,7 @@ window.openAddVisitView = async function(presetDate) {
 
   var appLangTitle = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
   var titleTextAdd = (typeof window.t === 'function') ? window.t('title_add_visit') : (appLangTitle === 'th' ? 'สร้างบันทึกเยี่ยมใหม่' : 'Add New Visit');
-  document.getElementById('formVisitTitle').innerHTML = '📝 <span data-i18n="title_add_visit">' + titleTextAdd + '</span>';
+  document.getElementById('formVisitTitle').innerHTML = '<i class="fa-solid fa-file-circle-plus text-primary me-2"></i><span data-i18n="title_add_visit">' + titleTextAdd + '</span>';
   
   var initialDate = presetDate || new Date().toISOString().split('T')[0];
   document.getElementById('visitDate').value = initialDate;
@@ -3136,6 +3161,7 @@ window.openAddVisitView = async function(presetDate) {
   }
 
   document.getElementById('visitStatus').value = 'Pending';
+  if (typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle();
   document.getElementById('visitInsight').value = ''; 
   
   document.getElementById('visitIsCoaching').checked = false; 
@@ -3203,8 +3229,9 @@ window.openAddVisitView = async function(presetDate) {
 
   var btn = document.getElementById('saveVisitBtn');
   if (btn) {
-      btn.dataset.mode = 'save'; btn.className = 'btn btn-premium-primary px-4 py-2 rounded-3 shadow-sm';
-      btn.innerHTML = '💾 <span data-i18n="btn_save">Save</span>'; btn.disabled = false;
+      btn.dataset.mode = 'save'; btn.dataset.stateKey = 'save'; btn.className = 'btn btn-sm btn-premium-primary px-4 py-2 rounded-3 shadow-sm d-inline-flex align-items-center justify-content-center';
+      var _addSaveLbl = (typeof window.t === 'function' && window.t('btn_save') !== 'btn_save') ? window.t('btn_save') : ((typeof window.getCurrentAppLang === 'function' && window.getCurrentAppLang() === 'th') ? 'บันทึก' : 'Save');
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i><span data-i18n="btn_save">' + _addSaveLbl + '</span>'; btn.disabled = false;
   }
 
   if (typeof window.switchVisitView === 'function') window.switchVisitView('visitFormView');
@@ -3456,7 +3483,7 @@ window.handleSaveVisit = async function(e) {
     if (btn) {
       var saveText = (typeof window.getCurrentAppLang === 'function' && window.getCurrentAppLang() === 'th') ? 'บันทึก' : 'Save';
       btn.disabled = false; 
-      btn.innerHTML = "💾 " + saveText;
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i><span data-i18n="btn_save">' + saveText + '</span>';
     }
   }
 };
@@ -3491,7 +3518,7 @@ window.requestUnlockVisit = async function(visitId) {
   } catch(err) {
     var msgErr = appLang === 'en' ? "❌ Error: " : "❌ เกิดข้อผิดพลาด: ";
     if (window.showToast) window.showToast(msgErr + err.message, "error");
-    btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole me-2"></i>Request Unlock';
+    btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole me-2"></i><span>' + (appLang === 'en' ? 'Request Unlock' : 'ขอปลดล็อกแก้ไข') + '</span>';
   }
 };
 
@@ -4716,12 +4743,41 @@ window.updateLangUI = function() {
         if (titleEl) {
             if (currentVisitId && currentVisitId !== 'NEW') {
                 var titleTextEdit = (typeof window.t === 'function') ? window.t('title_edit_visit') : (isEN ? 'Edit Visit' : 'แก้ไขข้อมูลการเยี่ยม');
-                titleEl.innerHTML = '✏️ <span data-i18n="title_edit_visit">' + titleTextEdit + '</span>';
+                titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square text-primary me-2"></i><span data-i18n="title_edit_visit">' + titleTextEdit + '</span>';
             } else {
                 var titleTextAdd = (typeof window.t === 'function') ? window.t('title_add_visit') : (isEN ? 'Add New Visit' : 'สร้างบันทึกเยี่ยมใหม่');
-                titleEl.innerHTML = '📝 <span data-i18n="title_add_visit">' + titleTextAdd + '</span>';
+                titleEl.innerHTML = '<i class="fa-solid fa-file-circle-plus text-primary me-2"></i><span data-i18n="title_add_visit">' + titleTextAdd + '</span>';
                 if (typeof window.saveFormDraft === 'function') window.saveFormDraft();
             }
+        }
+
+        // Sync Quick Time buttons, Status options, Status style & ALL 4 action button states in live Visit Form
+        var qNow = document.getElementById('btnQuickNow');
+        var q30 = document.getElementById('btnQuick30');
+        if (qNow) qNow.innerText = isEN ? 'Now' : 'ตอนนี้';
+        if (q30) q30.innerText = isEN ? '+30m' : '+30 น.';
+
+        var optPend = document.getElementById('formOptPending');
+        var optSub = document.getElementById('formOptSubmitted');
+        if (optPend) optPend.text = isEN ? 'Pending' : 'ฉบับร่าง';
+        if (optSub) optSub.text = isEN ? 'Submitted' : 'ส่งแล้ว';
+        if (typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle();
+
+        var liveSaveBtn = document.getElementById('saveVisitBtn');
+        if (liveSaveBtn) {
+            var sKey = liveSaveBtn.dataset.stateKey || liveSaveBtn.dataset.mode || 'save';
+            if (sKey === 'save') {
+                liveSaveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i><span data-i18n="btn_save">' + (isEN ? 'Save' : 'บันทึก') + '</span>';
+            } else if (sKey === 'request_unlock') {
+                liveSaveBtn.innerHTML = '<i class="fa-solid fa-unlock-keyhole me-2"></i><span>' + (isEN ? 'Request Unlock' : 'ขอปลดล็อกแก้ไข') + '</span>';
+            } else if (sKey === 'pending_unlock') {
+                liveSaveBtn.innerHTML = '<i class="fa-solid fa-clock me-2"></i><span>' + (isEN ? 'Pending Unlock' : 'รอแอดมินปลดล็อก') + '</span>';
+            } else if (sKey === 'read_only') {
+                liveSaveBtn.innerHTML = '<i class="fa-solid fa-lock me-2"></i><span>' + (isEN ? 'Read-Only' : 'ดูได้อย่างเดียว') + '</span>';
+            }
+        }
+        if (typeof window.initUserInfo === 'function' && (!currentVisitId || currentVisitId === 'NEW')) {
+            window.initUserInfo();
         }
     }
 
@@ -5212,7 +5268,8 @@ window.triggerVisitAutosave = function() {
             const btnSave = document.getElementById('saveVisitBtn');
             if (btnSave && !btnSave.innerHTML.includes('Auto-saved')) {
                 const originalHTML = btnSave.innerHTML;
-                btnSave.innerHTML = '<i class="fa-solid fa-cloud-arrow-up text-info"></i> Auto-saved';
+                var _asLbl = (typeof window.getCurrentAppLang === 'function' && window.getCurrentAppLang() === 'th') ? 'บันทึกร่างแล้ว' : 'Auto-saved';
+                btnSave.innerHTML = '<i class="fa-solid fa-cloud-arrow-up me-2"></i>' + _asLbl;
                 setTimeout(() => { btnSave.innerHTML = originalHTML; }, 2000);
             }
         }
