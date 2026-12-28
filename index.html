@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CRM System</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b3578'/%3E%3Cstop offset='100%25' stop-color='%231482FA'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='21' width='36' height='28' rx='6' fill='%23fff'/%3E%3Cpath d='M24 21v-4a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 28v14M25 35h14' stroke='%231482FA' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
   
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -11,8 +12,8 @@
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  
-  <!-- ดึง CSS หลักสำหรับคุมธีมทั้งระบบ (v6.5 CX Smart Planner Layout Fix) -->
-  <link rel="stylesheet" href="assets/css/style.css?v=6.5">
+  <!-- ดึง CSS หลักสำหรับคุมธีมทั้งระบบ (v6.7 CX Smart Planner Layout Fix) -->
+  <link rel="stylesheet" href="assets/css/style.css?v=6.7">
 
   <style>
     body {
@@ -32,7 +33,7 @@
   <div id="appContainer">
     <div class="cx-shell-root">
 
-      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style v6.5) -->
+      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style v6.7) -->
       <header class="cx-hdr-band" id="mainNavbar">
         <div class="cx-hdr">
           <div class="cx-hdr-left">
@@ -72,7 +73,7 @@
                 </button>
               </div>
               <div class="cx-user-bot-row d-none d-sm-flex">
-                <span>Role: <strong class="text-primary" id="displayUserRole">-</strong></span>
+                <span><span data-i18n="lbl_role">Role</span>: <strong class="text-primary" id="displayUserRole">-</strong></span>
               </div>
             </div>
           </div>
@@ -85,7 +86,7 @@
         <!-- Left App Rail (Desktop & iPad: Vertical Rail | Mobile: Fixed Bottom Bar) -->
         <nav class="cx-left-rail" id="crmLeftRail" aria-label="Main Navigation">
           <div class="cx-rail-top">
-            <div class="cx-rail-sec-lbl">Field Operations</div>
+            <div class="cx-rail-sec-lbl" data-i18n="rail_sec_field_ops">Field Operations</div>
 
             <button type="button" class="cx-rail-btn nav-menu-item menu-visit active active-visit" data-page="visit" onclick="loadComponent('visit')" title="Visit Logs">
               <span class="cx-rail-ic"><i class="fa-solid fa-calendar-check"></i></span>
@@ -103,7 +104,7 @@
             </button>
 
             <div class="cx-rail-sep admin-only" style="display: none;"></div>
-            <div class="cx-rail-sec-lbl admin-only" style="display: none;">Administration</div>
+            <div class="cx-rail-sec-lbl admin-only" style="display: none;" data-i18n="rail_sec_admin">Administration</div>
 
             <!-- Admin Tools Dropdown -->
             <div class="dropend cx-rail-admin-wrap admin-only" style="display: none;">
@@ -113,7 +114,7 @@
               </button>
               <ul class="dropdown-menu admin-dropdown-menu border-0 shadow-lg ms-2" aria-labelledby="adminToolsDropdown">
                 <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('organization')"><i class="fa-solid fa-sitemap"></i> <span data-i18n="menu_org">Organization</span></a></li>
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('target')"><i class="fa-solid fa-bullseye"></i> <span>Manage Targets</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('target')"><i class="fa-solid fa-bullseye"></i> <span data-i18n="menu_target">Manage Targets</span></a></li>
                 <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('matrix')"><i class="fa-solid fa-border-all"></i> <span data-i18n="menu_matrix">Matrix</span></a></li>
                 <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('assignment')"><i class="fa-solid fa-link"></i> <span data-i18n="menu_assign">Assignment</span></a></li>
                 <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('indexData')"><i class="fa-solid fa-list-ul"></i> <span data-i18n="menu_setting">Settings</span></a></li>
@@ -147,11 +148,11 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
   
-  <!-- โหลดสคริปต์ภายในโปรเจกต์ (บังคับ ?v=6.5 เคลียร์ Cache) -->
-  <script src="assets/js/config.js?v=6.5"></script>
-  <script src="assets/js/utils.js?v=6.5"></script>
-  <script src="assets/js/i18n.js?v=6.5"></script>
-  <script src="assets/js/app.js?v=6.5"></script>  
+  <!-- โหลดสคริปต์ภายในโปรเจกต์ (บังคับ ?v=6.7 เคลียร์ Cache) -->
+  <script src="assets/js/config.js?v=6.7"></script>
+  <script src="assets/js/utils.js?v=6.7"></script>
+  <script src="assets/js/i18n.js?v=6.7"></script>
+  <script src="assets/js/app.js?v=6.7"></script>  
 
 </body>
 </html>
