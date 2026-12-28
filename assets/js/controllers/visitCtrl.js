@@ -804,8 +804,8 @@ window.toggleMainView = function(viewMode) {
     window.VisitManagerCache.currentMainView = viewMode;
 
     if (viewMode === 'calendar') {
-        if (listBtn) listBtn.className = 'btn btn-sm text-secondary bg-transparent px-3 py-1.5 fw-bold border-0 premium-radius';
-        if (calBtn) calBtn.className = 'btn btn-sm btn-premium-primary px-3 py-1.5 fw-bold premium-radius';
+        if (listBtn) listBtn.className = 'btn btn-sm text-secondary bg-transparent px-3 py-1 fw-bold border-0 premium-radius';
+        if (calBtn) calBtn.className = 'btn btn-sm btn-premium-primary px-3 py-1 fw-bold premium-radius';
         
         if (mainContainer) {
             mainContainer.classList.remove('d-flex');
@@ -815,13 +815,13 @@ window.toggleMainView = function(viewMode) {
         if (calZone) {
             calZone.classList.remove('d-none');
             calZone.classList.add('d-flex');
-            calZone.style.cssText = 'display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; height: 100% !important; min-height: 0 !important;';
+            calZone.style.cssText = 'display: flex !important; flex-direction: column !important; flex: 1 1 0% !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;';
         }
         
         if (typeof window.renderCalendarView === 'function') window.renderCalendarView();
     } else {
-        if (listBtn) listBtn.className = 'btn btn-sm btn-premium-primary px-3 py-1.5 fw-bold premium-radius';
-        if (calBtn) calBtn.className = 'btn btn-sm text-secondary bg-transparent px-3 py-1.5 fw-bold border-0 premium-radius';
+        if (listBtn) listBtn.className = 'btn btn-sm btn-premium-primary px-3 py-1 fw-bold premium-radius';
+        if (calBtn) calBtn.className = 'btn btn-sm text-secondary bg-transparent px-3 py-1 fw-bold border-0 premium-radius';
         
         if (calZone) {
             calZone.classList.remove('d-flex');
@@ -2857,11 +2857,22 @@ window.toggleVisitFormEditable = function(isEditable) {
   var myRepId = crmUser ? String(crmUser.Rep_ID || crmUser.id || crmUser.User_ID || '').trim() : '';
   var myEmail = crmUser ? String(crmUser.Email || crmUser.email || '').toLowerCase().trim() : '';
 
-  var isAdmin = (myRole === 'admin' || myRole === 'system admin');
-  var creatorRepId = v ? String(v.Rep_ID || v.rep_id || '').trim() : '';
-  var creatorWho = v ? String(v.Whoupdated || v.whoupdated || '').toLowerCase().trim() : '';
-  var isCreator = (myRepId && creatorRepId && myRepId === creatorRepId) || (myEmail && creatorWho && myEmail === creatorWho);
-  var canEdit = (isAdmin || isCreator);
+  var isAdmin = (myRole.indexOf('admin') !== -1 || myRole.indexOf('system admin') !== -1);
+  var isManagerOrHead = (myRole.indexOf('bu') !== -1 || myRole.indexOf('head') !== -1 || myRole.indexOf('manager') !== -1);
+  var creatorRepId = v ? String(v.Rep_ID || v.rep_id || '').trim().toLowerCase() : '';
+  var creatorWho = v ? String(v.Whoupdated || v.whoupdated || '').trim().toLowerCase() : '';
+  var myName = crmUser ? String(crmUser.Rep_Name || crmUser.Name || crmUser.rep_name || '').trim().toLowerCase() : '';
+  var myRepIdLower = myRepId.toLowerCase();
+  var myEmailLower = myEmail.toLowerCase();
+
+  var isCreator = false;
+  if (myRepIdLower && creatorRepId && myRepIdLower === creatorRepId) {
+      isCreator = true;
+  } else if (creatorWho) {
+      if (myEmailLower && creatorWho === myEmailLower) isCreator = true;
+      if (myName && creatorWho === myName) isCreator = true;
+  }
+  var canEdit = (isAdmin || isCreator || isManagerOrHead);
 
   document.getElementById('visitId').value = visitId; 
 
@@ -4321,8 +4332,15 @@ window.renderCalendarView = function() {
             return isEN ? '+' + num + ' more' : '+อีก ' + num + ' รายการ';
         });
 
+        window.globalCalendarInstance.setOption('fixedWeekCount', false);
+        window.globalCalendarInstance.setOption('dayMaxEvents', true);
         window.globalCalendarInstance.removeAllEvents();
         window.globalCalendarInstance.addEventSource(allEvents);
+        setTimeout(function() {
+            if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
+                window.globalCalendarInstance.updateSize();
+            }
+        }, 60);
         return;
     }
 
@@ -4346,7 +4364,8 @@ window.renderCalendarView = function() {
 
             height: '100%', 
             expandRows: true, 
-            dayMaxEvents: 2, 
+            fixedWeekCount: false,
+            dayMaxEvents: true, 
             moreLinkClick: 'popover', 
             events: allEvents,
         eventDidMount: function(info) { info.el.setAttribute('title', info.event.extendedProps.fullTooltip || info.event.title); },
@@ -4367,21 +4386,30 @@ window.renderCalendarView = function() {
             var displayDate = (typeof formatToDDMMYYYY === 'function') ? formatToDDMMYYYY(info.dateStr) : info.dateStr;
 
             var popoverHtml = `
-              <div id="calQuickAddPopover" class="card shadow-lg border-0 p-2 position-absolute rounded-3" style="z-index: 1060; min-width: 170px;">
+              <div id="calQuickAddPopover" class="card shadow-lg border-0 p-2 position-fixed rounded-3" style="z-index: 1060; min-width: 180px;">
                 <div class="fw-bold text-secondary tiny mb-1 text-center border-bottom pb-1">📅 ${displayDate}</div>
-                <button class="btn btn-sm btn-light text-primary text-start fw-bold mb-1 rounded-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddVisitView==='function') window.openAddVisitView('${info.dateStr}');">
-                  <i class="fa-solid fa-plus me-1.5"></i>${isEN ? 'Add Visit' : 'บันทึกเยี่ยม'}
+                <button class="btn btn-sm btn-light text-primary text-start fw-bold mb-1 rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddVisitView==='function') window.openAddVisitView('${info.dateStr}');">
+                  <i class="fa-solid fa-plus me-2"></i>${isEN ? 'Add Visit' : 'บันทึกเยี่ยม'}
                 </button>
-                <button class="btn btn-sm btn-light text-info text-start fw-bold rounded-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddTotModal==='function') { window.openAddTotModal(); document.getElementById('totStartDate').value='${info.dateStr}'; }">
-                  <i class="fa-solid fa-umbrella-beach me-1.5"></i>${isEN ? 'Add TOT' : 'แจ้ง TOT / วันลา'}
+                <button class="btn btn-sm btn-light text-info text-start fw-bold rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddTotModal==='function') { window.openAddTotModal(); document.getElementById('totStartDate').value='${info.dateStr}'; }">
+                  <i class="fa-solid fa-umbrella-beach me-2"></i>${isEN ? 'Add TOT' : 'แจ้ง TOT / วันลา'}
                 </button>
               </div>
             `;
 
             document.body.insertAdjacentHTML('beforeend', popoverHtml);
             var popoverEl = document.getElementById('calQuickAddPopover');
-            popoverEl.style.top = (info.jsEvent.pageY - 20) + 'px';
-            popoverEl.style.left = (info.jsEvent.pageX - 80) + 'px';
+            var tapEv = info.jsEvent || {};
+            var touchPt = (tapEv.touches && tapEv.touches[0]) || (tapEv.changedTouches && tapEv.changedTouches[0]) || tapEv;
+            var rawX = (typeof touchPt.clientX === 'number') ? touchPt.clientX : (window.innerWidth / 2);
+            var rawY = (typeof touchPt.clientY === 'number') ? touchPt.clientY : (window.innerHeight / 2);
+            var popW = popoverEl.offsetWidth || 185;
+            var popH = popoverEl.offsetHeight || 115;
+            var minLeft = (window.innerWidth >= 768) ? 76 : 10;
+            var safeLeft = Math.max(minLeft, Math.min(rawX - (popW / 2), window.innerWidth - popW - 10));
+            var safeTop = Math.max(10, Math.min(rawY - 16, window.innerHeight - popH - 12));
+            popoverEl.style.left = safeLeft + 'px';
+            popoverEl.style.top = safeTop + 'px';
 
             var closeHandler = function(e) {
                 if (!popoverEl.contains(e.target)) {
@@ -4405,18 +4433,18 @@ window.renderCalendarView = function() {
       if (!document.getElementById('calHeaderLegendDropdown')) {
         var legendDropdownHtml = `
           <div class="dropdown d-inline-block me-2" id="calHeaderLegendDropdown">
-            <button class="btn btn-sm btn-light border shadow-sm text-secondary fw-bold dropdown-toggle d-flex align-items-center gap-1.5 px-2.5" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="height: 34px; font-size: 0.85rem;">
+            <button class="btn btn-sm btn-light border shadow-sm text-secondary fw-bold dropdown-toggle d-flex align-items-center gap-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="height: 34px; font-size: 0.85rem;">
               <i class="fa-solid fa-palette text-info"></i>
               <span id="txtLegendBtn">${isEN ? 'Legend' : 'สัญลักษณ์สี'}</span>
             </button>
             <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg border-0 rounded-3 mt-1" style="width: 220px; font-size: 0.8rem; z-index: 1055;">
-              <div class="fw-bold text-dark border-bottom pb-1.5 mb-2" id="txtLegendHeader">${isEN ? 'Color Key' : 'คำอธิบายสัญลักษณ์สี'}</div>
+              <div class="fw-bold text-dark border-bottom pb-1 mb-2" id="txtLegendHeader">${isEN ? 'Color Key' : 'คำอธิบายสัญลักษณ์สี'}</div>
               <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#10b981; flex-shrink:0;"></span><span id="legTxtSubmitted">${isEN ? 'Submitted Visit' : 'บันทึกเยี่ยมแล้ว'}</span></div>
               <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#f59e0b; flex-shrink:0;"></span><span id="legTxtPending">${isEN ? 'Pending Draft' : 'ฉบับร่างรอส่ง'}</span></div>
               <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#64748b; flex-shrink:0;"></span><span id="legTxtUnlock">${isEN ? 'Pending Unlock' : 'รออนุมัติปลดล็อก'}</span></div>
               <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#ef4444; flex-shrink:0;"></span><span id="legTxtHoliday">${isEN ? 'Public Holiday' : 'วันหยุดนักขัตฤกษ์'}</span></div>
               <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#8b5cf6; flex-shrink:0;"></span><span id="legTxtCompany">${isEN ? 'Company Event' : 'กิจกรรมบริษัท'}</span></div>
-              <div class="d-flex align-items-center mb-1.5"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#0ea5e9; flex-shrink:0;"></span><span id="legTxtTotAppr">${isEN ? 'TOT (Approved)' : 'TOT (อนุมัติแล้ว)'}</span></div>
+              <div class="d-flex align-items-center mb-1"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#0ea5e9; flex-shrink:0;"></span><span id="legTxtTotAppr">${isEN ? 'TOT (Approved)' : 'TOT (อนุมัติแล้ว)'}</span></div>
               <div class="d-flex align-items-center"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#94a3b8; flex-shrink:0;"></span><span id="legTxtTotPend">${isEN ? 'TOT (Pending)' : 'TOT (รออนุมัติ)'}</span></div>
             </div>
           </div>
@@ -4445,6 +4473,23 @@ window.renderCalendarView = function() {
                 newSelect.value = selectedRepId;
             }
         }
+      }
+
+      if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
+          window.globalCalendarInstance.updateSize();
+      }
+      if (!window._calResizeBound) {
+          window._calResizeBound = true;
+          var _calRefit = function(delayMs) {
+              clearTimeout(window._calResizeTimer);
+              window._calResizeTimer = setTimeout(function() {
+                  if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
+                      window.globalCalendarInstance.updateSize();
+                  }
+              }, delayMs);
+          };
+          window.addEventListener('resize', function() { _calRefit(120); });
+          window.addEventListener('orientationchange', function() { _calRefit(250); });
       }
 
     }, 50);
