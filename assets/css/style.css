@@ -1009,34 +1009,23 @@ mark.highlight-search {
    📅 FULLCALENDAR CLEAN FIT-HEIGHT STYLING
    ========================================== */
 #visitCalendarZone {
-  flex: 1 1 auto !important; 
-  height: 100% !important;
-  max-height: none !important; 
+  flex: 1 1 0% !important;
+  height: auto !important;
+  max-height: none !important;
   min-height: 0 !important;
+  padding: 10px 12px !important;
   overflow: hidden !important;
   flex-direction: column !important;
 }
 
 #calendar {
-  flex-grow: 1 !important;
-  height: 100% !important;
+  flex: 1 1 0% !important;
+  height: auto !important;
+  width: 100% !important;
   min-height: 0 !important;
   overflow: hidden !important;
   position: relative;
   z-index: 10 !important;
-}
-
-#calendar .fc-view-harness, 
-#calendar .fc-daygrid,
-#calendar .fc-scroller-harness,
-#calendar .fc-scroller {
-  height: 100% !important;
-  overflow: hidden !important;
-}
-
-#calendar .fc-daygrid-day-frame {
-  min-height: 80px !important;
-  height: 100% !important;
 }
 
 #calendar .fc-daygrid-more-link {
@@ -3888,5 +3877,133 @@ body,
     overflow-y: auto !important;
     border-radius: 14px !important;
     z-index: 1060 !important;
+  }
+}
+
+
+/* ============================================================================
+   📅 v6.8 CALENDAR FIT-HEIGHT & VISUAL POLISH
+   - Lets FullCalendar 6 size its own fc-scrollgrid & liquid scrollers cleanly
+   - Prevents bottom-row clipping across 5/6-week months, laptops & iPad
+   - Enables scrolling inside Week/Day hourly views & wraps long event titles
+   - Removes Bootstrap blue underlines from weekday headers & day numbers
+   ============================================================================ */
+#calendar .fc-header-toolbar {
+  margin-bottom: 8px !important;
+  gap: 6px;
+}
+
+#calendar .fc-toolbar-title {
+  font-size: 1.2rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.2px;
+}
+
+#calendar .fc-scrollgrid {
+  border-color: #dce4f0 !important;
+}
+
+#calendar .fc-col-header-cell {
+  background: #f5f8fd !important;
+}
+
+#calendar .fc-col-header-cell-cushion {
+  color: #334155 !important;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  text-decoration: none !important;
+  padding: 5px 4px !important;
+}
+
+#calendar .fc-daygrid-day-top {
+  padding-top: 1px;
+}
+
+#calendar .fc-daygrid-day-number {
+  color: #334155 !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  padding: 3px 6px !important;
+  line-height: 1.2 !important;
+}
+
+#calendar .fc-day-other .fc-daygrid-day-number {
+  color: #94a3b8 !important;
+}
+
+#calendar .fc-day-today {
+  background: #eff6ff !important;
+}
+
+#calendar .fc-day-today .fc-daygrid-day-number {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  min-width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px !important;
+  margin: 2px 3px 0 0 !important;
+}
+
+/* Allow FullCalendar liquid scrollers to scroll cleanly in Week/Day & short screens */
+#calendar .fc-daygrid .fc-scroller-liquid-absolute,
+#calendar .fc-timegrid .fc-scroller-liquid-absolute {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+#calendar .fc-daygrid-day-frame {
+  min-height: 0 !important;
+}
+
+/* Wrap long event / holiday titles neatly instead of clipping mid-word */
+#calendar .fc-daygrid-event {
+  white-space: normal !important;
+  font-size: 0.73rem !important;
+  line-height: 1.2 !important;
+  padding: 2px 5px !important;
+  margin: 1px 2px 2px 2px !important;
+  border-radius: 6px !important;
+}
+
+#calendar .fc-daygrid-event .fc-event-main,
+#calendar .fc-daygrid-event .fc-event-title {
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  line-height: 1.2 !important;
+}
+
+@media (max-width: 767.98px) {
+  #visitCalendarZone {
+    padding: 8px !important;
+  }
+
+  #calendar .fc-header-toolbar {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 6px !important;
+  }
+
+  #calendar .fc-toolbar-chunk {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+
+  #calendar .fc-toolbar-title {
+    font-size: 1rem !important;
+  }
+
+  #calendar .fc-daygrid-day-frame {
+    min-height: 54px !important;
+  }
+
+  #calRepFilterSelect {
+    min-width: 140px !important;
   }
 }
