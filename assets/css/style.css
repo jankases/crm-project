@@ -3738,3 +3738,45 @@ body,
     padding-left: 19px !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v6.5 POLISH: Breathing Room (Header + Rail + Workspace + KPI Cards)
+   - Uses padding-top/bottom only so left logo alignment (19px) stays intact
+   - Slightly taller KPI cards (42px -> 46px) for clean label/value spacing
+   ============================================================================ */
+.cx-hdr {
+  padding-top: 7px !important;
+  padding-bottom: 7px !important;
+  min-height: 56px !important;
+}
+
+.cx-brand-stack {
+  gap: 3px !important;
+}
+
+.cx-left-rail {
+  padding-top: 10px !important;
+}
+
+.cx-main-canvas .visit-module-wrapper,
+.cx-main-canvas .hosp-module-wrapper,
+.cx-main-canvas .doc-module-wrapper,
+.cx-main-canvas .index-module-wrapper,
+.cx-main-canvas .matrix-module-wrapper,
+.cx-main-canvas .org-module-wrapper {
+  padding-top: 10px !important;
+}
+
+.kpi-card-elevated {
+  height: 46px !important;
+  padding: 5px 12px 5px 8px !important;
+}
+
+@media (max-width: 575.98px) {
+  .cx-hdr {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    min-height: 52px !important;
+  }
+}
