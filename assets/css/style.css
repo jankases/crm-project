@@ -4007,3 +4007,147 @@ body,
     min-width: 140px !important;
   }
 }
+
+
+/* ============================================================================
+   📱 v6.9 IPAD & TOUCH COMPATIBILITY LAYER
+   - Uses 100dvh (with 100vh fallback) so iPadOS Safari chrome/keyboard won't clip footers
+   - Adds safe-area-inset support for Home Bar / rounded corners
+   - Wraps FullCalendar toolbar cleanly on iPad Portrait (768px - 1023px)
+   - Prevents iPadOS Safari auto-zoom on editable inputs (excludes readonly date pickers)
+   - Adds momentum scrolling, 44px touch targets on rail & safe Advanced Filters width
+   ============================================================================ */
+html, body {
+  height: 100vh !important;
+  height: 100dvh !important;
+}
+
+.cx-shell-root {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.cx-hdr-band {
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.cx-left-rail {
+  padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  padding-left: max(4px, env(safe-area-inset-left)) !important;
+}
+
+/* iPad & Tablet (<= 1199.98px) */
+@media (max-width: 1199.98px) {
+  .cx-main-canvas .visit-module-wrapper,
+  .cx-main-canvas .hosp-module-wrapper,
+  .cx-main-canvas .doc-module-wrapper,
+  .cx-main-canvas .index-module-wrapper,
+  .cx-main-canvas .matrix-module-wrapper,
+  .cx-main-canvas .org-module-wrapper {
+    min-height: 0 !important;
+  }
+
+  .table-scroll-inside,
+  .cx-unified-table-wrap,
+  #visitFormView,
+  #doctorAddView,
+  #doctorEditView,
+  #doctorProfileView,
+  .cx-rail-admin-wrap .admin-dropdown-menu {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cx-rail-btn {
+    min-height: 44px;
+  }
+
+  /* Keep Advanced Filters panel inside main canvas without overlapping Left App Rail */
+  #visitFilterZoneGroup {
+    max-width: calc(100vw - 88px) !important;
+  }
+}
+
+/* iPad Portrait & Mini (<= 1023.98px): wrap FullCalendar header toolbar neatly */
+@media (max-width: 1023.98px) {
+  #calendar .fc-header-toolbar {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 6px !important;
+  }
+
+  #calendar .fc-toolbar-chunk {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+
+  #calendar .fc-toolbar-title {
+    font-size: 1.05rem !important;
+  }
+
+  #calRepFilterSelect {
+    min-width: 145px !important;
+  }
+
+  #visitCalendarZone {
+    padding: 8px 10px !important;
+  }
+}
+
+/* Mobile bottom bar safe-area & Advanced Filters width (< 768px) */
+@media (max-width: 767.98px) {
+  .cx-left-rail,
+  .cx-left-rail.expanded {
+    height: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
+    padding-left: max(6px, env(safe-area-inset-left)) !important;
+    padding-right: max(6px, env(safe-area-inset-right)) !important;
+  }
+
+  .cx-main-canvas {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom)) !important;
+  }
+
+  #visitFilterZoneGroup {
+    max-width: calc(100vw - 16px) !important;
+  }
+}
+
+/* Touch devices (iPad / iPhone Safari): prevent auto-zoom on focus without altering Desktop */
+@media (hover: none) and (pointer: coarse) {
+  input[type="text"]:not([readonly]),
+  input[type="search"]:not([readonly]),
+  input[type="email"]:not([readonly]),
+  input[type="tel"]:not([readonly]),
+  input[type="number"]:not([readonly]),
+  input[type="password"]:not([readonly]),
+  textarea,
+  .ts-control > input {
+    font-size: 16px !important;
+  }
+
+  .cx-integrated-toolbar .input-group,
+  .cx-integrated-toolbar .form-control,
+  #doctorFilterZoneGroup.cx-integrated-toolbar .input-group,
+  #doctorFilterZoneGroup.cx-integrated-toolbar .ts-control {
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+
+  .cx-integrated-toolbar .btn-link {
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+
+  .cx-btn-clear-flt {
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+
+  /* Keep readonly Flatpickr date range text fitting inside 240px wrapper */
+  #dateFilterRangeWrapper input[readonly] {
+    font-size: 0.85rem !important;
+  }
+}
