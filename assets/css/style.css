@@ -3780,3 +3780,113 @@ body,
     min-height: 52px !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v6.7 BUNDLE: Single-Line Slim Header + 34px Logo + Mobile Admin Dropup
+   - Single-line header (min-height: 48px) balances center space cleanly
+   - 34x34px logo aligned over 68px left rail (17 + 17 = 34px center)
+   - Mobile (< 768px) Admin dropdown pops upward and stays within viewport
+   ============================================================================ */
+.cx-hdr {
+  min-height: 48px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+.cx-logo-mark {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+}
+
+.cx-logo-mark i {
+  font-size: 1.05rem !important;
+}
+
+@media (min-width: 768px) {
+  .cx-hdr {
+    padding-left: 17px !important;
+  }
+}
+
+/* Inline subtitle on desktop & iPad landscape (>= 1024px) */
+@media (min-width: 1024px) {
+  .cx-brand-stack {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+
+  .cx-brand-subtitle {
+    border-left: 1px solid #cbd5e1;
+    padding-left: 10px;
+    font-size: 0.74rem !important;
+    line-height: 1.2 !important;
+  }
+}
+
+/* Inline User & Role box (>= 992px) */
+@media (min-width: 992px) {
+  .cx-user-box {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 3px 6px 3px 10px !important;
+  }
+
+  .cx-user-top-row {
+    display: contents !important;
+  }
+
+  .cx-user-name-inline {
+    order: 1;
+  }
+
+  .cx-user-bot-row {
+    order: 2;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 2px 8px !important;
+    font-size: 0.68rem !important;
+    line-height: 1.2 !important;
+  }
+
+  .cx-hdr-divider {
+    order: 3;
+  }
+
+  .desktop-lang-wrapper {
+    order: 4;
+  }
+
+  #logoutBtn.cx-logout-btn {
+    order: 5;
+  }
+}
+
+/* Ensure mobile (< 768px) Admin menu pops upward inside screen bounds */
+@media (max-width: 767.98px) {
+  .cx-rail-admin-wrap {
+    position: relative !important;
+  }
+
+  .cx-rail-admin-wrap .admin-dropdown-menu {
+    position: absolute !important;
+    bottom: calc(100% + 8px) !important;
+    top: auto !important;
+    right: 0 !important;
+    left: auto !important;
+    transform: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-bottom: 0 !important;
+    min-width: 215px !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100vh - 96px) !important;
+    overflow-y: auto !important;
+    border-radius: 14px !important;
+    z-index: 1060 !important;
+  }
+}
