@@ -4314,3 +4314,230 @@ html, body {
     flex: 1 1 auto !important;
   }
 }
+
+
+/* ============================================================================
+   🩹 v7.1 VISIT FORM SPACING & CENTERED STATUS PILL FIX
+   - Fixes Bootstrap g-3 + my-1 + h-100 bug (40px gap top / 0px overlap bottom)
+   - Balanced 10px spacing: Header <-> Topbar <-> 2 Cards <-> Action Bar
+   - Centered Status pill with FontAwesome icon (Pending=amber, Submitted=emerald)
+   - Fixes Chrome/Safari -webkit-text-fill-color overriding disabled text color
+   ============================================================================ */
+#visitFormView {
+  padding: 10px 12px 10px 12px !important;
+}
+
+#visitFormView .cx-visit-form-topbar {
+  margin: 0 0 10px 0 !important;
+  padding: 0 !important;
+  min-height: 36px;
+}
+
+#visitFormView .cx-visit-form-grid {
+  --bs-gutter-y: 0;
+  margin-top: 0 !important;
+  margin-bottom: 10px !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+}
+
+#visitFormView .cx-visit-form-grid > [class*="col-"] {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* Balanced Footer Bar & Centered Status Pill */
+#visitFormView .full-width-action-bar {
+  min-height: 54px !important;
+  padding: 8px 18px !important;
+  align-items: center !important;
+  margin-top: 0 !important;
+}
+
+#visitFormView .cx-status-field {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 38px !important;
+}
+
+#visitFormView .cx-status-field > label {
+  display: inline-flex !important;
+  align-items: center !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  color: #475569 !important;
+}
+
+#visitFormView .cx-status-select-wrap {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  min-width: 146px !important;
+  border-radius: 10px !important;
+  border: 1px solid #cbd5e1 !important;
+  background-color: #f8fafc !important;
+  transition: all 0.16s ease !important;
+  overflow: hidden !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-status-pending {
+  background-color: #fef7e0 !important;
+  border-color: #fcd34d !important;
+  color: #92400e !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-status-submitted {
+  background-color: #e6f4ea !important;
+  border-color: #86efac !important;
+  color: #137333 !important;
+}
+
+#visitFormView .cx-status-icon {
+  position: absolute !important;
+  left: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  font-size: 0.88rem !important;
+  line-height: 1 !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-status-pending .cx-status-icon {
+  color: #d97706 !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-status-submitted .cx-status-icon {
+  color: #16a34a !important;
+}
+
+/* Editable Select Mode: text centered between left icon & right chevron */
+#visitFormView #visitStatus {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  background-position: right 10px center !important;
+  border-radius: 9px !important;
+  padding: 0 28px 0 30px !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  line-height: 36px !important;
+  text-align: center !important;
+  text-align-last: center !important;
+  cursor: pointer !important;
+}
+
+#visitFormView #visitStatus.is-status-pending,
+#visitFormView #visitStatus.is-status-pending:disabled {
+  background-color: transparent !important;
+  border: none !important;
+  color: #92400e !important;
+  -webkit-text-fill-color: #92400e !important;
+}
+
+#visitFormView #visitStatus.is-status-submitted,
+#visitFormView #visitStatus.is-status-submitted:disabled {
+  background-color: transparent !important;
+  border: none !important;
+  color: #137333 !important;
+  -webkit-text-fill-color: #137333 !important;
+}
+
+#visitFormView #visitStatus option {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  -webkit-text-fill-color: #1e293b !important;
+  font-weight: 600 !important;
+}
+
+/* Read-Only / Submitted Badge Mode: pixel-perfect flex centering */
+#visitFormView .cx-status-readonly-text {
+  display: none;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-readonly {
+  padding: 0 16px !important;
+  gap: 7px !important;
+  min-width: 132px !important;
+  cursor: default !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-readonly .cx-status-icon {
+  position: static !important;
+  transform: none !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-readonly #visitStatus {
+  display: none !important;
+}
+
+#visitFormView .cx-status-select-wrap.is-readonly .cx-status-readonly-text {
+  display: inline-block !important;
+}
+
+#visitFormView #saveVisitBtn {
+  height: 38px !important;
+  min-height: 38px !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+}
+
+/* Stacked Layout on iPad / Tablet / Mobile (< 1200px) */
+@media (max-width: 1199.98px) {
+  #visitFormView {
+    padding: 8px 10px 14px 10px !important;
+  }
+
+  #visitFormView .cx-visit-form-topbar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin-bottom: 10px !important;
+  }
+
+  #visitFormView .cx-visit-form-grid {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    margin-bottom: 12px !important;
+  }
+
+  #visitFormView .cx-visit-form-grid > [class*="col-"] {
+    height: auto !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  #visitFormView .cx-visit-form-grid > .cx-visit-form-col-left {
+    margin-bottom: 12px !important;
+  }
+
+  #visitFormView .full-width-action-bar {
+    margin-top: 0 !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  #visitFormView .cx-status-field {
+    flex: 1 1 auto !important;
+  }
+
+  #visitFormView .cx-status-select-wrap {
+    flex: 1 1 auto !important;
+    min-width: 120px !important;
+  }
+}
