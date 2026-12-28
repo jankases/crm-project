@@ -4541,3 +4541,165 @@ html, body {
     min-width: 120px !important;
   }
 }
+
+
+/* ============================================================================
+   🩹 v7.2 VISIT FORM HEIGHT & OVERLAP FIX (Desktop >= 1200px, keeps iPad intact)
+   - Removes duplicate #detailingMediaSection margin-top (flex gap already spaces it)
+   - Restores e-Detailing soft danger tint & border overridden by v7.0
+   - Fixes .textarea-dictate-wrapper overflow colliding with Insight / Next Action labels
+   - Compacts left/right cards on Desktop so 125% DPI / short laptops fit cleanly
+   - Enables card vertical scroll fallback (overflow-y: auto) so nothing gets chopped
+   - Locks footer action bar flex centering & crisp 36px Status/Save height
+   ============================================================================ */
+#visitFormView #detailingMediaSection {
+  margin-top: 0 !important;
+}
+
+#visitFormView .btn-edetailing-touch {
+  border: 1px solid #fca5a5 !important;
+  background-color: #fef2f2 !important;
+  color: #b91c1c !important;
+  margin-top: 0 !important;
+}
+
+#visitFormView .btn-edetailing-touch:hover {
+  background-color: #fee2e2 !important;
+  border-color: #ef4444 !important;
+  color: #991b1b !important;
+}
+
+#visitFormView .full-width-action-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  min-height: 50px !important;
+  height: auto !important;
+  padding: 6px 16px !important;
+  position: relative !important;
+  z-index: 20 !important;
+  box-sizing: border-box !important;
+  margin-top: 0 !important;
+}
+
+#visitFormView .cx-status-field {
+  height: 36px !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+}
+
+#visitFormView .cx-status-select-wrap {
+  height: 36px !important;
+  margin: 0 !important;
+}
+
+#visitFormView #visitStatus {
+  min-height: 34px !important;
+  line-height: 34px !important;
+}
+
+#visitFormView #saveVisitBtn,
+#visitFormView #saveVisitBtn.btn-premium-warning,
+#visitFormView #saveVisitBtn.btn-premium-locked {
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+}
+
+@media (min-width: 1200px) {
+  #visitFormView {
+    padding: 8px 12px !important;
+  }
+
+  #visitFormView .cx-visit-form-topbar {
+    margin: 0 0 8px 0 !important;
+  }
+
+  #visitFormView .cx-visit-form-grid {
+    margin-bottom: 8px !important;
+  }
+
+  #visitFormView .col-12 > .border,
+  #visitFormView .col-12 > div {
+    padding: 0.65rem 0.9rem !important;
+    overflow-y: auto !important;
+  }
+
+  #visitFormView .col-xl-5 .mb-3,
+  #visitFormView .col-xl-7 .mb-3 {
+    margin-bottom: 0.55rem !important;
+  }
+
+  #visitFormView .cx-visit-form-col-left .mb-2,
+  #visitFormView .col-xl-7 .mb-2:not(.field-wrapper-details):not(.field-wrapper-insight) {
+    margin-bottom: 0.4rem !important;
+  }
+
+  #visitFormView .ts-control {
+    min-height: 36px !important;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+
+  #visitFormView #visitDate,
+  #visitFormView #visitStartTime,
+  #visitFormView #visitEndTime {
+    min-height: 34px !important;
+    height: 34px !important;
+  }
+
+  #visitFormView .features-grid-wrapper {
+    gap: 7px !important;
+  }
+
+  #visitFormView .feature-item-col {
+    flex: 1 1 calc(50% - 3.5px) !important;
+    max-width: calc(50% - 3.5px) !important;
+  }
+
+  #visitFormView .feature-action-btn-lg,
+  #visitFormView .btn-edetailing-touch {
+    min-height: 36px !important;
+    height: 36px !important;
+  }
+
+  /* Fix textarea wrapper overflowing beneath <label> */
+  #visitFormView .field-wrapper-details > label,
+  #visitFormView .field-wrapper-insight > label,
+  #visitFormView .field-wrapper-nextaction > label {
+    flex-shrink: 0 !important;
+  }
+
+  #visitFormView .textarea-dictate-wrapper {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  #visitDetails,
+  #visitInsight,
+  #visitNextAction {
+    flex: 1 1 0% !important;
+    height: auto !important;
+    min-height: 44px !important;
+  }
+
+  #visitFormView .field-wrapper-details {
+    flex: 1.5 1 0% !important;
+    min-height: 0 !important;
+    margin-bottom: 0.45rem !important;
+  }
+
+  #visitFormView .field-wrapper-insight {
+    flex: 1.15 1 0% !important;
+    min-height: 0 !important;
+    margin-bottom: 0.45rem !important;
+  }
+
+  #visitFormView .field-wrapper-nextaction {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    margin-bottom: 0 !important;
+  }
+}
