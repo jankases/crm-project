@@ -588,20 +588,34 @@ window.loadIndexDropdowns = async function(forceReload = false) {
         }
       }
 
+      const effectiveAllowedDocIds = (Array.isArray(window.myAllowedDocIds) && window.myAllowedDocIds.length > 0)
+        ? window.myAllowedDocIds
+        : allowedDocIds;
+
       window.DocManagerCache.isGlobalViewer = isGlobalViewer;
       window.DocManagerCache.myAllowedTerIds = allowedTerIds;
-      window.DocManagerCache.myAllowedDocIds = allowedDocIds;
+      window.DocManagerCache.myAllowedDocIds = effectiveAllowedDocIds;
 
       let docQuery = sb.from('Doctors').select('Doc_ID, Status, Specialty_ID, Specialty, DoctorType_ID, Type');
       if (!isGlobalViewer) {
-        if (allowedDocIds.length > 0) {
-          docQuery = docQuery.in('Doc_ID', allowedDocIds);
+        if (effectiveAllowedDocIds.length > 0) {
+          docQuery = docQuery.in('Doc_ID', effectiveAllowedDocIds);
         } else {
           docQuery = docQuery.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
         }
       }
 
-      const docDistinctRes = await docQuery;
+      let docDistinctRes = await docQuery;
+      if (docDistinctRes.error) {
+        console.warn('Doctors KPI/filter query warning:', docDistinctRes.error.message);
+        let fallbackQ = sb.from('Doctors').select('Doc_ID, Status');
+        if (!isGlobalViewer) {
+          fallbackQ = effectiveAllowedDocIds.length > 0
+            ? fallbackQ.in('Doc_ID', effectiveAllowedDocIds)
+            : fallbackQ.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+        }
+        docDistinctRes = await fallbackQ;
+      }
       const validDocsData = docDistinctRes.data || [];
 
       // Compute scoped Doctor KPI stats from the single query (zero extra DB call)
@@ -938,9 +952,9 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
     htmlBuffer += `
       <tr onclick="window.openViewDoctorProfile('${d.Doc_ID}')" style="cursor: pointer;">
         <td class="text-start ps-3">${nameCellLink}</td>
-        <td class="fw-medium text-secondary">${docNameThShow}</td>
-        <td><span class="badge badge-soft-product">${specialtyShow}</span></td>
-        <td class="text-secondary"><small><i class="fa-solid fa-hospital me-1 text-primary"></i>${hospNameShow}</small></td>
+        <td class="text-center fw-medium text-secondary">${docNameThShow}</td>
+        <td class="text-center"><span class="badge badge-soft-product">${specialtyShow}</span></td>
+        <td class="text-center text-secondary"><small><i class="fa-solid fa-hospital me-1 text-primary"></i>${hospNameShow}</small></td>
         <td class="text-center">
           <span class="badge ${badge}">${statusTextShow}</span>
           ${pendingBadgeHtml}
@@ -3561,14 +3575,23 @@ window.updateDocKpiCards = function() {
   const elPending = document.getElementById('docKpiPendingDcr');
   const elInactive = document.getElementById('docKpiInactive');
 
-  if (stats) {
+  const hasRowsNow = (window.totalDoctorsCount || 0) > 0 || (Array.isArray(window.globalDoctors) && window.globalDoctors.length > 0);
+  if (stats && !(stats.total === 0 && hasRowsNow)) {
     if (elTotal) elTotal.innerText = stats.total;
     if (elActive) elActive.innerText = stats.active;
     if (elPending) elPending.innerText = stats.pendingDcr;
     if (elInactive) elInactive.innerText = stats.inactive;
   } else {
-    const fallbackTotal = window.totalDoctorsCount || (window.globalDoctors ? window.globalDoctors.length : 0);
-    if (elTotal && elTotal.innerText === '-') elTotal.innerText = fallbackTotal;
+    const rowsNow = window.globalDoctors || [];
+    const pMap = (window.DocManagerCache && window.DocManagerCache.pendingDcrMap) || {};
+    const fbTotal = window.totalDoctorsCount || rowsNow.length;
+    const fbInactive = rowsNow.filter(r => String(r.Status || 'Active').trim() === 'Inactive').length;
+    const fbActive = rowsNow.length > 0 ? (rowsNow.length - fbInactive) : 0;
+    const fbPending = rowsNow.filter(r => pMap[String(r.Doc_ID || r.id || '').trim()]).length;
+    if (elTotal) elTotal.innerText = fbTotal;
+    if (elActive) elActive.innerText = fbActive;
+    if (elPending) elPending.innerText = fbPending;
+    if (elInactive) elInactive.innerText = fbInactive;
   }
   window.updateDocStatCardActiveUI(window.docStatusFilter || '');
 };
