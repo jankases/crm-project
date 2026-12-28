@@ -471,7 +471,7 @@ window.restoreFormDraft = function(visitId) {
             if (draft.insight) document.getElementById('visitInsight').value = draft.insight;
             if (draft.nextAction) document.getElementById('visitNextAction').value = draft.nextAction;
             if (draft.isCoaching !== undefined) document.getElementById('visitIsCoaching').checked = draft.isCoaching;
-            if (draft.status) document.getElementById('visitStatus').value = draft.status;
+            if (draft.status) { document.getElementById('visitStatus').value = draft.status; if (typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle(); }
             
           if (!document.getElementById('visitId').value && window.showToast) {
                 var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
@@ -2810,6 +2810,7 @@ window.toggleVisitFormEditable = function(isEditable) {
       var el = document.getElementById(id); 
       if (el) el.disabled = !isEditable; 
   });
+  if (typeof window.syncVisitStatusStyle === 'function') window.syncVisitStatusStyle();
   
   // 5. จัดการปุ่มต่างๆ
   var btns = ['btnMicDoc', 'btnMicDetails', 'btnMicInsight', 'btnMicNextAction', 'btnQuickNow', 'btnQuick30', 'btnQuick60'];
@@ -6588,4 +6589,50 @@ window.renderGlobalPagination = function(ulId, currentPage, totalPages, pageChan
             '<a class="page-link shadow-xs" href="javascript:void(0);" onclick="window.' + pageChangeFnName + '(' + (currentPage + 1) + ', event);">' + nextText + '</a></li>';
 
     ul.innerHTML = html;
+};
+
+
+// ==========================================
+// 🎨 VISIT STATUS PILL & ICON SYNC (v7.1)
+// ==========================================
+window.syncVisitStatusStyle = function() {
+    var sel = document.getElementById('visitStatus');
+    var wrap = document.getElementById('visitStatusWrap');
+    var icon = document.getElementById('visitStatusIcon');
+    var roText = document.getElementById('visitStatusReadonlyText');
+    if (!sel) return;
+
+    var val = String(sel.value || 'Pending').trim();
+    var isSub = (val === 'Submitted');
+    var isDisabled = !!sel.disabled;
+    var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var isEN = (appLang === 'en');
+
+    // Update status classes on both wrapper and select
+    [sel, wrap].forEach(function(el) {
+        if (!el) return;
+        el.classList.remove('is-status-pending', 'is-status-submitted', 'is-readonly');
+        el.classList.add(isSub ? 'is-status-submitted' : 'is-status-pending');
+        if (isDisabled) el.classList.add('is-readonly');
+    });
+
+    // Update FontAwesome icon
+    if (icon) {
+        icon.className = isSub
+            ? 'fa-solid fa-circle-check cx-status-icon'
+            : 'fa-solid fa-hourglass-half cx-status-icon';
+    }
+
+    // Update localized label used in centered read-only pill
+    var labelText = isSub
+        ? ((typeof window.t === 'function' && window.t('opt_form_status_submitted') !== 'opt_form_status_submitted') ? window.t('opt_form_status_submitted') : (isEN ? 'Submitted' : 'ส่งแล้ว'))
+        : ((typeof window.t === 'function' && window.t('opt_form_status_pending') !== 'opt_form_status_pending') ? window.t('opt_form_status_pending') : (isEN ? 'Pending' : 'ฉบับร่าง'));
+
+    if (roText) roText.textContent = labelText;
+
+    // Also keep <option> labels synced with current language
+    var optP = document.getElementById('formOptPending');
+    var optS = document.getElementById('formOptSubmitted');
+    if (optP) optP.text = (typeof window.t === 'function' && window.t('opt_form_status_pending') !== 'opt_form_status_pending') ? window.t('opt_form_status_pending') : (isEN ? 'Pending' : 'ฉบับร่าง');
+    if (optS) optS.text = (typeof window.t === 'function' && window.t('opt_form_status_submitted') !== 'opt_form_status_submitted') ? window.t('opt_form_status_submitted') : (isEN ? 'Submitted' : 'ส่งแล้ว');
 };
