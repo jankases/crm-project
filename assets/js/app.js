@@ -223,6 +223,8 @@ async function loadComponent(page, _skipUnsavedCheck) {
         default: page = 'visit'; url = './pages/ManageVisits.html'; 
     }
 
+    window._activeSpaPage = page;
+
     if (typeof window.updateCrmShellActiveState === 'function') {
         window.updateCrmShellActiveState(page);
     }
@@ -251,6 +253,9 @@ async function loadComponent(page, _skipUnsavedCheck) {
 
     // 🌟 โหลด Controller Script ล่วงหน้าก่อนรัน Logic หน้าจอ
     await ensureControllerLoaded(page);
+
+    if (window._activeSpaPage !== page) return;
+    mainContent.querySelectorAll('.spa-page-view').forEach(v => v.classList.add('d-none'));
 
     if (pageView) {
         pageView.classList.remove('d-none');
@@ -282,6 +287,15 @@ async function loadComponent(page, _skipUnsavedCheck) {
         const response = await fetch(url);
         if (!response.ok) throw new Error('File not found at ' + url);
         const html = await response.text();
+
+        if (window._activeSpaPage !== page) return;
+        mainContent.querySelectorAll('.spa-page-view').forEach(v => v.classList.add('d-none'));
+
+        const existingView = document.getElementById(`view_page_${page}`);
+        if (existingView) {
+            existingView.classList.remove('d-none');
+            return;
+        }
         
         pageView = document.createElement('div');
         pageView.id = `view_page_${page}`;
@@ -327,6 +341,8 @@ async function loadComponent(page, _skipUnsavedCheck) {
 
     } catch (error) {
         console.error('Error loading component:', error);
+        if (window._activeSpaPage !== page) return;
+        mainContent.querySelectorAll('.spa-page-view').forEach(v => v.classList.add('d-none'));
         const errDiv = document.createElement('div');
         errDiv.className = 'spa-page-view';
         errDiv.innerHTML = `<div class="alert alert-danger m-4 text-center fw-bold">❌ Failed to load page (${url}) - Please check file path.</div>`;
@@ -599,28 +615,21 @@ window.updateCrmShellActiveState = function(page) {
         if (b) b.classList.add('active', 'active-admin');
     }
 
-    const chip = document.getElementById('crmActiveModChip');
-    if (chip) {
-        chip.classList.remove('mod-visit', 'mod-doctor', 'mod-hospital', 'mod-admin');
-        const metaMap = {
-            visit:        { cls: 'mod-visit',    ic: 'fa-calendar-check',  label: 'Visit Logs',       sub: 'Field Activity, Doctor Visit Logs & Relationship Tracker' },
-            doctor:       { cls: 'mod-doctor',   ic: 'fa-user-doctor',     label: 'Doctors',          sub: 'Doctor Profiles, Workplaces & Target Visits Management' },
-            hospital:     { cls: 'mod-hospital', ic: 'fa-hospital',        label: 'Hospitals',        sub: 'Hospital Directory, Provinces & Affiliated Doctors' },
-            organization: { cls: 'mod-admin',    ic: 'fa-sitemap',         label: 'Organization',     sub: 'Business Units, Teams, Products & Territory Structure' },
-            target:       { cls: 'mod-admin',    ic: 'fa-bullseye',        label: 'Manage Targets',   sub: 'Target Call Frequency Rules by Classification' },
-            matrix:       { cls: 'mod-admin',    ic: 'fa-border-all',      label: 'Matrix',           sub: 'Adoption & Potential Classification Rating Matrix' },
-            assignment:   { cls: 'mod-admin',    ic: 'fa-link',            label: 'Assignment',       sub: 'Doctor & Hospital Territory Mapping' },
-            indexData:    { cls: 'mod-admin',    ic: 'fa-list-ul',         label: 'Settings',         sub: 'System Master Data, Categories & Visit Form Config' },
-            dcr:          { cls: 'mod-admin',    ic: 'fa-file-signature',  label: 'DCR Approvals',    sub: 'Review & Approve Data Change Requests' },
-            media:        { cls: 'mod-admin',    ic: 'fa-file-powerpoint', label: 'Media Management', sub: 'e-Detailing Slides, PDFs & Video Library' },
-            user:         { cls: 'mod-admin',    ic: 'fa-users',           label: 'Users Management', sub: 'User Accounts, Roles & Territory Access Scopes' }
-        };
-        const m = metaMap[page] || metaMap.visit;
-        chip.classList.add(m.cls);
-        chip.innerHTML = `<i class="fa-solid ${m.ic}"></i><span>${m.label}</span>`;
-        const subEl = document.getElementById('crmHeaderSubtitle');
-        if (subEl) subEl.innerText = m.sub;
-    }
+    const subMap = {
+        visit:        'Field Activity, Doctor Visit Logs & Relationship Tracker',
+        doctor:       'Doctor Profiles, Workplaces & Target Visits Management',
+        hospital:     'Hospital Directory, Provinces & Affiliated Doctors',
+        organization: 'Organization — Business Units, Teams, Products & Territory Structure',
+        target:       'Manage Targets — Target Call Frequency Rules by Classification',
+        matrix:       'Matrix — Adoption & Potential Classification Rating Matrix',
+        assignment:   'Assignment — Doctor & Hospital Territory Mapping',
+        indexData:    'Settings — System Master Data, Categories & Visit Form Config',
+        dcr:          'DCR Approvals — Review & Approve Data Change Requests',
+        media:        'Media Management — e-Detailing Slides, PDFs & Video Library',
+        user:         'Users Management — User Accounts, Roles & Territory Access Scopes'
+    };
+    const subEl = document.getElementById('crmHeaderSubtitle');
+    if (subEl) subEl.innerText = subMap[page] || subMap.visit;
 };
 
 document.addEventListener('DOMContentLoaded', () => {
