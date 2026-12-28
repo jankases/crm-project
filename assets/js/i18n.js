@@ -269,7 +269,30 @@ const i18nDictionary = {
     title_confirm_delete_target: "Confirm Deletion Request",
     msg_confirm_delete_target: "Are you sure you want to submit a DCR to DELETE this target?",
     th_target_base: "TARGET",
-    title_pending_dcr_summary: "Pending DCR Summary"
+    title_pending_dcr_summary: "Pending DCR Summary",
+
+    // --- Shell & Doctor KPI (v6.7) ---
+    lbl_role: "Role",
+    rail_sec_field_ops: "Field Operations",
+    rail_sec_admin: "Administration",
+    menu_target: "Manage Targets",
+    btn_expand: "Expand",
+    btn_collapse: "Collapse",
+    kpi_total_doctors: "Total Doctors",
+    kpi_active_doctors: "Active",
+    kpi_dcr_pending: "DCR Pending",
+    kpi_inactive_doctors: "Inactive",
+    sub_visit: "Field Activity, Doctor Visit Logs & Relationship Tracker",
+    sub_doctor: "Doctor Profiles, Workplaces & Target Visits Management",
+    sub_hospital: "Hospital Directory, Provinces & Affiliated Doctors",
+    sub_organization: "Organization — Business Units, Teams, Products & Territory Structure",
+    sub_target: "Manage Targets — Target Call Frequency Rules by Classification",
+    sub_matrix: "Matrix — Adoption & Potential Classification Rating Matrix",
+    sub_assignment: "Assignment — Doctor & Hospital Territory Mapping",
+    sub_indexData: "Settings — System Master Data, Categories & Visit Form Config",
+    sub_dcr: "DCR Approvals — Review & Approve Data Change Requests",
+    sub_media: "Media Management — e-Detailing Slides, PDFs & Video Library",
+    sub_user: "Users Management — User Accounts, Roles & Territory Access Scopes"
   },
 
   th: {
@@ -538,8 +561,30 @@ const i18nDictionary = {
     title_confirm_delete_target: "ยืนยันการส่งคำขอลบเป้าหมาย",
     msg_confirm_delete_target: "คุณแน่ใจหรือไม่ว่าต้องการส่งคำขอ DCR เพื่อลบเป้าหมายนี้?",
     th_target_base: "เป้าหมาย",
-    title_pending_dcr_summary: "สรุปรายการรออนุมัติ (Pending DCR)"
-    
+    title_pending_dcr_summary: "สรุปรายการรออนุมัติ (Pending DCR)",
+
+    // --- Shell & Doctor KPI (v6.7) ---
+    lbl_role: "บทบาท",
+    rail_sec_field_ops: "ปฏิบัติการภาคสนาม",
+    rail_sec_admin: "การจัดการระบบ",
+    menu_target: "จัดการเป้าหมาย",
+    btn_expand: "ขยายเมนู",
+    btn_collapse: "ย่อเมนู",
+    kpi_total_doctors: "แพทย์ทั้งหมด",
+    kpi_active_doctors: "ใช้งาน",
+    kpi_dcr_pending: "รออนุมัติ DCR",
+    kpi_inactive_doctors: "ไม่ใช้งาน",
+    sub_visit: "ติดตามกิจกรรมการเข้าพบแพทย์และประวัติการเยี่ยม",
+    sub_doctor: "จัดการโปรไฟล์แพทย์ สถานที่ทำงาน และเป้าหมายการเยี่ยม",
+    sub_hospital: "รายชื่อโรงพยาบาล จังหวัด และแพทย์ประจำ",
+    sub_organization: "โครงสร้างองค์กร — BU ทีม สินค้า และเขตพื้นที่",
+    sub_target: "จัดการเป้าหมาย — กำหนดความถี่การเข้าพบตามกลุ่มลูกค้า",
+    sub_matrix: "เมทริกซ์ — ตารางเกณฑ์การจัดกลุ่ม Adoption และ Potential",
+    sub_assignment: "กำหนดพื้นที่ — เชื่อมโยงแพทย์และโรงพยาบาลกับเขตพื้นที่",
+    sub_indexData: "ตั้งค่าระบบ — ข้อมูลหลัก หมวดหมู่ และค่าตั้งต้นฟอร์มเยี่ยม",
+    sub_dcr: "อนุมัติคำขอแก้ไขข้อมูล — ตรวจสอบและอนุมัติรายการ DCR",
+    sub_media: "จัดการสื่อ — สไลด์นำเสนอ PDF และวิดีโอ",
+    sub_user: "จัดการผู้ใช้งาน — บัญชี บทบาท และสิทธิ์การเข้าถึงเขตพื้นที่"
   }
 };
 
@@ -556,11 +601,11 @@ function setLanguage(lang) {
   const btnTH = document.getElementById('btnLangTH');
   if (btnEN && btnTH) {
     if (lang === 'th') {
-      btnTH.className = "btn btn-primary";
-      btnEN.className = "btn btn-outline-primary";
+      btnTH.className = "desktop-lang-btn active";
+      btnEN.className = "desktop-lang-btn";
     } else {
-      btnEN.className = "btn btn-primary";
-      btnTH.className = "btn btn-outline-primary";
+      btnEN.className = "desktop-lang-btn active";
+      btnTH.className = "desktop-lang-btn";
     }
   }
 
@@ -608,3 +653,8 @@ function t(key) {
 document.addEventListener('DOMContentLoaded', () => {
   setLanguage(currentLang);
 });
+
+
+if (typeof window.getCurrentAppLang !== 'function') {
+  window.getCurrentAppLang = function() { return currentLang || localStorage.getItem('appLang') || 'en'; };
+}
