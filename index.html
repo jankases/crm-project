@@ -12,8 +12,8 @@
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  
-  <!-- ดึง CSS หลักสำหรับคุมธีมทั้งระบบ (v7.6 CX Smart Planner Layout Fix) -->
-  <link rel="stylesheet" href="assets/css/style.css?v=7.6">
+  <!-- ดึง CSS หลักสำหรับคุมธีมทั้งระบบ (v7.7 CX Smart Planner Layout Fix) -->
+  <link rel="stylesheet" href="assets/css/style.css?v=7.7">
 
   <style>
     body {
@@ -33,7 +33,7 @@
   <div id="appContainer">
     <div class="cx-shell-root">
 
-      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style v7.6) -->
+      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style v7.7) -->
       <header class="cx-hdr-band" id="mainNavbar">
         <div class="cx-hdr">
           <div class="cx-hdr-left">
@@ -88,47 +88,125 @@
           <div class="cx-rail-top">
             <div class="cx-rail-sec-lbl" data-i18n="rail_sec_field_ops">Field Operations</div>
 
+            <!-- Visit Logs (Multi-color Calendar + Check SVG) -->
             <button type="button" class="cx-rail-btn nav-menu-item menu-visit active active-visit" data-page="visit" onclick="loadComponent('visit')" title="Visit Logs">
-              <span class="cx-rail-ic"><i class="fa-solid fa-calendar-check"></i></span>
+              <span class="cx-rail-ic cx-ic-visit">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4.5" width="18" height="16.5" rx="3.5" fill="#ffffff" stroke="#3b82f6" stroke-width="1.6"/>
+                  <path d="M3 8a3.5 3.5 0 0 1 3.5-3.5h11A3.5 3.5 0 0 1 21 8v2.2H3V8Z" fill="#3b82f6"/>
+                  <rect x="7" y="2.2" width="2.2" height="4" rx="1.1" fill="#1d4ed8"/>
+                  <rect x="14.8" y="2.2" width="2.2" height="4" rx="1.1" fill="#1d4ed8"/>
+                  <circle cx="8" cy="14" r="1.2" fill="#93c5fd"/>
+                  <circle cx="12" cy="14" r="1.2" fill="#93c5fd"/>
+                  <circle cx="8" cy="17.5" r="1.2" fill="#bfdbfe"/>
+                  <circle cx="16.5" cy="16.5" r="4.6" fill="#10b981"/>
+                  <path d="m14.6 16.5 1.3 1.3 2.6-2.7" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="cx-rail-badge cx-badge-amber d-none" id="railBadgeVisit">0</span>
+              </span>
               <span class="cx-rail-lbl" data-i18n="menu_visit">Visit Logs</span>
             </button>
 
+            <!-- Doctors (Multi-color Physician SVG) -->
             <button type="button" class="cx-rail-btn nav-menu-item menu-doctor" data-page="doctor" onclick="loadComponent('doctor')" title="Doctors">
-              <span class="cx-rail-ic"><i class="fa-solid fa-user-doctor"></i></span>
+              <span class="cx-rail-ic cx-ic-doctor">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="7.5" r="4" fill="#fde68a" stroke="#d97706" stroke-width="1.2"/>
+                  <path d="M8.4 6.8c.4-2.1 1.9-3.3 3.6-3.3s3.2 1.2 3.6 3.3c-1.2-.8-2.4-1.1-3.6-1.1s-2.4.3-3.6 1.1Z" fill="#475569"/>
+                  <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0v.5h-15v-.5Z" fill="#10b981"/>
+                  <path d="M9.5 13.3 12 17l2.5-3.7" fill="#ffffff"/>
+                  <path d="M8.5 13.6v2.2a3.5 3.5 0 0 0 7 0v-2.2" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round"/>
+                  <circle cx="15.5" cy="17.8" r="1.5" fill="#0ea5e9" stroke="#ffffff" stroke-width="0.9"/>
+                </svg>
+                <span class="cx-rail-badge cx-badge-violet d-none" id="railBadgeDoctor">0</span>
+              </span>
               <span class="cx-rail-lbl" data-i18n="menu_doctor">Doctors</span>
             </button>
 
+            <!-- Hospitals (Multi-color Medical Building SVG) -->
             <button type="button" class="cx-rail-btn nav-menu-item menu-hospital" data-page="hospital" onclick="loadComponent('hospital')" title="Hospitals">
-              <span class="cx-rail-ic"><i class="fa-solid fa-hospital"></i></span>
+              <span class="cx-rail-ic cx-ic-hospital">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="4" y="5" width="16" height="16" rx="2.5" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+                  <rect x="7" y="2.8" width="10" height="5" rx="1.6" fill="#0ea5e9"/>
+                  <path d="M12 4.1v2.4M10.8 5.3h2.4" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+                  <rect x="7" y="10.2" width="3" height="2.6" rx="0.6" fill="#7dd3fc"/>
+                  <rect x="14" y="10.2" width="3" height="2.6" rx="0.6" fill="#7dd3fc"/>
+                  <rect x="7" y="14.3" width="3" height="2.6" rx="0.6" fill="#bae6fd"/>
+                  <rect x="14" y="14.3" width="3" height="2.6" rx="0.6" fill="#bae6fd"/>
+                  <rect x="10.3" y="17.3" width="3.4" height="3.7" rx="0.7" fill="#f43f5e"/>
+                  <path d="M2.5 21h19" stroke="#64748b" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </span>
               <span class="cx-rail-lbl" data-i18n="menu_hospital">Hospitals</span>
             </button>
 
             <div class="cx-rail-sep admin-only" style="display: none;"></div>
             <div class="cx-rail-sec-lbl admin-only" style="display: none;" data-i18n="rail_sec_admin">Administration</div>
 
-            <!-- Admin Tools Dropdown -->
+            <!-- Admin Tools Dropdown (Multi-color Gear/Sliders SVG) -->
             <div class="dropend cx-rail-admin-wrap admin-only" style="display: none;">
               <button type="button" class="cx-rail-btn nav-menu-item menu-admin dropdown-toggle" id="adminToolsDropdown" data-bs-toggle="dropdown" aria-expanded="false" title="Admin Tools">
-                <span class="cx-rail-ic"><i class="fa-solid fa-sliders"></i></span>
+                <span class="cx-rail-ic cx-ic-admin">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="9" cy="7" r="2.7" fill="#f59e0b" stroke="#ffffff" stroke-width="1.2"/>
+                    <circle cx="15.5" cy="12" r="2.7" fill="#6366f1" stroke="#ffffff" stroke-width="1.2"/>
+                    <circle cx="10.5" cy="17" r="2.7" fill="#10b981" stroke="#ffffff" stroke-width="1.2"/>
+                  </svg>
+                </span>
                 <span class="cx-rail-lbl" data-i18n="menu_admin_tools">Admin</span>
               </button>
               <ul class="dropdown-menu admin-dropdown-menu border-0 shadow-lg ms-2" aria-labelledby="adminToolsDropdown">
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('organization')"><i class="fa-solid fa-sitemap"></i> <span data-i18n="menu_org">Organization</span></a></li>
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('target')"><i class="fa-solid fa-bullseye"></i> <span data-i18n="menu_target">Manage Targets</span></a></li>
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('matrix')"><i class="fa-solid fa-border-all"></i> <span data-i18n="menu_matrix">Matrix</span></a></li>
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('assignment')"><i class="fa-solid fa-link"></i> <span data-i18n="menu_assign">Assignment</span></a></li>
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('indexData')"><i class="fa-solid fa-list-ul"></i> <span data-i18n="menu_setting">Settings</span></a></li>
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('dcr')"><i class="fa-solid fa-file-signature"></i> <span data-i18n="menu_dcr">DCR Approvals</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('organization')"><i class="fa-solid fa-sitemap text-primary"></i> <span data-i18n="menu_org">Organization</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('target')"><i class="fa-solid fa-bullseye text-danger"></i> <span data-i18n="menu_target">Manage Targets</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('matrix')"><i class="fa-solid fa-border-all text-indigo"></i> <span data-i18n="menu_matrix">Matrix</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('assignment')"><i class="fa-solid fa-link text-success"></i> <span data-i18n="menu_assign">Assignment</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('indexData')"><i class="fa-solid fa-list-ul text-warning"></i> <span data-i18n="menu_setting">Settings</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('dcr')"><i class="fa-solid fa-file-signature text-info"></i> <span data-i18n="menu_dcr">DCR Approvals</span></a></li>
                 <li><a class="dropdown-item d-flex align-items-center text-primary" style="cursor: pointer;" onclick="loadComponent('media')"><i class="fa-solid fa-file-powerpoint text-danger"></i> <span data-i18n="menu_media">Media Management</span></a></li>
                 <li><hr class="dropdown-divider opacity-50"></li>
-                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('user')"><i class="fa-solid fa-users"></i> <span data-i18n="menu_user">Users Management</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center" style="cursor: pointer;" onclick="loadComponent('user')"><i class="fa-solid fa-users text-secondary"></i> <span data-i18n="menu_user">Users Management</span></a></li>
               </ul>
             </div>
           </div>
 
           <div class="cx-rail-bot">
+            <!-- Quick Actions (Balanced Lower Utility Group) -->
+            <div class="cx-rail-util-group">
+              <div class="cx-rail-sec-lbl">Quick Actions</div>
+
+              <button type="button" class="cx-rail-btn cx-rail-util-btn" onclick="window.cxRailQuickAddVisit()" title="New Visit">
+                <span class="cx-rail-ic cx-ic-quickadd">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.5" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.6"/>
+                    <path d="M12 7.8v8.4M7.8 12h8.4" stroke="#e11d48" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <span class="cx-rail-lbl">New Visit</span>
+              </button>
+
+              <button type="button" class="cx-rail-btn cx-rail-util-btn" onclick="window.cxRailQuickRefresh()" title="Sync Data">
+                <span class="cx-rail-ic cx-ic-sync">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8m0-4v4h4" stroke="#0891b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="cx-rail-lbl">Sync</span>
+              </button>
+            </div>
+
+            <!-- Compact Live Status / Version Chip -->
+            <div class="cx-rail-meta" id="cxRailStatusChip" title="Connection Status & App Version">
+              <span class="cx-status-dot is-online" id="cxRailNetDot"></span>
+              <span class="cx-rail-meta-short">v7.7</span>
+              <span class="cx-rail-meta-full">Online &middot; v7.7</span>
+            </div>
+
+            <!-- Expand / Collapse Toggle Pill -->
             <button type="button" class="cx-rail-btn cx-rail-collapse-btn" onclick="toggleCrmLeftRail()" title="Expand / Collapse Menu">
-              <span class="cx-rail-ic" id="crmRailCollapseIcon" style="font-size: 0.75rem;"><i class="fa-solid fa-chevron-right"></i></span>
+              <span class="cx-rail-ic cx-ic-collapse" id="crmRailCollapseIcon"><i class="fa-solid fa-chevron-right"></i></span>
               <span class="cx-rail-lbl" id="crmRailCollapseText">Expand</span>
             </button>
           </div>
@@ -148,12 +226,12 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
   
-  <!-- โหลดสคริปต์ภายในโปรเจกต์ (บังคับ ?v=7.6 เคลียร์ Cache) -->
-  <script src="assets/js/config.js?v=7.6"></script>
-  <script src="assets/js/utils.js?v=7.6"></script>
-  <script src="assets/js/i18n.js?v=7.6"></script>
-  <script src="assets/js/app.js?v=7.6"></script>
-  <script src="assets/js/cx-table-filter.js?v=7.6"></script>  
+  <!-- โหลดสคริปต์ภายในโปรเจกต์ (บังคับ ?v=7.7 เคลียร์ Cache) -->
+  <script src="assets/js/config.js?v=7.7"></script>
+  <script src="assets/js/utils.js?v=7.7"></script>
+  <script src="assets/js/i18n.js?v=7.7"></script>
+  <script src="assets/js/app.js?v=7.7"></script>
+  <script src="assets/js/cx-table-filter.js?v=7.7"></script>  
 
 </body>
 </html>
