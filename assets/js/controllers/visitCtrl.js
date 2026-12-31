@@ -1490,6 +1490,7 @@ window.clearDateFilterExternal = function(e) {
     // 🌟 4. ซ่อนปุ่มกากบาทกลับไป
     var clearBtn = document.getElementById('btnClearDateFilter');
     if (clearBtn) clearBtn.classList.add('d-none');
+    if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
 
     // 🌟 5. ปลดโหมด Clearing แล้วสั่งโหลดตารางหลักแบบสมบูรณ์
     setTimeout(function() {
@@ -2113,6 +2114,23 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
 // 📥 9. DATA LOADING & SERVER-SIDE PAGINATION
 // ==========================================
   // 🚀 loadVisits (Pure Server-Side Pagination - ดึงทีละ 20 รายการตรงจาก Supabase)
+
+// ✨ v7.19 Unified clean loading text for Visit Logs (strips data-i18n so raw keys never flash)
+window.syncVisitLoadingText = function() {
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+    var isEN = (lang === 'en');
+    var titleEl = document.getElementById('loadingTitleText');
+    var descEl = document.getElementById('loadingDescText');
+    if (titleEl) {
+        titleEl.removeAttribute('data-i18n');
+        titleEl.textContent = isEN ? 'Loading visits...' : 'กำลังโหลดข้อมูลการเยี่ยม...';
+    }
+    if (descEl) {
+        descEl.removeAttribute('data-i18n');
+        descEl.textContent = isEN ? 'Checking access rights and retrieving visit logs.' : 'กำลังตรวจสอบสิทธิ์และดึงข้อมูลการเยี่ยม...';
+    }
+};
+
 window.loadVisits = async function(forceReload, isBackground) {
     // 🎯 [Fix 1]: ฝังระบบ Request ID ป้องกันข้อมูลวิ่งแซงกัน
     window._visitQueryId = (window._visitQueryId || 0) + 1;
@@ -2198,9 +2216,7 @@ window.loadVisits = async function(forceReload, isBackground) {
     
     // ภายในฟังก์ชัน window.loadVisits ช่วงบรรทัดต้นๆ
    if (!isBackground && (forceReload || !window.VisitManagerCache.isLoaded || !hasData)) {
-        var currentLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th'; 
-        if (loadingTitleEl) loadingTitleEl.textContent = (typeof t === 'function') ? t('status_loading') : (currentLang === 'en' ? 'Loading Data...' : 'กำลังโหลดข้อมูล...');
-        if (loadingDescEl) loadingDescEl.textContent = (typeof t === 'function') ? t('status_loading_desc') : (currentLang === 'en' ? 'Processing your access rights and retrieving records.' : 'กำลังตรวจสอบสิทธิ์การใช้งานและดึงข้อมูลระบบ');
+        if (typeof window.syncVisitLoadingText === 'function') window.syncVisitLoadingText();
         if (visitViewEl) visitViewEl.classList.add('is-loading');
 
         var loadingCard = document.getElementById('visitTableLoading');
@@ -2971,6 +2987,70 @@ window.restoreVisitFilterState = function() {
 };
  
 
+
+// ✨ v7.18 One-Click Toolbar Reset Pill (shows ONLY when any Visit filter is active)
+window.getVisitTotalActiveFilterCount = function() {
+    var searchVal = document.getElementById('smartSearchInput') ? document.getElementById('smartSearchInput').value.trim() : '';
+    var startDate = document.getElementById('filterStartDate') ? document.getElementById('filterStartDate').value.trim() : '';
+    var endDate = document.getElementById('filterEndDate') ? document.getElementById('filterEndDate').value.trim() : '';
+    var statusVal = document.getElementById('filterVisitStatus') ? document.getElementById('filterVisitStatus').value.trim() : '';
+    var coachOn = !!(document.getElementById('filterVisitCoaching') && document.getElementById('filterVisitCoaching').checked);
+    var quickOn = !!(window._cxVisitQuickRange && window._cxVisitQuickRange !== 'all');
+    var repCnt = document.querySelectorAll('.chk-tree-rep.chk-leaf:checked').length;
+    var terCnt = document.querySelectorAll('.chk-tree-ter.chk-leaf:checked').length;
+    var colCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('visits') : 0;
+
+    return (searchVal ? 1 : 0)
+        + ((startDate || endDate || quickOn) ? 1 : 0)
+        + (statusVal ? 1 : 0)
+        + (coachOn ? 1 : 0)
+        + repCnt
+        + terCnt
+        + colCnt;
+};
+
+window.ensureVisitResetBtn = function() {
+    var existing = document.getElementById('btnVisitQuickReset');
+    if (existing) return existing;
+
+    var advBtn = document.getElementById('btnAdvFilterDropdown');
+    if (!advBtn) return null;
+
+    var anchor = advBtn.closest('.dropdown, .btn-group') || advBtn;
+    if (!anchor.parentNode) return null;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnVisitQuickReset';
+    btn.className = 'cx-btn-visit-reset d-none';
+    btn.setAttribute('onclick', 'window.clearVisitFilters(event)');
+    btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span class="cx-reset-lbl">Reset</span>';
+
+    anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+    return btn;
+};
+
+window.syncVisitResetBtn = function() {
+    var btn = window.ensureVisitResetBtn();
+    if (!btn) return;
+
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var isEN = (lang === 'en');
+    var totalCnt = window.getVisitTotalActiveFilterCount();
+
+    var lbl = btn.querySelector('.cx-reset-lbl');
+    var txt = isEN ? 'Reset' : 'ล้างค่า';
+    if (lbl && lbl.textContent !== txt) lbl.textContent = txt;
+
+    var tip = isEN
+        ? ('Reset all filters (' + totalCnt + ' active)')
+        : ('ล้างตัวกรองทั้งหมด (' + totalCnt + ' รายการ)');
+    btn.setAttribute('title', tip);
+    btn.setAttribute('aria-label', tip);
+
+    btn.classList.toggle('d-none', totalCnt === 0);
+};
+
 // ✨ v7.13 Advanced Filters UI Polish & Active Counter Sync
 window.syncAdvFilterUI = function(explicitCount) {
     var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
@@ -3006,6 +3086,10 @@ window.syncAdvFilterUI = function(explicitCount) {
         } else if (badge) {
             badge.remove();
         }
+    }
+
+    if (typeof window.syncVisitResetBtn === 'function') {
+        window.syncVisitResetBtn();
     }
 };
 
@@ -3071,6 +3155,8 @@ window.polishAdvFilterPanelUI = function() {
 
     if (rowEl) {
         rowEl.classList.add('cx-adv-2col');
+        rowEl.style.marginTop = '0px';
+        rowEl.style.marginBottom = '0px';
         Array.prototype.forEach.call(rowEl.children, function(colEl) {
             var hasRep = repBox && colEl.contains(repBox);
             var hasTer = terBox && colEl.contains(terBox);
@@ -5370,9 +5456,7 @@ window.renderVisitFilters = function() {
     var loadingDescEl = document.getElementById('loadingDescText');
 
     if (shouldFetchDB && visitViewEl) {
-        var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-        if (loadingTitleEl) loadingTitleEl.textContent = (typeof t === 'function') ? t('status_loading') : (appLang === 'en' ? 'Loading Data...' : 'กำลังโหลดข้อมูล...');
-        if (loadingDescEl) loadingDescEl.textContent = (typeof t === 'function') ? t('status_loading_desc') : (appLang === 'en' ? 'Processing your access rights and retrieving records.' : 'กำลังตรวจสอบสิทธิ์การใช้งานและดึงข้อมูลระบบ');
+        if (typeof window.syncVisitLoadingText === 'function') window.syncVisitLoadingText();
     }
 
     try {
@@ -5415,6 +5499,7 @@ window.renderVisitFilters = function() {
         if (typeof window.initVisitDatePickers === 'function') window.initVisitDatePickers();
         if (typeof window.bindDoctorChangeForHistory === 'function') window.bindDoctorChangeForHistory();
         if (typeof setLanguage === 'function' && typeof currentLang !== 'undefined') setLanguage(currentLang);
+        if (typeof window.syncVisitLoadingText === 'function') window.syncVisitLoadingText();
         if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
 
     } catch(err) {
@@ -6255,6 +6340,7 @@ window.clickStatCard = function(status) {
     if (typeof window.updateStatCardActiveUI === 'function') {
         window.updateStatCardActiveUI(status);
     }
+    if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
 
     var currentMainView = (window.VisitManagerCache && window.VisitManagerCache.currentMainView) 
         ? window.VisitManagerCache.currentMainView 
@@ -6318,6 +6404,8 @@ window.handleSearchInput = function(inputEl) {
             clearBtn.classList.add('d-none');
         }
     }
+
+    if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
 
     // หน่วงเวลา 500ms ป้องกันการค้นหารัวขณะกำลังพิมพ์
     clearTimeout(window.searchDebounceTimer);
@@ -6884,6 +6972,8 @@ window.clearVisitFilters = function(e) {
     if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI('');
     if (typeof window.clearCxColumnFilters === 'function') window.clearCxColumnFilters('visits', false);
     if (typeof window.saveVisitFilterState === 'function') window.saveVisitFilterState();
+    if (typeof window.syncAdvFilterUI === 'function') window.syncAdvFilterUI(0);
+    if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
 
     window.currentPage = 1;
     setTimeout(function() {
@@ -7044,8 +7134,14 @@ window.renderVisitTableServerSide = function() {
 
     if (data.length === 0) {
         if (document.getElementById('visitPaginationContainer')) document.getElementById('visitPaginationContainer').classList.add('d-none');
+        if (typeof window.polishAdvFilterPanelUI === 'function') window.polishAdvFilterPanelUI();
+        if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
         var msgNoData = appLang === 'en' ? 'No visit records found.' : 'ไม่พบข้อมูลบันทึกเยี่ยม';
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-5"><i class="fa-solid fa-folder-open fs-3 mb-2 d-block text-muted"></i>' + msgNoData + '</td></tr>';
+        var _hasAnyFlt = (typeof window.getVisitTotalActiveFilterCount === 'function') ? (window.getVisitTotalActiveFilterCount() > 0) : false;
+        var _emptyResetHtml = _hasAnyFlt
+            ? '<div class="mt-3"><button type="button" class="cx-btn-visit-reset" onclick="window.clearVisitFilters(event)"><i class="fa-solid fa-rotate-left"></i><span>' + (appLang === 'en' ? 'Reset filters' : 'ล้างตัวกรองทั้งหมด') + '</span></button></div>'
+            : '';
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-5"><i class="fa-solid fa-folder-open fs-3 mb-2 d-block text-muted"></i>' + msgNoData + _emptyResetHtml + '</td></tr>';
         return;
     }
 
