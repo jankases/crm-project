@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.7';
+window.APP_VER = '7.8';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -516,6 +516,8 @@ async function checkSession() {
         window.myAllowedRepIds = myAllowedRepIds;
         window.myAllowedTerIds = myAllowedTerIds;
         window.myAllowedDocIds = myAllowedDocIds;
+        if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
+        if (typeof window.updateCxHeaderDateChip === 'function') window.updateCxHeaderDateChip();
 
         const adminItems = document.querySelectorAll('.admin-only');
         adminItems.forEach(el => {
@@ -562,6 +564,8 @@ async function checkSession() {
 async function logout() {
     window._rpcScopeReady = false;
     if (typeof window.resetCxTableFilterCache === 'function') window.resetCxTableFilterCache();
+    var _dp = document.getElementById('cxHdrDraftPill'); if (_dp) _dp.classList.add('d-none');
+    var _rp = document.getElementById('cxHdrDcrPill'); if (_rp) _rp.classList.add('d-none');
     try {
         var btn = document.getElementById('logoutBtn');
         if (btn) btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Logging out...';
@@ -660,6 +664,260 @@ window.updateCrmHeaderSubtitle = function(page) {
 };
 
 
+
+// ✨ v7.8 Header Live Context Strip, Scope Chip, Density Toggle & Topbar Insights
+window.updateCxHeaderDateChip = function() {
+    var el = document.getElementById('cxHdrDateText');
+    if (!el) return;
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var now = new Date();
+    try {
+        el.textContent = now.toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric'
+        });
+    } catch (e) {
+        el.textContent = now.toISOString().slice(0, 10);
+    }
+};
+
+window.updateCxHeaderScopeChip = function() {
+    var chip = document.getElementById('cxHdrScopeChip');
+    if (!chip) return;
+    var role = String(window.myUserRole || '').toUpperCase();
+    var iconCls = 'fa-solid fa-layer-group';
+    var label = 'All Scope';
+    var tone = 'scope-blue';
+
+    if (window.myIsGlobalViewer) {
+        iconCls = 'fa-solid fa-globe';
+        label = 'All BUs';
+        tone = 'scope-indigo';
+    } else if (window.myIsProductManager) {
+        iconCls = 'fa-solid fa-pills';
+        label = 'PM Scope';
+        tone = 'scope-violet';
+    } else if (window.myIsBuHead) {
+        var buId = String(window.myUserBuId || '').toLowerCase();
+        var buArr = window.globalBUs || (window.DocManagerCache && window.DocManagerCache.bus) || (window.VisitManagerCache && window.VisitManagerCache.bus) || [];
+        var buObj = buArr.find(function(b) { return String(b.BU_ID || '').toLowerCase() === buId; });
+        var buName = buObj ? (buObj.BU || buObj.BU_Name || buObj.Name || '') : '';
+        iconCls = 'fa-solid fa-building-user';
+        label = buName ? ('BU: ' + buName) : 'BU Head';
+        tone = 'scope-sky';
+    } else if (window.myIsManager) {
+        var tmId = String(window.myUserTeamId || '').toLowerCase();
+        var tmArr = window.globalTeamList || (window.DocManagerCache && window.DocManagerCache.teamList) || [];
+        var tmObj = tmArr.find(function(t) { return String(t.Team_ID || '').toLowerCase() === tmId; });
+        var tmName = tmObj ? (tmObj.Team || tmObj.Team_Name || '') : '';
+        iconCls = 'fa-solid fa-people-group';
+        label = tmName || 'Team Scope';
+        tone = 'scope-teal';
+    } else {
+        iconCls = 'fa-solid fa-location-dot';
+        label = role ? 'My Territory' : 'Field Scope';
+        tone = 'scope-mint';
+    }
+
+    chip.className = 'cx-scope-badge d-none d-md-inline-flex ' + tone;
+    chip.innerHTML = '<i class="' + iconCls + '"></i><span>' + label + '</span>';
+};
+
+window.updateCxHeaderCounters = function(type, count) {
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var n = parseInt(count, 10) || 0;
+    if (type === 'drafts') {
+        var dp = document.getElementById('cxHdrDraftPill');
+        var dt = document.getElementById('cxHdrDraftText');
+        if (dp && dt) {
+            if (n > 0) {
+                dt.textContent = (lang === 'th') ? (n.toLocaleString() + ' รอส่ง') : (n.toLocaleString() + ' Pending');
+                dp.classList.remove('d-none');
+            } else {
+                dp.classList.add('d-none');
+            }
+        }
+    } else if (type === 'dcr') {
+        var rp = document.getElementById('cxHdrDcrPill');
+        var rt = document.getElementById('cxHdrDcrText');
+        if (rp && rt) {
+            if (n > 0) {
+                rt.textContent = (lang === 'th') ? (n.toLocaleString() + ' DCR รออนุมัติ') : (n.toLocaleString() + ' DCR');
+                rp.classList.remove('d-none');
+            } else {
+                rp.classList.add('d-none');
+            }
+        }
+    }
+};
+
+window.cxJumpPendingVisits = async function() {
+    if (window._activeSpaPage !== 'visit') {
+        await loadComponent('visit');
+    }
+    setTimeout(function() {
+        if (typeof window.clickStatCard === 'function') window.clickStatCard('Pending');
+    }, 100);
+};
+
+window.cxJumpDcrDoctors = async function() {
+    if (window._activeSpaPage !== 'doctor') {
+        await loadComponent('doctor');
+    }
+    setTimeout(function() {
+        if (typeof window.clickDocStatCard === 'function') window.clickDocStatCard('DCR_PENDING');
+    }, 120);
+};
+
+window.applyCxTableDensity = function(mode) {
+    var isComfy = (mode === 'comfy');
+    document.body.classList.toggle('cx-density-comfy', isComfy);
+    var lbl = document.getElementById('cxDensityLabel');
+    var btn = document.getElementById('cxDensityToggleBtn');
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    if (lbl) {
+        lbl.textContent = isComfy ? (lang === 'th' ? 'โปร่ง' : 'Comfy') : (lang === 'th' ? 'กระชับ' : 'Compact');
+    }
+    if (btn) {
+        btn.classList.toggle('is-comfy', isComfy);
+    }
+};
+
+window.toggleCxTableDensity = function() {
+    var cur = localStorage.getItem('crmTableDensity') === 'comfy' ? 'comfy' : 'compact';
+    var next = (cur === 'comfy') ? 'compact' : 'comfy';
+    localStorage.setItem('crmTableDensity', next);
+    window.applyCxTableDensity(next);
+};
+
+// Inject sleek Submission Rate / Quick-Filter strip right into the blank middle of .cx-page-topbar
+window.renderCxVisitTopbarInsight = function(total, pending, submitted) {
+    var topbar = document.querySelector('#visitListView .cx-page-topbar');
+    if (!topbar) return;
+    var strip = document.getElementById('cxVisitTopbarInsight');
+    if (!strip) {
+        strip = document.createElement('div');
+        strip.id = 'cxVisitTopbarInsight';
+        strip.className = 'cx-topbar-insight d-none d-xl-flex';
+        var kids = topbar.children;
+        if (kids.length >= 2) topbar.insertBefore(strip, kids[1]);
+        else topbar.appendChild(strip);
+    }
+    var tVal = Math.max(0, parseInt(total, 10) || 0);
+    var sVal = Math.max(0, parseInt(submitted, 10) || 0);
+    var pVal = Math.max(0, parseInt(pending, 10) || 0);
+    var pct = tVal > 0 ? Math.round((sVal / tVal) * 100) : 0;
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var activeQ = window._cxVisitQuickRange || 'all';
+    var coachOn = !!(document.getElementById('filterVisitCoaching') && document.getElementById('filterVisitCoaching').checked);
+
+    strip.innerHTML =
+        '<div class="cx-rate-box" title="' + (lang === 'th' ? 'สัดส่วนบันทึกที่ส่งแล้ว' : 'Submitted Completion Rate') + '">' +
+            '<div class="cx-rate-top">' +
+                '<span class="cx-rate-lbl">' + (lang === 'th' ? 'อัตราการส่ง' : 'Submitted Rate') + '</span>' +
+                '<span class="cx-rate-pct">' + pct + '%</span>' +
+                '<span class="cx-rate-sub">(' + sVal.toLocaleString() + '/' + tVal.toLocaleString() + ')</span>' +
+            '</div>' +
+            '<div class="cx-rate-track"><div class="cx-rate-fill cx-fill-emerald" style="width:' + pct + '%;"></div></div>' +
+        '</div>' +
+        '<div class="cx-qf-group" role="group" aria-label="Quick Filters">' +
+            '<button type="button" class="cx-qf-pill' + (activeQ === 'all' ? ' active' : '') + '" onclick="window.applyCxVisitQuickRange(\'all\')">' + (lang === 'th' ? 'ทั้งหมด' : 'All') + '</button>' +
+            '<button type="button" class="cx-qf-pill' + (activeQ === 'month' ? ' active' : '') + '" onclick="window.applyCxVisitQuickRange(\'month\')">' + (lang === 'th' ? 'เดือนนี้' : 'This Month') + '</button>' +
+            '<button type="button" class="cx-qf-pill' + (activeQ === '30d' ? ' active' : '') + '" onclick="window.applyCxVisitQuickRange(\'30d\')">' + (lang === 'th' ? '30 วัน' : 'Last 30d') + '</button>' +
+            '<button type="button" class="cx-qf-pill cx-qf-coach' + (coachOn ? ' active' : '') + '" onclick="window.toggleCxCoachingQuickFilter()">' +
+                '<i class="fa-solid fa-clipboard-user"></i><span>Coaching</span>' +
+            '</button>' +
+        '</div>';
+
+    window.updateCxHeaderCounters('drafts', pVal);
+};
+
+window.renderCxDoctorTopbarInsight = function(total, active, pendingDcr, inactive) {
+    var topbar = document.querySelector('#doctorListView .cx-page-topbar');
+    if (!topbar) return;
+    var strip = document.getElementById('cxDocTopbarInsight');
+    if (!strip) {
+        strip = document.createElement('div');
+        strip.id = 'cxDocTopbarInsight';
+        strip.className = 'cx-topbar-insight d-none d-xl-flex';
+        var kids = topbar.children;
+        if (kids.length >= 2) topbar.insertBefore(strip, kids[1]);
+        else topbar.appendChild(strip);
+    }
+    var tVal = Math.max(0, parseInt(total, 10) || 0);
+    var aVal = Math.max(0, parseInt(active, 10) || 0);
+    var dVal = Math.max(0, parseInt(pendingDcr, 10) || 0);
+    var pct = tVal > 0 ? Math.round((aVal / tVal) * 100) : 0;
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+
+    strip.innerHTML =
+        '<div class="cx-rate-box" title="' + (lang === 'th' ? 'สัดส่วนแพทย์ที่ใช้งานอยู่' : 'Active Doctors Rate') + '">' +
+            '<div class="cx-rate-top">' +
+                '<span class="cx-rate-lbl">' + (lang === 'th' ? 'แพทย์ใช้งาน' : 'Active Rate') + '</span>' +
+                '<span class="cx-rate-pct is-blue">' + pct + '%</span>' +
+                '<span class="cx-rate-sub">(' + aVal.toLocaleString() + '/' + tVal.toLocaleString() + ')</span>' +
+            '</div>' +
+            '<div class="cx-rate-track"><div class="cx-rate-fill cx-fill-blue" style="width:' + pct + '%;"></div></div>' +
+        '</div>' +
+        (dVal > 0
+            ? '<button type="button" class="cx-qf-pill cx-qf-dcr' + (window.docStatusFilter === 'DCR_PENDING' ? ' active' : '') + '" onclick="if(typeof window.clickDocStatCard===\'function\') window.clickDocStatCard(\'DCR_PENDING\');">' +
+                '<i class="fa-solid fa-hourglass-half"></i><span>' + dVal.toLocaleString() + ' DCR</span>' +
+              '</button>'
+            : '');
+
+    window.updateCxHeaderCounters('dcr', dVal);
+};
+
+window._cxVisitQuickRange = window._cxVisitQuickRange || 'all';
+window.applyCxVisitQuickRange = function(mode) {
+    window._cxVisitQuickRange = mode || 'all';
+    var fmt = function(dt) {
+        var y = dt.getFullYear();
+        var m = String(dt.getMonth() + 1).padStart(2, '0');
+        var d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+    };
+    var now = new Date();
+    var startStr = '';
+    var endStr = '';
+    if (mode === 'month') {
+        startStr = fmt(new Date(now.getFullYear(), now.getMonth(), 1));
+        endStr = fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    } else if (mode === '30d') {
+        var past = new Date(now);
+        past.setDate(now.getDate() - 29);
+        startStr = fmt(past);
+        endStr = fmt(now);
+    }
+
+    window._isClearingFilters = true;
+    var stEl = document.getElementById('filterStartDate');
+    var edEl = document.getElementById('filterEndDate');
+    if (window.fpStartInstance) {
+        if (startStr) window.fpStartInstance.setDate(startStr, false, 'Y-m-d');
+        else window.fpStartInstance.clear(false);
+    }
+    if (window.fpEndInstance) {
+        if (endStr) window.fpEndInstance.setDate(endStr, false, 'Y-m-d');
+        else window.fpEndInstance.clear(false);
+    }
+    if (stEl) stEl.value = startStr;
+    if (edEl) edEl.value = endStr;
+    var btnClrD = document.getElementById('btnClearDateFilter');
+    if (btnClrD) btnClrD.classList.toggle('d-none', !(startStr || endStr));
+
+    setTimeout(function() {
+        window._isClearingFilters = false;
+        if (typeof window.filterVisits === 'function') window.filterVisits();
+    }, 30);
+};
+
+window.toggleCxCoachingQuickFilter = function() {
+    var coachEl = document.getElementById('filterVisitCoaching');
+    if (!coachEl) return;
+    coachEl.checked = !coachEl.checked;
+    if (typeof window.filterVisits === 'function') window.filterVisits();
+};
+
 // ✨ v7.7 Left Rail Quick Actions, Live Count Badges & Network Status Dot
 window.cxRailQuickAddVisit = async function() {
     if (window._activeSpaPage !== 'visit') {
@@ -705,7 +963,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.7';
+        var ver = window.APP_VER || '7.8';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
@@ -739,6 +997,11 @@ window.toggleCrmLeftRail = function(forceState) {
     rail.classList.toggle('expanded', willExpand);
     localStorage.setItem('crmLeftRailExpanded', willExpand ? '1' : '0');
     window.updateRailCollapseLabel();
+    if (typeof window.updateCxHeaderDateChip === 'function') window.updateCxHeaderDateChip();
+    if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
+    if (typeof window.applyCxTableDensity === 'function') {
+        window.applyCxTableDensity(localStorage.getItem('crmTableDensity') === 'comfy' ? 'comfy' : 'compact');
+    }
     setTimeout(function() {
         if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
             window.globalCalendarInstance.updateSize();
@@ -821,6 +1084,10 @@ document.addEventListener('DOMContentLoaded', () => {
     window.updateCrmHeaderSubtitle(window._activeSpaPage || 'visit');
     window.syncAdminDropdownDirection();
     if (typeof window.syncCxRailNetStatus === 'function') window.syncCxRailNetStatus();
+    if (typeof window.updateCxHeaderDateChip === 'function') window.updateCxHeaderDateChip();
+    if (typeof window.applyCxTableDensity === 'function') {
+        window.applyCxTableDensity(localStorage.getItem('crmTableDensity') === 'comfy' ? 'comfy' : 'compact');
+    }
 
     const adminBtn = document.getElementById('adminToolsDropdown');
     if (adminBtn) {
