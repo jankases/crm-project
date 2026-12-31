@@ -2330,6 +2330,7 @@ window.loadVisits = async function(forceReload, isBackground) {
 
             window.renderVisitTableServerSide();
             if (typeof window.checkMyDraftsReminder === 'function') window.checkMyDraftsReminder(vp.my_drafts_count || 0);
+            if (typeof window.updateCxRailBadges === 'function') window.updateCxRailBadges('visit', vp.my_drafts_count || 0);
             return;
         }
 
@@ -6826,7 +6827,7 @@ window.renderVisitTableServerSide = function() {
         htmlBuffer += '<tr onclick="window.openEditVisitView(\'' + v.Visit_ID + '\')" style="cursor: pointer;">' +
           '<td class="text-center fw-bold"><a href="#" class="table-visit-link" onclick="event.stopPropagation(); window.openEditVisitView(\'' + v.Visit_ID + '\'); return false;">' + dateShow + '</a></td>' +
           '<td class="text-start ps-3"><span class="table-doc-name">' + highlightedDoc + '</span>' + evidenceBadges + '</td>' +
-          '<td><span class="table-hosp-text"><i class="fa-solid fa-hospital me-1"></i><span>' + highlightedHosp + '</span></span>' + distanceBadge + '</td>' +
+          '<td class="cx-td-hosp"><div class="cx-hosp-cell-inner"><span class="table-hosp-text cx-hosp-ellipsis" title="' + String(hospNameShow || '').replace(/"/g, '&quot;') + '"><i class="fa-solid fa-hospital"></i><span>' + highlightedHosp + '</span></span>' + distanceBadge + '</div></td>' +
           '<td>' + prodBadges + '</td>' +
           '<td><small class="text-secondary">' + highlightedPurpose + '</small></td>' +
           '<td class="text-center"><span class="badge ' + badgeClass + '">' + statusShow + '</span></td>' +
