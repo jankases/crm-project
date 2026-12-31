@@ -514,6 +514,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
       window.globalMatrixData = window.DocManagerCache.matrixData;
       window.globalTargetData = window.DocManagerCache.targetData;
       window.globalBUs = window.DocManagerCache.bus;
+      if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
 
       window.buildDocIndexes();
 
@@ -680,6 +681,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
           pendingIds: pendingIds
         };
         if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
+  if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
       }
 
       window.DocManagerCache.indexLoaded = true;
@@ -2259,27 +2261,40 @@ window.changePVisitRowsPerPage = function() {
     }
 
     let evidenceBadgesHtml = '';
-    
+    const isEnEv = (appLang === 'en');
+
     if (v.Is_Coaching || isTrueVal(v.Is_Joint_Visit) || isTrueVal(v.Joint_Visit) || isTrueVal(v.Coaching)) {
-      evidenceBadgesHtml += ' <span class="badge badge-soft-info ms-1" title="Coaching / Joint Visit"><i class="fa-solid fa-clipboard-user text-info"></i></span>';
+      const cT = isEnEv ? 'Coaching / Joint Visit' : 'ออกเยี่ยมร่วม / Coaching';
+      evidenceBadgesHtml += `<span class="cx-ev-ico cx-ev-coach" title="${cT}" aria-label="${cT}"><i class="fa-solid fa-clipboard-user"></i></span>`;
     }
-    
+
     const hasAttData = v.Attachments && String(v.Attachments).trim() !== 'null' && String(v.Attachments).trim() !== '[]' && String(v.Attachments).trim() !== '';
     if (isTrueVal(v.Has_Attachment) || parseInt(v.Attachment_Count) > 0 || hasAttData) {
-      evidenceBadgesHtml += ' <span class="badge badge-soft-secondary ms-1" title="Attachment"><i class="fa-solid fa-paperclip text-secondary"></i></span>';
+      let aCnt = parseInt(v.Attachment_Count, 10) || 0;
+      if (!aCnt && hasAttData) {
+        try {
+          const pA = (typeof v.Attachments === 'string') ? JSON.parse(v.Attachments) : v.Attachments;
+          aCnt = Array.isArray(pA) ? pA.length : 1;
+        } catch (eA) { aCnt = 1; }
+      }
+      const aT = isEnEv ? `Attachments (${aCnt || 1})` : `ไฟล์แนบ (${aCnt || 1} ไฟล์)`;
+      evidenceBadgesHtml += `<span class="cx-ev-ico cx-ev-att" title="${aT}" aria-label="${aT}"><i class="fa-solid fa-paperclip"></i>${aCnt > 1 ? `<span class="cx-ev-cnt">${aCnt}</span>` : ''}</span>`;
     }
-    
+
     const hasSigData = (v.Signature || v.Doctor_Signature) && String(v.Signature || v.Doctor_Signature).trim() !== 'null' && String(v.Signature || v.Doctor_Signature).trim() !== '';
     const hasSigUrl = v.Signature_URL && String(v.Signature_URL).trim() !== 'null' && String(v.Signature_URL).trim() !== '';
     if (isTrueVal(v.Has_Signature) || isTrueVal(v.Is_Signed) || hasSigData || hasSigUrl) {
-      evidenceBadgesHtml += ' <span class="badge badge-soft-success ms-1" title="Signature"><i class="fa-solid fa-signature text-success"></i></span>';
+      const sT = isEnEv ? 'Doctor Signed' : 'แพทย์เซ็นรับรองแล้ว';
+      evidenceBadgesHtml += `<span class="cx-ev-ico cx-ev-sig" title="${sT}" aria-label="${sT}"><i class="fa-solid fa-signature"></i></span>`;
     }
-    
+
     const hasSamData = v.Samples && String(v.Samples).trim() !== 'null' && String(v.Samples).trim() !== '[]' && String(v.Samples).trim() !== '';
     const cleanVid = String(v.Visit_ID || '').trim().toLowerCase();
     const sampleItems = (window._visitSampleIndex) ? window._visitSampleIndex[cleanVid] : [];
     if (isTrueVal(v.Has_Sample) || isTrueVal(v.Is_Sample) || parseInt(v.Sample_Count) > 0 || hasSamData || (sampleItems && sampleItems.length > 0)) {
-      evidenceBadgesHtml += ' <span class="badge badge-soft-warning ms-1" title="Sample Given"><i class="fa-solid fa-gifts text-warning"></i></span>';
+      const smCnt = (sampleItems && sampleItems.length > 0) ? sampleItems.length : (parseInt(v.Sample_Count, 10) || 1);
+      const smT = isEnEv ? `Samples (${smCnt})` : `มอบตัวอย่าง (${smCnt} รายการ)`;
+      evidenceBadgesHtml += `<span class="cx-ev-ico cx-ev-smp" title="${smT}" aria-label="${smT}"><i class="fa-solid fa-gifts"></i>${smCnt > 1 ? `<span class="cx-ev-cnt">${smCnt}</span>` : ''}</span>`;
     }
 
     const rawTerrId = v.Territory_ID || v.territory_id || v.Territory || '';
@@ -2368,7 +2383,7 @@ window.changePVisitRowsPerPage = function() {
         <td class="text-center fw-bold">
           <a href="#" class="text-primary text-decoration-underline" onclick="window.openEditVisitFromDoctorProfile('${v.Visit_ID}', '${targetDocId}', '${v.Purpose_ID || ''}'); return false;">${dateStr}</a>
         </td>
-        <td class="fw-bold text-dark text-start ps-3">${repNameShow}${evidenceBadgesHtml}${distanceBadge}</td>
+        <td class="fw-bold text-dark text-start ps-3 cx-td-doc"><div class="cx-doc-cell-inner"><span class="cx-doc-name-text" title="${String(repNameShow || '').replace(/"/g, '&quot;')}">${repNameShow}</span>${(evidenceBadgesHtml || distanceBadge) ? `<span class="cx-ev-strip">${evidenceBadgesHtml}${distanceBadge}</span>` : ''}</div></td>
         <td class="text-center">${terrBadgeHtml}</td>
         <td>${prodBadges}</td>
         <td><small class="text-secondary fw-medium">${purposeShow}</small></td>
