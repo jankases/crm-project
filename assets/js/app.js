@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.6';
+window.APP_VER = '7.7';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -659,6 +659,60 @@ window.updateCrmHeaderSubtitle = function(page) {
     subEl.innerText = text || window._crmSubtitleFallback[keyPage];
 };
 
+
+// ✨ v7.7 Left Rail Quick Actions, Live Count Badges & Network Status Dot
+window.cxRailQuickAddVisit = async function() {
+    if (window._activeSpaPage !== 'visit') {
+        await loadComponent('visit');
+    }
+    setTimeout(function() {
+        if (typeof window.openAddVisitView === 'function') window.openAddVisitView();
+    }, 120);
+};
+
+window.cxRailQuickRefresh = function() {
+    var pg = window._activeSpaPage || 'visit';
+    if (pg === 'doctor' && typeof window.forceReloadDoctors === 'function') {
+        window.forceReloadDoctors();
+    } else if (pg === 'visit' && typeof window.initVisitPage === 'function') {
+        sessionStorage.removeItem('crm_visits_cache');
+        window.initVisitPage(true);
+    } else if (typeof loadComponent === 'function') {
+        loadComponent(pg, true);
+    }
+};
+
+window.updateCxRailBadges = function(type, count) {
+    var elId = (type === 'doctor') ? 'railBadgeDoctor' : 'railBadgeVisit';
+    var el = document.getElementById(elId);
+    if (!el) return;
+    var n = parseInt(count, 10) || 0;
+    if (n > 0) {
+        el.textContent = (n > 99) ? '99+' : String(n);
+        el.classList.remove('d-none');
+    } else {
+        el.textContent = '0';
+        el.classList.add('d-none');
+    }
+};
+
+window.syncCxRailNetStatus = function() {
+    var dot = document.getElementById('cxRailNetDot');
+    var full = document.querySelector('#cxRailStatusChip .cx-rail-meta-full');
+    var isOn = (typeof navigator !== 'undefined' && navigator.onLine !== false);
+    if (dot) {
+        dot.classList.toggle('is-online', isOn);
+        dot.classList.toggle('is-offline', !isOn);
+    }
+    if (full) {
+        var ver = window.APP_VER || '7.7';
+        full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
+    }
+};
+
+window.addEventListener('online', window.syncCxRailNetStatus);
+window.addEventListener('offline', window.syncCxRailNetStatus);
+
 window.updateRailCollapseLabel = function() {
     const rail = document.getElementById('crmLeftRail');
     const ic = document.getElementById('crmRailCollapseIcon');
@@ -766,6 +820,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.updateCrmHeaderSubtitle(window._activeSpaPage || 'visit');
     window.syncAdminDropdownDirection();
+    if (typeof window.syncCxRailNetStatus === 'function') window.syncCxRailNetStatus();
 
     const adminBtn = document.getElementById('adminToolsDropdown');
     if (adminBtn) {
