@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.3';
+window.APP_VER = '7.5';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -345,6 +345,33 @@ async function loadComponent(page, _skipUnsavedCheck) {
     }
 }
   
+// 🌐 Helper กลางสำหรับส่งข้อมูลสิทธิ์เข้าสู่ Supabase RPC (v7.5)
+window.getCrmRoleScope = function() {
+    let crmUser = null;
+    try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch (e) {}
+    let pmProdIds = [];
+    try {
+        const raw = sessionStorage.getItem('pmProducts');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) pmProdIds = parsed.map(x => String(x).trim()).filter(Boolean);
+    } catch (e) {}
+
+    let roleMode = 'SALES';
+    if (window.myIsGlobalViewer) roleMode = 'GLOBAL';
+    else if (window.myIsProductManager) roleMode = 'PRODUCT_MANAGER';
+    else if (window.myIsBuHead) roleMode = 'BU_HEAD';
+    else if (window.myIsManager) roleMode = 'MANAGER';
+
+    return {
+        roleMode: roleMode,
+        repId: crmUser ? (String(crmUser.Rep_ID || crmUser.id || crmUser.uid || '').trim() || null) : null,
+        buId: window.myUserBuId ? String(window.myUserBuId).trim() : null,
+        teamId: window.myUserTeamId ? String(window.myUserTeamId).trim() : null,
+        territoryId: window.myUserTerritoryId ? String(window.myUserTerritoryId).trim() : null,
+        productIds: pmProdIds.length > 0 ? pmProdIds : null
+    };
+};
+
 // 🛡️ ฟังก์ชันตรวจสอบ Session และคำนวณ ID สิทธิ์ล่วงหน้า
 async function checkSession() {
     const userStr = sessionStorage.getItem('crmUser');
@@ -392,7 +419,31 @@ async function checkSession() {
         var myAllowedTerIds = [];
         var myAllowedDocIds = [];
 
-        if (!window.myIsGlobalViewer && sb) {
+        window._rpcScopeReady = false;
+        if (sb && typeof window.getCrmRoleScope === 'function') {
+            try {
+                const sc = window.getCrmRoleScope();
+                const { data: scopeData, error: scopeErr } = await sb.rpc('rpc_get_user_scope', {
+                    p_role_mode: sc.roleMode,
+                    p_rep_id: sc.repId,
+                    p_bu_id: sc.buId,
+                    p_team_id: sc.teamId,
+                    p_territory_id: sc.territoryId,
+                    p_product_ids: sc.productIds
+                });
+                if (!scopeErr && scopeData) {
+                    if (Array.isArray(scopeData.rep_ids) && scopeData.rep_ids.length > 0) {
+                        myAllowedRepIds = scopeData.rep_ids;
+                    }
+                    myAllowedTerIds = Array.isArray(scopeData.territory_ids) ? scopeData.territory_ids : [];
+                    window._rpcScopeReady = true;
+                }
+            } catch (rpcErr) {
+                console.warn("rpc_get_user_scope fallback:", rpcErr);
+            }
+        }
+
+        if (!window._rpcScopeReady && !window.myIsGlobalViewer && sb) {
             try {
                 if (window.myIsProductManager) {
                     var pmProdsRaw = sessionStorage.getItem('pmProducts');
@@ -400,9 +451,11 @@ async function checkSession() {
 
                     if (pmProdIds.length > 0) {
                         const { data: vpDocs } = await sb.from('Visit_Products').select('Visit_ID').in('Product_ID', pmProdIds);
-                        const vIds = (vpDocs || []).map(vp => vp.Visit_ID);
-                        if (vIds.length > 0) {
-                            const { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', vIds);
+                        const vIds = [...new Set((vpDocs || []).map(vp => vp.Visit_ID).filter(Boolean))];
+                        const vChunks = (typeof window.chunkArray === 'function') ? window.chunkArray(vIds, 100) : [vIds];
+                        for (let ci = 0; ci < vChunks.length; ci++) {
+                            if (vChunks[ci].length === 0) continue;
+                            const { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', vChunks[ci]);
                             (vLogs || []).forEach(v => {
                                 var did = String(v.Doc_ID).trim();
                                 if (did && myAllowedDocIds.indexOf(did) === -1) myAllowedDocIds.push(did);
@@ -505,6 +558,7 @@ async function checkSession() {
 }
 
 async function logout() {
+    window._rpcScopeReady = false;
     try {
         var btn = document.getElementById('logoutBtn');
         if (btn) btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Logging out...';
