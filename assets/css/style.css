@@ -6128,3 +6128,325 @@ table.cx-grouped-table td.cx-td-hosp {
 .cx-page-topbar button.btn-premium-icon[title*="Refresh"] {
   display: none !important;
 }
+
+
+/* ============================================================================
+   ✨ v7.10 UNIFIED SOFT-PILL BUTTONS, SEGMENTED CONTROLS & MINIMAL PAGINATION
+   - Eliminates heavy electric-blue Bootstrap bricks in topbar, header & footer
+   - Harmonizes List/Calendar, EN/TH, Add TOT, + Add New Visit/Doctor & Pagination
+     with the soft pastel aesthetic of Logo, Left Rail, KPI Cards & Table Header
+   - Locks vertical alignment (40px pill controls) & comfortable iPad tap targets
+   ============================================================================ */
+
+:root {
+  --cx-btn-grad: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+}
+
+/* --- 1. HEADER EN / TH SEGMENTED PILL (matches List | Calendar & Quick Filters) --- */
+.desktop-lang-wrapper {
+  background: #eef3fb !important;
+  border: 1px solid #d7e2ef !important;
+  border-radius: 999px !important;
+  padding: 3px !important;
+  height: 30px !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.desktop-lang-wrapper .desktop-lang-btn,
+.desktop-lang-wrapper button {
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 9px !important;
+  border-radius: 999px !important;
+  font-size: 0.67rem !important;
+  font-weight: 800 !important;
+  color: #475569 !important;
+  border: 1px solid transparent !important;
+  transition: all 0.16s ease !important;
+}
+
+.desktop-lang-wrapper .desktop-lang-btn.active,
+.desktop-lang-wrapper button.active,
+.desktop-lang-wrapper button.btn-primary {
+  background: #ffffff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.14) !important;
+}
+
+.desktop-lang-wrapper .desktop-lang-btn:not(.active):not(.btn-primary):hover,
+.desktop-lang-wrapper button:not(.active):not(.btn-primary):hover {
+  background: rgba(255, 255, 255, 0.65) !important;
+  color: #0f172a !important;
+}
+
+/* --- 2. TOPBAR VIEW SWITCH TRACK (List | Calendar) --- */
+.cx-page-topbar div:has(> #btnToggleList) {
+  background: #eef3fb !important;
+  border: 1px solid #d7e2ef !important;
+  border-radius: 999px !important;
+  padding: 3px !important;
+  height: 40px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  margin-right: 2px !important;
+}
+
+#btnToggleList,
+#btnToggleCal {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #475569 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: all 0.16s ease !important;
+}
+
+#btnToggleList i,
+#btnToggleCal i {
+  margin-right: 0 !important;
+  font-size: 0.8rem !important;
+  color: #64748b !important;
+}
+
+#btnToggleList:not(.btn-premium-primary):hover,
+#btnToggleCal:not(.btn-premium-primary):hover {
+  background: rgba(255, 255, 255, 0.7) !important;
+  color: #0f172a !important;
+}
+
+#btnToggleList.btn-premium-primary,
+#btnToggleCal.btn-premium-primary {
+  background: #ffffff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.14) !important;
+}
+
+#btnToggleList.btn-premium-primary i,
+#btnToggleCal.btn-premium-primary i {
+  color: #2563eb !important;
+}
+
+/* --- 3. TOPBAR ACTION BUTTONS (Add TOT & + Add New Visit / Doctor) --- */
+.cx-page-topbar .btn-premium-secondary,
+.cx-page-topbar button[onclick*="openAddTotModal"] {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 15px !important;
+  border-radius: 999px !important;
+  background: #f0f9ff !important;
+  border: 1px solid #bae6fd !important;
+  color: #0369a1 !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.08) !important;
+  transition: all 0.16s ease !important;
+}
+
+.cx-page-topbar .btn-premium-secondary i,
+.cx-page-topbar button[onclick*="openAddTotModal"] i {
+  margin-right: 0 !important;
+  color: #0284c7 !important;
+  font-size: 0.82rem !important;
+}
+
+.cx-page-topbar .btn-premium-secondary:hover,
+.cx-page-topbar button[onclick*="openAddTotModal"]:hover {
+  background: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+  color: #0c4a6e !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 3px 8px rgba(2, 132, 199, 0.14) !important;
+}
+
+.cx-page-topbar .btn-premium-primary:not(#btnToggleList):not(#btnToggleCal),
+.cx-page-topbar button[onclick*="openAddVisitView"],
+.cx-page-topbar button[onclick*="openAddDoctorView"] {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 17px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  font-size: 0.79rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+  transition: all 0.16s ease !important;
+}
+
+.cx-page-topbar .btn-premium-primary:not(#btnToggleList):not(#btnToggleCal) i,
+.cx-page-topbar button[onclick*="openAddVisitView"] i,
+.cx-page-topbar button[onclick*="openAddDoctorView"] i {
+  margin-right: 0 !important;
+  font-size: 0.78rem !important;
+}
+
+.cx-page-topbar .btn-premium-primary:not(#btnToggleList):not(#btnToggleCal):hover,
+.cx-page-topbar button[onclick*="openAddVisitView"]:hover,
+.cx-page-topbar button[onclick*="openAddDoctorView"]:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #1d4ed8 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28) !important;
+}
+
+/* Soften global primary button shadow slightly for forms/modals */
+.btn-premium-primary:not(#btnToggleList):not(#btnToggleCal) {
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.20) !important;
+}
+
+/* --- 4. FOOTER BAR, SHOW ROWS PILL & MINIMAL TONAL PAGINATION --- */
+.cx-card-footer-bar {
+  padding: 7px 14px !important;
+  min-height: 44px !important;
+  background: #f8fbff !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+#visitRowsPerPage,
+#doctorRowsPerPage,
+#pvisitRowsPerPage {
+  border-radius: 999px !important;
+  border: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 26px 0 12px !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  width: 74px !important;
+}
+
+.custom-pagination,
+.cx-card-footer-bar .pagination {
+  gap: 4px !important;
+  align-items: center !important;
+}
+
+.custom-pagination .page-link,
+.cx-card-footer-bar .pagination .page-link {
+  min-width: 30px !important;
+  height: 30px !important;
+  padding: 0 9px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #475569 !important;
+  box-shadow: none !important;
+  transition: all 0.15s ease !important;
+}
+
+.custom-pagination .page-item:not(.disabled):not(.active) .page-link:hover,
+.cx-card-footer-bar .pagination .page-item:not(.disabled):not(.active) .page-link:hover {
+  background: #eff6ff !important;
+  border-color: #dbeafe !important;
+  color: #1d4ed8 !important;
+}
+
+/* Soft tonal active page pill (matches Quick Filter 'All' & Left Rail) */
+.custom-pagination .page-item.active .page-link,
+.cx-card-footer-bar .pagination .page-item.active .page-link {
+  background: #e0edff !important;
+  border: 1px solid #93c5fd !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.14) !important;
+}
+
+/* Prev & Next pills */
+.custom-pagination .page-item:first-child .page-link,
+.custom-pagination .page-item:last-child .page-link,
+.cx-card-footer-bar .pagination .page-item:first-child .page-link,
+.cx-card-footer-bar .pagination .page-item:last-child .page-link {
+  background: #ffffff !important;
+  border: 1px solid #d7e2ef !important;
+  color: #334155 !important;
+  padding: 0 12px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.custom-pagination .page-item:first-child:not(.disabled) .page-link:hover,
+.custom-pagination .page-item:last-child:not(.disabled) .page-link:hover,
+.cx-card-footer-bar .pagination .page-item:first-child:not(.disabled) .page-link:hover,
+.cx-card-footer-bar .pagination .page-item:last-child:not(.disabled) .page-link:hover {
+  background: #f0f9ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+
+.custom-pagination .page-item.disabled .page-link,
+.cx-card-footer-bar .pagination .page-item.disabled .page-link {
+  opacity: 0.45 !important;
+  color: #94a3b8 !important;
+  cursor: default !important;
+  box-shadow: none !important;
+}
+
+.custom-pagination .page-item.disabled span.page-link,
+.cx-card-footer-bar .pagination .page-item.disabled span.page-link {
+  background: transparent !important;
+  border: none !important;
+  min-width: 20px !important;
+  padding: 0 2px !important;
+  opacity: 1 !important;
+  color: #94a3b8 !important;
+}
+
+/* --- 5. TOUCH-FRIENDLY IPAD & MOBILE (<= 1199.98px) --- */
+@media (max-width: 1199.98px) {
+  .custom-pagination .page-link,
+  .cx-card-footer-bar .pagination .page-link {
+    min-width: 34px !important;
+    height: 34px !important;
+    font-size: 0.8rem !important;
+  }
+  .cx-page-topbar div:has(> #btnToggleList) {
+    height: 42px !important;
+  }
+  #btnToggleList,
+  #btnToggleCal {
+    height: 34px !important;
+    min-height: 34px !important;
+  }
+  .cx-page-topbar .btn-premium-secondary,
+  .cx-page-topbar button[onclick*="openAddTotModal"],
+  .cx-page-topbar .btn-premium-primary:not(#btnToggleList):not(#btnToggleCal),
+  .cx-page-topbar button[onclick*="openAddVisitView"],
+  .cx-page-topbar button[onclick*="openAddDoctorView"] {
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+}
