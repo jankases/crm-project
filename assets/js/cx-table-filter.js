@@ -1,6 +1,6 @@
 // ============================================================================
-// assets/js/cx-table-filter.js — v7.6
-// CX Smart Planner Style: 2-Tier Grouped Colored Table Header + Excel Popover
+// assets/js/cx-table-filter.js — v7.7
+// Option C: Single-Tier Clean Soft Table Header + Inline Excel Filter Popover
 // Backed by public.rpc_column_values (SECURITY INVOKER, role-scoped)
 // ============================================================================
 (function() {
@@ -53,10 +53,10 @@
         ],
         cols: [
           { key: 'date',     rpcCol: 'date',     sortKey: 'date',     label: isEN ? 'Date' : 'วันที่',          cls: 'cx-th-slate text-center', width: '108px', isDate: true },
-          { key: 'doctor',   rpcCol: 'doctor',   sortKey: 'doctor',   label: isEN ? 'Doctor' : 'แพทย์',          cls: 'cx-th-slate text-start',  width: '21%' },
-          { key: 'hospital', rpcCol: 'hospital', sortKey: 'hospital', label: isEN ? 'Hospital' : 'โรงพยาบาล',    cls: 'cx-th-slate text-start',  width: '22%' },
-          { key: 'products', rpcCol: 'products', sortKey: 'products', label: isEN ? 'Products' : 'ผลิตภัณฑ์',    cls: 'cx-th-blue text-center',  width: '16%' },
-          { key: 'purpose',  rpcCol: 'purpose',  sortKey: 'purpose',  label: isEN ? 'Purpose' : 'วัตถุประสงค์',  cls: 'cx-th-blue text-start',   width: '17%' },
+          { key: 'doctor',   rpcCol: 'doctor',   sortKey: 'doctor',   label: isEN ? 'Doctor' : 'แพทย์',          cls: 'cx-th-slate text-start',  width: '20%' },
+          { key: 'hospital', rpcCol: 'hospital', sortKey: 'hospital', label: isEN ? 'Hospital' : 'โรงพยาบาล',    cls: 'cx-th-slate text-start',  width: '25%' },
+          { key: 'products', rpcCol: 'products', sortKey: 'products', label: isEN ? 'Products' : 'ผลิตภัณฑ์',    cls: 'cx-th-blue text-center',  width: '15%' },
+          { key: 'purpose',  rpcCol: 'purpose',  sortKey: 'purpose',  label: isEN ? 'Purpose' : 'วัตถุประสงค์',  cls: 'cx-th-blue text-start',   width: '16%' },
           { key: 'status',   rpcCol: 'status',   sortKey: 'status',   label: isEN ? 'Status' : 'สถานะ',          cls: 'cx-th-green text-center', width: '112px' },
           { key: null,       rpcCol: null,       sortKey: null,       label: '',                                 cls: 'cx-th-green text-center cx-th-arrow', width: '34px' }
         ]
@@ -173,29 +173,24 @@
 
     var cfg = getModuleConfig(mod);
     var lang = getLang();
-    var needsRebuild = (thead.dataset.cxUpgraded !== '1' || thead.dataset.cxMod !== mod || thead.dataset.cxLang !== lang);
+    var needsRebuild = (thead.dataset.cxUpgraded !== '7.7' || thead.dataset.cxMod !== mod || thead.dataset.cxLang !== lang);
 
     if (needsRebuild) {
-      var groupRowHtml = '<tr class="cx-hdr-group-row">';
-      cfg.groups.forEach(function(g) {
-        groupRowHtml += '<th colspan="' + g.colspan + '" class="' + g.cls + '">' + escHtml(g.label) + '</th>';
-      });
-      groupRowHtml += '</tr>';
-
-      var colRowHtml = '<tr class="cx-hdr-col-row">';
+      var colRowHtml = '<tr class="cx-hdr-col-row cx-hdr-single">';
       cfg.cols.forEach(function(c) {
         var styleStr = c.width ? ' style="width:' + c.width + ';"' : '';
         if (!c.key) {
-          colRowHtml += '<th class="' + c.cls + '"' + styleStr + '></th>';
+          colRowHtml += '<th class="cx-th-soft cx-th-arrow text-center"' + styleStr + '></th>';
           return;
         }
+        var alignCls = (c.cls.indexOf('text-start') !== -1) ? 'text-start' : 'text-center';
         var sortCall = (mod === 'visits')
           ? 'window.sortVisits(\'' + c.sortKey + '\')'
           : 'window.sortDoctors(\'' + c.sortKey + '\')';
         var filterCall = 'window.openCxColFilterPopover(event, \'' + mod + '\', \'' + c.key + '\', \'' + c.rpcCol + '\', \'' + c.sortKey + '\')';
         colRowHtml +=
-          '<th class="' + c.cls + ' cx-col-th" data-cx-col="' + c.key + '" data-cx-sort="' + c.sortKey + '"' + styleStr + '>' +
-            '<div class="cx-th-inner">' +
+          '<th class="cx-th-soft ' + alignCls + ' cx-col-th" data-cx-col="' + c.key + '" data-cx-sort="' + c.sortKey + '"' + styleStr + '>' +
+            '<div class="cx-th-inline">' +
               '<button type="button" class="cx-th-sort-btn" onclick="' + sortCall + '" title="' + escHtml(lang === 'en' ? 'Click to sort' : 'คลิกเพื่อเรียงลำดับ') + '">' +
                 '<span class="cx-th-label">' + escHtml(c.label) + '</span>' +
                 '<i class="fa-solid fa-sort cx-sort-ico" data-cx-sort-ico="' + c.sortKey + '"></i>' +
@@ -208,8 +203,8 @@
       });
       colRowHtml += '</tr>';
 
-      thead.innerHTML = groupRowHtml + colRowHtml;
-      thead.dataset.cxUpgraded = '1';
+      thead.innerHTML = colRowHtml;
+      thead.dataset.cxUpgraded = '7.7';
       thead.dataset.cxMod = mod;
       thead.dataset.cxLang = lang;
     }
@@ -230,6 +225,8 @@
       var sk = ico.getAttribute('data-cx-sort-ico') || '';
       var isMatch = (mod === 'visits') ? (sk.toLowerCase() === st.col.toLowerCase()) : (sk === st.col);
       ico.className = 'fa-solid cx-sort-ico ' + (isMatch ? (st.asc ? 'fa-sort-up cx-sort-active' : 'fa-sort-down cx-sort-active') : 'fa-sort');
+      var th = ico.closest('th');
+      if (th) th.classList.toggle('cx-th-sorted', isMatch);
     });
 
     thead.querySelectorAll('.cx-th-flt-btn').forEach(function(btn) {
