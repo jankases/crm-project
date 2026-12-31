@@ -824,7 +824,14 @@ window.toggleMainView = function(viewMode) {
             calZone.style.cssText = 'display: flex !important; flex-direction: column !important; flex: 1 1 0% !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;';
         }
         
-        if (typeof window.renderCalendarView === 'function') window.renderCalendarView();
+        var _needCalReload = !!(window._rpcScopeReady && window.VisitManagerCache.isLoaded && window.VisitManagerCache.lastRpcMode !== 'calendar' && (window.totalVisitsCount || 0) > (window.globalVisits || []).length);
+        if (_needCalReload && typeof window.loadVisits === 'function') {
+            window.VisitManagerCache.lastRpcMode = 'calendar';
+            window.loadVisits(true, true);
+        } else {
+            if (window.VisitManagerCache.lastRpcMode) window.VisitManagerCache.lastRpcMode = 'calendar';
+            if (typeof window.renderCalendarView === 'function') window.renderCalendarView();
+        }
     } else {
         if (listBtn) listBtn.className = 'btn btn-sm btn-premium-primary px-3 py-1 fw-bold premium-radius';
         if (calBtn) calBtn.className = 'btn btn-sm text-secondary bg-transparent px-3 py-1 fw-bold border-0 premium-radius';
@@ -838,6 +845,14 @@ window.toggleMainView = function(viewMode) {
             mainContainer.classList.remove('d-none');
             mainContainer.classList.add('d-flex');
             mainContainer.style.cssText = 'display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; height: 100% !important; min-height: 0 !important;';
+        }
+        var _rowsLimitNow = parseInt(window.rowsPerPage) || 20;
+        var _needListReload = !!(window._rpcScopeReady && window.VisitManagerCache.isLoaded && window.VisitManagerCache.lastRpcMode === 'calendar' && ((window.globalVisits || []).length > _rowsLimitNow || (window.currentPage || 1) > 1));
+        if (_needListReload && typeof window.loadVisits === 'function') {
+            window.VisitManagerCache.lastRpcMode = 'list';
+            window.loadVisits(true, true);
+        } else if (window.VisitManagerCache.lastRpcMode === 'calendar') {
+            window.VisitManagerCache.lastRpcMode = 'list';
         }
     }
 };
@@ -1154,15 +1169,18 @@ window.handleSaveTot = async function(e) {
         var allowedTerIds = [];
         var allowedDocIds = [];
 
-        if (!isGlobal) {
+        var useRpcForVisitDD = !!window._rpcScopeReady;
+        if (!useRpcForVisitDD && !isGlobal) {
             if (isProductManager) {
                 var pmProdsRaw = sessionStorage.getItem('pmProducts');
                 var pmProdIds = pmProdsRaw ? JSON.parse(pmProdsRaw) : [];
                 if (pmProdIds.length > 0) {
                     var { data: vpDocs } = await sb.from('Visit_Products').select('Visit_ID').in('Product_ID', pmProdIds);
-                    var vIds = (vpDocs || []).map(vp => vp.Visit_ID);
-                    if (vIds.length > 0) {
-                        var { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', vIds);
+                    var vIds = [...new Set((vpDocs || []).map(vp => vp.Visit_ID).filter(Boolean))];
+                    var vChunksDd = (typeof window.chunkArray === 'function') ? window.chunkArray(vIds, 100) : [vIds];
+                    for (var cdi = 0; cdi < vChunksDd.length; cdi++) {
+                        if (vChunksDd[cdi].length === 0) continue;
+                        var { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', vChunksDd[cdi]);
                         (vLogs || []).forEach(v => {
                             if (v.Doc_ID && allowedDocIds.indexOf(String(v.Doc_ID)) === -1) allowedDocIds.push(String(v.Doc_ID));
                         });
@@ -1194,17 +1212,49 @@ window.handleSaveTot = async function(e) {
 
         window.myAllowedDocIds = allowedDocIds;
 
-        var docQuery = sb.from('Doctors').select('Doc_ID, Doc_Name, Doc_Name_TH, Hospital_ID, Status, Hospitals(Hospital_ID, Hospital, Known_As)').eq('Status', 'Active');
-        if (!isGlobal) {
-            if (allowedDocIds.length > 0) {
-                docQuery = docQuery.in('Doc_ID', allowedDocIds);
-            } else {
-                docQuery = docQuery.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+        var fetchAssignedDoctorsSafe = async function() {
+            if (useRpcForVisitDD) return { data: [] };
+            var docCols = 'Doc_ID, Doc_Name, Doc_Name_TH, Hospital_ID, Status, Hospitals(Hospital_ID, Hospital, Known_As)';
+            if (isGlobal) {
+                var allG = [];
+                for (var pg = 0; pg < 30; pg++) {
+                    var gRes = await sb.from('Doctors').select(docCols).eq('Status', 'Active').order('Doc_Name', { ascending: true }).range(pg * 1000, (pg + 1) * 1000 - 1);
+                    if (gRes.error || !gRes.data || gRes.data.length === 0) break;
+                    allG = allG.concat(gRes.data);
+                    if (gRes.data.length < 1000) break;
+                }
+                return { data: allG };
             }
-        }
+            if (allowedDocIds.length === 0) return { data: [] };
+            if (allowedDocIds.length <= 120) {
+                return sb.from('Doctors').select(docCols).eq('Status', 'Active').in('Doc_ID', allowedDocIds).order('Doc_Name', { ascending: true });
+            }
+            var allowedSetV = new Set(allowedDocIds.map(function(id) { return String(id).trim().toLowerCase(); }));
+            var matchedV = [];
+            if (allowedDocIds.length <= 600) {
+                for (var ci = 0; ci < allowedDocIds.length; ci += 100) {
+                    var ch = allowedDocIds.slice(ci, ci + 100);
+                    var cRes = await sb.from('Doctors').select(docCols).eq('Status', 'Active').in('Doc_ID', ch);
+                    if (cRes.data && cRes.data.length > 0) matchedV = matchedV.concat(cRes.data);
+                }
+            } else {
+                for (var pg2 = 0; pg2 < 30; pg2++) {
+                    var sRes = await sb.from('Doctors').select(docCols).eq('Status', 'Active').order('Doc_Name', { ascending: true }).range(pg2 * 1000, (pg2 + 1) * 1000 - 1);
+                    if (sRes.error || !sRes.data || sRes.data.length === 0) break;
+                    for (var j2 = 0; j2 < sRes.data.length; j2++) {
+                        if (allowedSetV.has(String(sRes.data[j2].Doc_ID || '').trim().toLowerCase())) {
+                            matchedV.push(sRes.data[j2]);
+                        }
+                    }
+                    if (sRes.data.length < 1000) break;
+                }
+            }
+            matchedV.sort(function(a, b) { return String(a.Doc_Name || '').localeCompare(String(b.Doc_Name || '')); });
+            return { data: matchedV };
+        };
 
         var promises = [
-            docQuery.order('Doc_Name', { ascending: true }),
+            fetchAssignedDoctorsSafe(),
             sb.from('Products').select('*'),
             sb.from('Territory').select('Territory_ID, Territory, Team_ID'),
             sb.from('IndexType').select('*'),
@@ -1246,30 +1296,80 @@ window.handleSaveTot = async function(e) {
         window.renderCoachDropdown();
     }
 
-    // 3. ปั้น Doctor Dropdown 
+    // 3. ปั้น Doctor Dropdown (v7.5: Remote Search 30 rows/call on RPC -> silky smooth on Admin & iPad!)
     var docSelect = document.getElementById('visitDocId');
-    if (docSelect) { 
-      docSelect.innerHTML = '<option value=""></option>';
-      window.globalAssignedDoctors.forEach(function(d) {
-        var nameEN = d.Doc_Name || ''; 
-        var nameTH = (d.Doc_Name_TH && d.Doc_Name_TH.indexOf('???') === -1) ? d.Doc_Name_TH : '';
-        var opt = document.createElement('option'); 
-        opt.value = d.Doc_ID || d.id; 
-        opt.textContent = nameEN + (nameTH ? ' (' + nameTH + ')' : ''); 
-        docSelect.appendChild(opt);
-      });
-
-      if (typeof TomSelect !== 'undefined') {
+    if (docSelect) {
+      if (window._rpcScopeReady && typeof TomSelect !== 'undefined') {
+          docSelect.innerHTML = '<option value=""></option>';
           window.safeDestroyTs(window.tomSelectDocInstance);
-          window.tomSelectDocInstance = new TomSelect('#visitDocId', { 
-              create: false, 
-              searchField: ["text"], 
-              sortField: { field: "text", direction: "asc" }, 
-              placeholder: appLang === 'th' ? '-- ค้นหา/เลือกแพทย์ --' : '-- Search/Select Doctor --', 
-              maxOptions: null, 
-              dropdownParent: 'body'
+          window.tomSelectDocInstance = new TomSelect('#visitDocId', {
+              create: false,
+              valueField: 'value',
+              labelField: 'text',
+              searchField: ['text'],
+              placeholder: appLang === 'th' ? '-- ค้นหา/เลือกแพทย์ --' : '-- Search/Select Doctor --',
+              maxOptions: 30,
+              loadThrottle: 250,
+              preload: 'focus',
+              dropdownParent: 'body',
+              shouldLoad: function() { return true; },
+              load: function(query, callback) {
+                  var sc = (typeof window.getCrmRoleScope === 'function')
+                      ? window.getCrmRoleScope()
+                      : { roleMode: (window.myIsGlobalViewer ? 'GLOBAL' : 'SALES') };
+                  sb.rpc('rpc_search_doctors', {
+                      p_role_mode: sc.roleMode,
+                      p_rep_id: sc.repId || null,
+                      p_bu_id: sc.buId || null,
+                      p_team_id: sc.teamId || null,
+                      p_territory_id: sc.territoryId || null,
+                      p_product_ids: sc.productIds || null,
+                      p_query: query || '',
+                      p_limit: 30
+                  }).then(function(res) {
+                      if (res.error || !Array.isArray(res.data)) { callback(); return; }
+                      window._docIndex = window._docIndex || {};
+                      var opts = res.data.map(function(d) {
+                          var idKey = String(d.Doc_ID || '').trim();
+                          if (idKey) {
+                              window._docIndex[idKey] = d;
+                              window._docIndex[idKey.toLowerCase()] = d;
+                          }
+                          var en = d.Doc_Name || '';
+                          var th = (d.Doc_Name_TH && d.Doc_Name_TH.indexOf('???') === -1) ? d.Doc_Name_TH : '';
+                          return { value: d.Doc_ID, text: en + (th ? ' (' + th + ')' : '') };
+                      });
+                      callback(opts);
+                  }).catch(function() { callback(); });
+              }
           });
-          if (oldDocVal) window.tomSelectDocInstance.setValue(oldDocVal, true);
+          if (oldDocVal) {
+              if (typeof window.setTomSelectValue === 'function') window.setTomSelectValue(window.tomSelectDocInstance, oldDocVal);
+              else window.tomSelectDocInstance.setValue(oldDocVal, true);
+          }
+      } else {
+          docSelect.innerHTML = '<option value=""></option>';
+          window.globalAssignedDoctors.forEach(function(d) {
+            var nameEN = d.Doc_Name || '';
+            var nameTH = (d.Doc_Name_TH && d.Doc_Name_TH.indexOf('???') === -1) ? d.Doc_Name_TH : '';
+            var opt = document.createElement('option');
+            opt.value = d.Doc_ID || d.id;
+            opt.textContent = nameEN + (nameTH ? ' (' + nameTH + ')' : '');
+            docSelect.appendChild(opt);
+          });
+
+          if (typeof TomSelect !== 'undefined') {
+              window.safeDestroyTs(window.tomSelectDocInstance);
+              window.tomSelectDocInstance = new TomSelect('#visitDocId', {
+                  create: false,
+                  searchField: ["text"],
+                  sortField: { field: "text", direction: "asc" },
+                  placeholder: appLang === 'th' ? '-- ค้นหา/เลือกแพทย์ --' : '-- Search/Select Doctor --',
+                  maxOptions: 200,
+                  dropdownParent: 'body'
+              });
+              if (oldDocVal) window.tomSelectDocInstance.setValue(oldDocVal, true);
+          }
       }
     }
 
@@ -2095,7 +2195,9 @@ window.loadVisits = async function(forceReload, isBackground) {
         }
     }
 
-    if (!forceReload && window.VisitManagerCache.isLoaded && hasData) {
+    var _isCalModeCheck = (window.VisitManagerCache && window.VisitManagerCache.currentMainView === 'calendar');
+    var _calNeedsMore = _isCalModeCheck && window._rpcScopeReady && window.VisitManagerCache.lastRpcMode !== 'calendar' && (window.totalVisitsCount || 0) > (window.globalVisits || []).length;
+    if (!forceReload && window.VisitManagerCache.isLoaded && hasData && !_calNeedsMore) {
         if (typeof window.restoreVisitFilterState === 'function') window.restoreVisitFilterState();
         if (visitViewEl) visitViewEl.classList.remove('is-loading');
         
@@ -2133,6 +2235,97 @@ window.loadVisits = async function(forceReload, isBackground) {
       }
       window.globalPendingUnlockVisits = window.VisitManagerCache.pendingUnlocks || [];
       window.globalTotLogs = window.VisitManagerCache.totLogs || [];
+
+      // ⚡ Fast Server-Side RPC Path (v7.5) — 1 single call for List/Calendar, KPIs, Joins, Products & Samples
+      try {
+        var scV = (typeof window.getCrmRoleScope === 'function')
+            ? window.getCrmRoleScope()
+            : { roleMode: (window.myIsGlobalViewer ? 'GLOBAL' : 'SALES') };
+        var searchValV = document.getElementById('smartSearchInput') ? document.getElementById('smartSearchInput').value.trim() : '';
+        var pageV = window.currentPage || 1;
+        var limitV = parseInt(window.rowsPerPage) || 20;
+        var isCalV = (window.VisitManagerCache && window.VisitManagerCache.currentMainView === 'calendar');
+        var rpcLimitV = isCalV ? 1000 : limitV;
+        var rpcOffsetV = isCalV ? 0 : (pageV - 1) * limitV;
+
+        var vRpcRes = await sb.rpc('rpc_visits_page', {
+            p_role_mode: scV.roleMode,
+            p_rep_id: scV.repId || null,
+            p_bu_id: scV.buId || null,
+            p_team_id: scV.teamId || null,
+            p_territory_id: scV.territoryId || null,
+            p_product_ids: scV.productIds || null,
+            p_search: searchValV || null,
+            p_status: capturedStatus || null,
+            p_purpose_ids: (capturedPurposeIds && capturedPurposeIds.length > 0) ? capturedPurposeIds : null,
+            p_coaching: !!capturedCoaching,
+            p_start_date: capturedStartDate || null,
+            p_end_date: capturedEndDate || null,
+            p_filter_rep_ids: (capturedReps && capturedReps.length > 0) ? capturedReps : null,
+            p_filter_ter_ids: (capturedTers && capturedTers.length > 0) ? capturedTers : null,
+            p_sort_col: window.currentSortCol || 'date',
+            p_sort_asc: !!window.currentSortAsc,
+            p_limit: rpcLimitV,
+            p_offset: rpcOffsetV
+        });
+
+        if (!vRpcRes.error && vRpcRes.data) {
+            if (currentQueryId !== window._visitQueryId) return;
+            window._rpcScopeReady = true;
+            var vp = vRpcRes.data;
+            window.globalVisits = vp.rows || [];
+            window.totalVisitsCount = vp.total_count || 0;
+            window.globalVisitProducts = vp.visit_products || [];
+            window.VisitManagerCache.lastRpcMode = isCalV ? 'calendar' : 'list';
+
+            window._visitProductIndex = {};
+            window._visitSampleIndex = {};
+            window.globalVisitProducts.forEach(function(item) {
+                var vid = String(item.Visit_ID || '').trim().toLowerCase();
+                if (vid) {
+                    if (!window._visitProductIndex[vid]) window._visitProductIndex[vid] = [];
+                    window._visitProductIndex[vid].push(item);
+                }
+            });
+            (vp.visit_samples || []).forEach(function(s) {
+                var vid = String(s.Visit_ID || '').trim().toLowerCase();
+                if (vid) {
+                    if (!window._visitSampleIndex[vid]) window._visitSampleIndex[vid] = [];
+                    window._visitSampleIndex[vid].push(s);
+                }
+            });
+
+            if (typeof window.updateStatCards === 'function') window.updateStatCards(vp.kpi_total || 0, vp.kpi_pending || 0, vp.kpi_submitted || 0);
+            if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI(capturedStatus);
+            var lblCntElRpc = document.getElementById('lblSelectedCount');
+            if (lblCntElRpc) {
+                var totActFlt = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0);
+                lblCntElRpc.textContent = totActFlt > 0 ? (totActFlt + ' Active') : 'All Data';
+            }
+            if (typeof window.buildDataIndexes === 'function') window.buildDataIndexes();
+
+            sessionStorage.setItem('crm_visits_cache', JSON.stringify({
+                data: window.globalVisits,
+                total: vp.kpi_total || 0,
+                pending: vp.kpi_pending || 0,
+                submitted: vp.kpi_submitted || 0,
+                visitProducts: window.globalVisitProducts,
+                sampleIndex: window._visitSampleIndex
+            }));
+
+            window.renderVisitTableServerSide();
+            if (typeof window.checkMyDraftsReminder === 'function') window.checkMyDraftsReminder(vp.my_drafts_count || 0);
+            return;
+        }
+
+        if (vRpcRes.error) {
+            var isMissingV = vRpcRes.error.code === 'PGRST202' || vRpcRes.error.code === '42883' || /rpc_visits_page/i.test(vRpcRes.error.message || '');
+            if (!isMissingV) throw vRpcRes.error;
+        }
+      } catch (vRpcErr) {
+          var isMissingVCatch = vRpcErr && (vRpcErr.code === 'PGRST202' || vRpcErr.code === '42883' || /rpc_visits_page/i.test(vRpcErr.message || ''));
+          if (!isMissingVCatch) throw vRpcErr;
+      }
 
       var dataQuery = sb.from('Visit_Logs').select('*, Doctors(Doc_ID, Doc_Name, Doc_Name_TH, Hospital_ID, Hospitals(Hospital_ID, Hospital, Known_As))', { count: 'exact' });
       var countQuery = sb.from('Visit_Logs').select('Status');
@@ -3223,7 +3416,22 @@ window.openAddVisitView = async function(presetDate) {
       } else {
           window.tomSelectDocInstance.setValue(returnToDocId, true);
       }
-      window.tomSelectDocInstance.disable(); 
+      window.tomSelectDocInstance.disable();
+      if (!docObjForSelectAdd && window.supabaseClient) {
+          window.supabaseClient.from('Doctors')
+            .select('Doc_ID, Doc_Name, Doc_Name_TH, Hospital_ID, Hospitals(Hospital_ID, Hospital, Known_As)')
+            .eq('Doc_ID', returnToDocId).maybeSingle()
+            .then(function(r) {
+                if (r && r.data && window.tomSelectDocInstance) {
+                    window._docIndex = window._docIndex || {};
+                    window._docIndex[String(returnToDocId)] = r.data;
+                    window._docIndex[String(returnToDocId).toLowerCase()] = r.data;
+                    var niceName = (typeof window.getDoctorNameByLang === 'function') ? window.getDoctorNameByLang(r.data, returnToDocId) : (r.data.Doc_Name || returnToDocId);
+                    window.tomSelectDocInstance.updateOption(returnToDocId, { value: returnToDocId, text: niceName });
+                    window.tomSelectDocInstance.refreshItems();
+                }
+            }).catch(function() {});
+      } 
   }
 
   if (typeof window.restoreFormDraft === 'function') window.restoreFormDraft('NEW');
@@ -3622,10 +3830,29 @@ window.toggleDocDictation = function() {
   window.docRecognition.onresult = function(event) {
     var spokenText = event.results[0][0].transcript.trim().toLowerCase();
     if (window.tomSelectDocInstance) {
-      window.tomSelectDocInstance.focus(); window.tomSelectDocInstance.setTextboxValue(spokenText);
-      var options = window.tomSelectDocInstance.options; var matchedId = null;
-      for (var id in options) { var text = (options[id].text || '').toLowerCase(); if (text.indexOf(spokenText) !== -1) { matchedId = id; break; } }
-      if (matchedId) { window.tomSelectDocInstance.setValue(matchedId); window.tomSelectDocInstance.setTextboxValue(''); window.tomSelectDocInstance.blur(); }
+      if (window._rpcScopeReady && window.supabaseClient) {
+          var scDict = (typeof window.getCrmRoleScope === 'function') ? window.getCrmRoleScope() : { roleMode: (window.myIsGlobalViewer ? 'GLOBAL' : 'SALES') };
+          window.supabaseClient.rpc('rpc_search_doctors', {
+              p_role_mode: scDict.roleMode, p_rep_id: scDict.repId || null, p_bu_id: scDict.buId || null,
+              p_team_id: scDict.teamId || null, p_territory_id: scDict.territoryId || null,
+              p_product_ids: scDict.productIds || null, p_query: spokenText, p_limit: 10
+          }).then(function(res) {
+              if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+                  var d0 = res.data[0];
+                  var txt0 = (d0.Doc_Name || '') + (d0.Doc_Name_TH && d0.Doc_Name_TH.indexOf('???') === -1 ? ' (' + d0.Doc_Name_TH + ')' : '');
+                  if (typeof window.setTomSelectValue === 'function') window.setTomSelectValue(window.tomSelectDocInstance, d0.Doc_ID, txt0);
+                  else window.tomSelectDocInstance.setValue(d0.Doc_ID);
+                  window.tomSelectDocInstance.setTextboxValue(''); window.tomSelectDocInstance.blur();
+              } else {
+                  window.tomSelectDocInstance.focus(); window.tomSelectDocInstance.setTextboxValue(spokenText);
+              }
+          }).catch(function() {});
+      } else {
+          window.tomSelectDocInstance.focus(); window.tomSelectDocInstance.setTextboxValue(spokenText);
+          var options = window.tomSelectDocInstance.options; var matchedId = null;
+          for (var id in options) { var text = (options[id].text || '').toLowerCase(); if (text.indexOf(spokenText) !== -1) { matchedId = id; break; } }
+          if (matchedId) { window.tomSelectDocInstance.setValue(matchedId); window.tomSelectDocInstance.setTextboxValue(''); window.tomSelectDocInstance.blur(); }
+      }
     }
     if (typeof window.stopDocDictation === 'function') window.stopDocDictation();
   };
@@ -6031,11 +6258,12 @@ window.fetchDoctorsByRole = async function(crmUser) {
     var isGlobalViewer = adminRoles.indexOf(userRole) !== -1;
     var isPM = userRole.indexOf('PRODUCT MANAGER') !== -1 || userRole === 'PM';
     
+    if (window._rpcScopeReady) return;
     try {
         if (isGlobalViewer) {
             // 1. Admin / Staff -> ดึงทั้งหมดทะลุกำแพง 1000 แถว (เพื่อให้มีครบตอน Add New)
             if (typeof window.fetchAllRecords === 'function') {
-                window.globalAllDoctors = await window.fetchAllRecords('Doctors', '*', { column: 'Status', value: 'Active' });
+                window.globalAllDoctors = await window.fetchAllRecords('Doctors', function(q) { return q.eq('Status', 'Active'); });
             } else {
                 // Fallback เผื่อไม่มีฟังก์ชัน fetchAllRecords: เขียนลูปดึงทีละ 1000
                 var allDocs = [];
@@ -6077,8 +6305,8 @@ window.fetchDoctorsByRole = async function(crmUser) {
                     var docIds = [...new Set(assignments.map(a => a.Doc_ID))];
                     var finalDocs = [];
                     // ทยอยดึงทีละ 1000 ป้องกัน URL ยาวเกินไปตอนคิวรี่ In(...)
-                    for (var i = 0; i < docIds.length; i += 1000) {
-                        var chunk = docIds.slice(i, i + 1000);
+                    for (var i = 0; i < docIds.length; i += 100) {
+                        var chunk = docIds.slice(i, i + 100);
                         var { data: dData } = await sb.from('Doctors').select('*').in('Doc_ID', chunk).eq('Status', 'Active');
                         if (dData) finalDocs = finalDocs.concat(dData);
                     }
