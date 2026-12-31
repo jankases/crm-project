@@ -1170,7 +1170,7 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       : '&mdash;';
 
     // Quick '+ Visit' shortcut button (Active doctors only)
-    const qVisitTip = appLang === 'en' ? `New Visit with ${rawDocNameEn}` : `บันทึกเยี่ยม ${rawDocNameTh !== '-' ? rawDocNameTh : rawDocNameEn}`;
+    const qVisitTip = appLang === 'en' ? `Add Visit: ${rawDocNameEn}` : `บันทึกเยี่ยม: ${rawDocNameTh !== '-' ? rawDocNameTh : rawDocNameEn}`;
     const qVisitBtnHtml = isStatusActive
       ? `<button type="button" class="cx-row-add-visit-btn" onclick="event.stopPropagation(); window.goToQuickAddCallForDoc('${d.Doc_ID}'); return false;" title="${_escAttr(qVisitTip)}" aria-label="${_escAttr(qVisitTip)}"><svg viewBox="0 0 14 14" width="11" height="11" fill="none" aria-hidden="true"><path d="M7 2.2v9.6M2.2 7h9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>`
       : '';
