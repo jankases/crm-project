@@ -7456,3 +7456,191 @@ table.cx-grouped-table td.cx-td-hosp {
     overflow-y: auto !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.15 2-COL ADVANCED FILTERS + CALENDAR FIX OVERLAY + VISUAL COHESION
+   - Streamlines Advanced Filters to ONLY Employee / Sales Rep | Area / Team
+     (Status / Coaching / Purpose stay hidden in DOM for KPI, quick pill & col popover)
+   - Balanced 2-column panel width (~640px) with zero outer scrollbar
+   - Frosted loading overlay while Calendar loads full event set
+   - Replaces raw emojis in Visit Logs Status pills with crisp FA icons
+   - Aligns Products header left to match left-aligned product badges
+   - Gives Left Rail 'Visit Logs' active label comfortable breathing room (84px)
+   - Boosts Purpose text readability (#475569)
+   ============================================================================ */
+
+/* --- 1. ADVANCED FILTERS: CLEAN 2-COLUMN PANEL --- */
+#visitFilterZoneGroup .cx-adv-hidden-dup {
+  display: none !important;
+}
+
+#visitFilterZoneGroup:has(.cx-adv-2col) {
+  width: 640px !important;
+  min-width: 580px !important;
+  max-width: calc(100vw - 104px) !important;
+}
+
+#visitFilterZoneGroup .cx-adv-2col {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 14px !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+#visitFilterZoneGroup .cx-adv-2col > .cx-adv-keep-col {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}
+
+#visitFilterZoneGroup .cx-adv-2col > .cx-adv-keep-col + .cx-adv-keep-col {
+  padding-left: 14px !important;
+  border-left: 1px solid #e2e8f0 !important;
+}
+
+#visitFilterZoneGroup #containerFilterRep,
+#visitFilterZoneGroup #containerFilterTer {
+  min-height: 196px !important;
+  max-height: 280px !important;
+}
+
+@media (max-width: 767.98px) {
+  #visitFilterZoneGroup:has(.cx-adv-2col) {
+    width: calc(100vw - 16px) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+  #visitFilterZoneGroup .cx-adv-2col {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+  #visitFilterZoneGroup .cx-adv-2col > .cx-adv-keep-col + .cx-adv-keep-col {
+    padding-left: 0 !important;
+    border-left: none !important;
+    padding-top: 10px !important;
+    border-top: 1px solid #e2e8f0 !important;
+  }
+  #visitFilterZoneGroup #containerFilterRep,
+  #visitFilterZoneGroup #containerFilterTer {
+    min-height: 140px !important;
+    max-height: 200px !important;
+  }
+}
+
+/* --- 2. CALENDAR LOADING OVERLAY & FOCUS POLISH --- */
+#visitCalendarZone {
+  position: relative !important;
+}
+
+#visitCalendarZone.cx-cal-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(248, 250, 253, 0.62);
+  backdrop-filter: blur(1.5px);
+  z-index: 40;
+  border-radius: 14px;
+  pointer-events: auto;
+}
+
+#visitCalendarZone.cx-cal-loading::after {
+  content: "Loading calendar events...";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 41;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#btnToggleList:focus,
+#btnToggleCal:focus {
+  outline: none !important;
+}
+
+/* --- 3. COHESIVE VISUAL TWEAKS (FROM v7.14 AUDIT) --- */
+/* Crisp FontAwesome Status pill alignment (no raw emoji mismatch) */
+table.cx-grouped-table .badge.cx-tbl-status-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 3.5px 9px !important;
+  min-width: 82px !important;
+}
+.cx-tbl-status-pill i {
+  font-size: 0.72rem !important;
+  line-height: 1 !important;
+}
+
+/* Align Products header left to match left-aligned Perjeta / Kadcyla pills */
+table.cx-grouped-table thead th[data-cx-col="products"] {
+  text-align: left !important;
+}
+table.cx-grouped-table thead th[data-cx-col="products"] .cx-th-inline {
+  justify-content: flex-start !important;
+}
+
+/* Slightly crisper Purpose readability */
+#visitTableBody td:nth-child(5) small {
+  color: #475569 !important;
+  font-size: 0.8rem !important;
+}
+
+/* Extra 4px breathing room around 'Visit Logs' inside Left Rail (logo stays dead-center: 20+22=42 = 84/2) */
+.cx-left-rail {
+  width: 84px !important;
+}
+.cx-rail-lbl {
+  font-size: 0.66rem !important;
+  max-width: 74px !important;
+}
+@media (min-width: 768px) {
+  .cx-hdr {
+    padding-left: 20px !important;
+  }
+}
+
+
+/* ============================================================================
+   ✨ v7.16 PHARMAPULSE WORDMARK HEADER CLEANUP
+   - Replaces redundant "CRM System" + "PHARMAPULSE" badge with one clean wordmark
+   - Two-tone PharmaPulse (deep slate + primary blue) matching logo & pill palette
+   - Frees ~110px horizontal room in top header on laptops & iPad Portrait
+   ============================================================================ */
+.cx-brand-title {
+  font-size: 1.12rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.35px !important;
+  color: #0f172a !important;
+  line-height: 1.15 !important;
+}
+
+.cx-brand-title .cx-brand-accent {
+  color: #2563eb !important;
+}
+
+.cx-brand-row {
+  gap: 8px !important;
+}
+
+@media (max-width: 575.98px) {
+  .cx-brand-title {
+    font-size: 1.02rem !important;
+  }
+}
