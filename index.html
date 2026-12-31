@@ -12,8 +12,8 @@
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  
-  <!-- ดึง CSS หลักสำหรับคุมธีมทั้งระบบ (v7.8 CX Smart Planner Layout Fix) -->
-  <link rel="stylesheet" href="assets/css/style.css?v=7.8">
+  <!-- ดึง CSS หลักสำหรับคุมธีมทั้งระบบ (v7.9 CX Smart Planner Layout Fix) -->
+  <link rel="stylesheet" href="assets/css/style.css?v=7.9">
 
   <style>
     body {
@@ -33,19 +33,19 @@
   <div id="appContainer">
     <div class="cx-shell-root">
 
-      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style v7.8) -->
+      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style v7.9) -->
       <header class="cx-hdr-band" id="mainNavbar">
         <div class="cx-hdr">
           <div class="cx-hdr-left">
             <a class="cx-brand-link flex-shrink-0" onclick="loadComponent('visit')" style="cursor: pointer;" title="CRM System">
               <span class="cx-logo-mark d-inline-flex align-items-center justify-content-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M8.8 7.5V5.7A1.7 1.7 0 0 1 10.5 4h3a1.7 1.7 0 0 1 1.7 1.7v1.8" stroke="#0284c7" stroke-width="1.7" stroke-linecap="round"/>
-                  <rect x="3" y="7.5" width="18" height="12.5" rx="3.4" fill="#ffffff" stroke="#3b82f6" stroke-width="1.6"/>
-                  <path d="M3.4 10.8a18 18 0 0 0 17.2 0" stroke="#bfdbfe" stroke-width="1.2"/>
-                  <circle cx="12" cy="13.9" r="3.6" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/>
-                  <path d="M12 11.9v4M10 13.9h4" stroke="#10b981" stroke-width="1.9" stroke-linecap="round"/>
-                  <circle cx="18.2" cy="10.1" r="1.45" fill="#f59e0b"/>
+                <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                  <path d="M10 8.2V6.1A2.1 2.1 0 0 1 12.1 4h3.8A2.1 2.1 0 0 1 18 6.1v2.1" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round"/>
+                  <rect x="2.8" y="8.2" width="22.4" height="15.8" rx="4.2" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+                  <path d="M3.5 12.4a21 21 0 0 0 21 0" stroke="#bae6fd" stroke-width="1.5"/>
+                  <circle cx="14" cy="16.4" r="4.8" fill="#d1fae5" stroke="#34d399" stroke-width="1.2"/>
+                  <path d="M14 13.6v5.6M11.2 16.4h5.6" stroke="#059669" stroke-width="2.3" stroke-linecap="round"/>
+                  <circle cx="21.4" cy="11.4" r="1.8" fill="#f59e0b" stroke="#ffffff" stroke-width="0.8"/>
                 </svg>
               </span>
             </a>
@@ -67,25 +67,16 @@
           </div>
 
           <div class="cx-hdr-right">
-            <!-- Purposeful Top-Bar Live Context Strip (fills header empty space cleanly) -->
-            <div class="cx-hdr-ctx-strip d-none d-lg-flex" id="cxHdrContextStrip">
-              <span class="cx-hdr-chip cx-chip-date" id="cxHdrDateChip" title="Today">
+            <!-- Clean Top-Bar Date & Single Global Sync Button (v7.9 — zero duplicates) -->
+            <div class="cx-hdr-ctx-strip d-flex" id="cxHdrContextStrip">
+              <span class="cx-hdr-chip cx-chip-date d-none d-lg-inline-flex" id="cxHdrDateChip" title="Today">
                 <i class="fa-regular fa-calendar"></i>
                 <span id="cxHdrDateText">-</span>
+                <span class="cx-hdr-sync-time d-none d-xxl-inline" id="cxHdrSyncTime"></span>
               </span>
 
-              <button type="button" class="cx-hdr-chip cx-chip-pending d-none" id="cxHdrDraftPill" onclick="window.cxJumpPendingVisits()" title="Open Pending Visits">
-                <span class="cx-chip-dot"></span>
-                <span id="cxHdrDraftText">0 Pending</span>
-              </button>
-
-              <button type="button" class="cx-hdr-chip cx-chip-dcr d-none" id="cxHdrDcrPill" onclick="window.cxJumpDcrDoctors()" title="Open DCR Pending Doctors">
-                <span class="cx-chip-dot"></span>
-                <span id="cxHdrDcrText">0 DCR</span>
-              </button>
-
-              <button type="button" class="cx-hdr-sync-btn" onclick="window.cxRailQuickRefresh()" title="Sync Current View">
-                <i class="fa-solid fa-arrows-rotate"></i>
+              <button type="button" class="cx-hdr-sync-btn" id="cxHdrSyncBtn" onclick="window.cxRailQuickRefresh()" title="Sync Current View" aria-label="Sync Data">
+                <i class="fa-solid fa-arrows-rotate" id="cxHdrSyncIcon"></i>
                 <span class="d-none d-xl-inline">Sync</span>
               </button>
             </div>
@@ -221,8 +212,8 @@
             <!-- Compact Live Status / Version Chip -->
             <div class="cx-rail-meta" id="cxRailStatusChip" title="Connection Status &amp; App Version">
               <span class="cx-status-dot is-online" id="cxRailNetDot"></span>
-              <span class="cx-rail-meta-short">v7.8</span>
-              <span class="cx-rail-meta-full">Online &middot; v7.8</span>
+              <span class="cx-rail-meta-short">v7.9</span>
+              <span class="cx-rail-meta-full">Online &middot; v7.9</span>
             </div>
 
             <!-- Expand / Collapse Toggle Pill -->
@@ -247,12 +238,12 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
   
-  <!-- โหลดสคริปต์ภายในโปรเจกต์ (บังคับ ?v=7.8 เคลียร์ Cache) -->
-  <script src="assets/js/config.js?v=7.8"></script>
-  <script src="assets/js/utils.js?v=7.8"></script>
-  <script src="assets/js/i18n.js?v=7.8"></script>
-  <script src="assets/js/app.js?v=7.8"></script>
-  <script src="assets/js/cx-table-filter.js?v=7.8"></script>  
+  <!-- โหลดสคริปต์ภายในโปรเจกต์ (บังคับ ?v=7.9 เคลียร์ Cache) -->
+  <script src="assets/js/config.js?v=7.9"></script>
+  <script src="assets/js/utils.js?v=7.9"></script>
+  <script src="assets/js/i18n.js?v=7.9"></script>
+  <script src="assets/js/app.js?v=7.9"></script>
+  <script src="assets/js/cx-table-filter.js?v=7.9"></script>  
 
 </body>
 </html>
