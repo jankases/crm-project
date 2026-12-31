@@ -789,16 +789,7 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
   const hasData = (window.globalDoctors && window.globalDoctors.length > 0);
 
   if (!isBackground && (forceReload || !window.DocManagerCache.isLoaded || !hasData)) {
-    var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-    const lTitle = document.getElementById('docLoadingTitleText');
-    const lDesc = document.getElementById('docLoadingDescText');
-    
-    if (lTitle) {
-      lTitle.textContent = (typeof t === 'function') ? t('status_loading_doc') : (appLang === 'en' ? 'Loading Doctors...' : 'กำลังโหลดข้อมูลแพทย์...');
-    }
-    if (lDesc) {
-      lDesc.textContent = (typeof t === 'function') ? t('status_loading_desc') : (appLang === 'en' ? 'Retrieving doctors database and workplaces.' : 'กำลังตรวจสอบสิทธิ์การใช้งานและดึงข้อมูลระบบ');
-    }
+    if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
     if (docViewEl) docViewEl.classList.add('is-loading');
   }
 
@@ -1018,7 +1009,7 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
   } catch (err) {
     console.error("Load Doctors Error:", err);
     const tbody = document.getElementById('doctorTableBody');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4"><i class="fa-solid fa-circle-exclamation me-1"></i>Load Failed: ${err.message}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-4"><i class="fa-solid fa-circle-exclamation me-1"></i>Load Failed: ${err.message}</td></tr>`;
   } finally {
     if (docViewEl) docViewEl.classList.remove('is-loading');
   }
@@ -1045,8 +1036,13 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
     if (document.getElementById('doctorPaginationContainer')) {
       document.getElementById('doctorPaginationContainer').classList.add('d-none');
     }
+    if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
     const msgNoData = appLang === 'en' ? 'No doctors found.' : 'ไม่พบข้อมูลแพทย์';
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-5"><i class="fa-solid fa-folder-open fs-3 mb-2 d-block text-muted"></i>${msgNoData}</td></tr>`;
+    const hasDocFlt = (typeof window.getDoctorTotalActiveFilterCount === 'function') ? (window.getDoctorTotalActiveFilterCount() > 0) : false;
+    const emptyResetHtml = hasDocFlt
+      ? `<div class="mt-3"><button type="button" class="cx-btn-visit-reset" onclick="window.clearDoctorFilters()"><i class="fa-solid fa-rotate-left"></i><span>${appLang === 'en' ? 'Reset filters' : 'ล้างตัวกรองทั้งหมด'}</span></button></div>`
+      : '';
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-5"><i class="fa-solid fa-folder-open fs-3 mb-2 d-block text-muted"></i>${msgNoData}${emptyResetHtml}</td></tr>`;
     return;
   }
 
@@ -1117,12 +1113,67 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       : rawDocNameTh;
 
     const specialtyShow = window.getSpecialtyText(d.Specialty_ID || d.Specialty, d.Specialty);
+    const rawDocTypeShow = window.getDoctorTypeText(d.DoctorType_ID || d.Type, d.Type);
+    const docTypeSubHtml = (rawDocTypeShow && rawDocTypeShow !== '-')
+      ? `<div class="cx-doc-type-sub" title="${_escAttr(rawDocTypeShow)}">${rawDocTypeShow}</div>`
+      : '';
 
-    const hospObj = (window.DocManagerCache.hospitals || []).find(h => String(h.Hospital_ID).toLowerCase() === String(d.Hospital_ID).toLowerCase());
+    const allHosps = window.DocManagerCache.hospitals || [];
+    const hospObj = allHosps.find(h => String(h.Hospital_ID).toLowerCase() === String(d.Hospital_ID).toLowerCase());
     const rawHospName = window.getHospitalNameByLang(hospObj);
-    const hospNameShow = (typeof window.highlightDocSearchText === 'function') 
-      ? window.highlightDocSearchText(rawHospName, searchVal) 
+    const hospNameShow = (typeof window.highlightDocSearchText === 'function')
+      ? window.highlightDocSearchText(rawHospName, searchVal)
       : rawHospName;
+
+    // Secondary workplaces '+N' chip (from Workplaces_JSON)
+    let wpMoreHtml = '';
+    try {
+      const wpRaw = d.Workplaces_JSON || d.workplacesJson;
+      if (wpRaw) {
+        const wpArr = (typeof wpRaw === 'string') ? JSON.parse(wpRaw) : wpRaw;
+        if (Array.isArray(wpArr) && wpArr.length > 1) {
+          const uniqHids = [...new Set(wpArr.map(w => String(w.hospitalId || w.Hospital_ID || '').trim().toLowerCase()).filter(Boolean))];
+          const extraCnt = Math.max(0, uniqHids.length - 1);
+          if (extraCnt > 0) {
+            const allNames = uniqHids.map(hid => {
+              const ho = allHosps.find(h => String(h.Hospital_ID).toLowerCase() === hid);
+              return ho ? window.getHospitalNameByLang(ho) : hid;
+            }).filter(Boolean).join(' · ');
+            const wpTip = (appLang === 'en' ? 'All workplaces: ' : 'สถานที่ทำงานทั้งหมด: ') + allNames;
+            wpMoreHtml = `<span class="cx-wp-more-chip" title="${_escAttr(wpTip)}">+${extraCnt}</span>`;
+          }
+        }
+      }
+    } catch (eWp) {}
+
+    // PDPA Consent compact pill (Privacy_Policy & Terms_of_Service)
+    const _isConsentYes = (val) => val === true || /^(yes|true|1|y)$/i.test(String(val || '').trim());
+    const hasPriv = _isConsentYes(d.Privacy_Policy);
+    const hasTos = _isConsentYes(d.Terms_of_Service);
+    const cTip = (appLang === 'en')
+      ? `Privacy Policy: ${hasPriv ? 'Yes' : 'No'} · Terms of Service: ${hasTos ? 'Yes' : 'No'}`
+      : `Privacy Policy: ${hasPriv ? 'ยินยอม' : 'ยังไม่ยินยอม'} · ToS: ${hasTos ? 'ยินยอม' : 'ยังไม่ยินยอม'}`;
+    let consentHtml = '';
+    if (hasPriv && hasTos) {
+      consentHtml = `<span class="cx-consent-pill is-ok" title="${_escAttr(cTip)}"><i class="fa-solid fa-shield-halved"></i><span>${appLang === 'en' ? 'OK' : 'ครบ'}</span></span>`;
+    } else if (hasPriv || hasTos) {
+      consentHtml = `<span class="cx-consent-pill is-partial" title="${_escAttr(cTip)}"><i class="fa-solid fa-shield-halved"></i><span>1/2</span></span>`;
+    } else {
+      consentHtml = `<span class="cx-consent-pill is-missing" title="${_escAttr(cTip)}"><i class="fa-regular fa-circle-xmark"></i><span>${appLang === 'en' ? 'Missing' : 'ขาด'}</span></span>`;
+    }
+
+    // Last Visit cell (populated via cache or non-blocking batch lookup)
+    const lvMap = (window.DocManagerCache && window.DocManagerCache.lastVisitMap) || {};
+    const lvKey = docIdKey.toLowerCase();
+    const lvHtml = (typeof window.formatDoctorLastVisitHtml === 'function')
+      ? window.formatDoctorLastVisitHtml((lvKey in lvMap) ? lvMap[lvKey] : undefined, appLang)
+      : '&mdash;';
+
+    // Quick '+ Visit' shortcut button (Active doctors only)
+    const qVisitTip = appLang === 'en' ? `New Visit with ${rawDocNameEn}` : `บันทึกเยี่ยม ${rawDocNameTh !== '-' ? rawDocNameTh : rawDocNameEn}`;
+    const qVisitBtnHtml = isStatusActive
+      ? `<button type="button" class="cx-row-add-visit-btn" onclick="event.stopPropagation(); window.goToQuickAddCallForDoc('${d.Doc_ID}'); return false;" title="${_escAttr(qVisitTip)}" aria-label="${_escAttr(qVisitTip)}"><svg viewBox="0 0 14 14" width="11" height="11" fill="none" aria-hidden="true"><path d="M7 2.2v9.6M2.2 7h9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>`
+      : '';
 
     const nameCellLink = `<a href="#" class="table-visit-link cx-doc-en-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;" title="${_escAttr(rawDocNameEn)}">${docNameEnShow}</a>`;
 
@@ -1130,18 +1181,23 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       <tr onclick="window.openViewDoctorProfile('${d.Doc_ID}')" style="cursor: pointer;">
         <td class="text-start ps-3">${nameCellLink}</td>
         <td class="text-start fw-medium text-secondary cx-doc-th-cell" title="${_escAttr(rawDocNameTh)}">${docNameThShow}</td>
-        <td class="text-center"><span class="badge badge-soft-product">${specialtyShow}</span></td>
-        <td class="text-start cx-td-hosp text-secondary"><small class="cx-hosp-ellipsis" title="${_escAttr(rawHospName)}"><span>${hospNameShow}</span></small></td>
+        <td class="text-center"><div class="cx-doc-spec-stack"><span class="badge badge-soft-product">${specialtyShow}</span>${docTypeSubHtml}</div></td>
+        <td class="text-start cx-td-hosp text-secondary"><div class="cx-hosp-cell-inner"><small class="cx-hosp-ellipsis" title="${_escAttr(rawHospName)}"><span>${hospNameShow}</span></small>${wpMoreHtml}</div></td>
+        <td class="text-center">${consentHtml}</td>
+        <td class="text-center" data-cx-lv-doc="${_escAttr(docIdKey)}">${lvHtml}</td>
         <td class="text-center">
           <div class="cx-doc-status-stack">
             <span class="badge cx-tbl-status-pill ${badge}">${statusIcon}<span>${statusTextShow}</span></span>
             ${pendingBadgeHtml}
           </div>
         </td>
-        <td class="text-center text-muted opacity-50 pe-3">
-          <a href="#" class="table-visit-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;">
-            <i class="fa-solid fa-chevron-right fs-6"></i>
-          </a>
+        <td class="text-center text-muted pe-2 cx-doc-act-td">
+          <div class="cx-doc-act-wrap">
+            ${qVisitBtnHtml}
+            <a href="#" class="cx-doc-chev-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;" aria-label="View profile">
+              <i class="fa-solid fa-chevron-right"></i>
+            </a>
+          </div>
         </td>
       </tr>`;
   });
@@ -1150,6 +1206,12 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
 
   if (typeof window.renderDoctorPaginationControls === 'function') {
     window.renderDoctorPaginationControls(totalPages);
+  }
+  if (typeof window.syncDoctorResetBtn === 'function') {
+    window.syncDoctorResetBtn();
+  }
+  if (typeof window.fetchDoctorsLastVisitBatch === 'function') {
+    window.fetchDoctorsLastVisitBatch(data);
   }
 };
 
@@ -1173,6 +1235,7 @@ window.goToDocPage = function(page, event) {
   if (page < 1 || (totalPages > 0 && page > totalPages)) return false;
   
   window.currentDocPage = page;
+  if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
   var loading = document.getElementById('doctorTableLoading');
   if (loading) loading.classList.remove('d-none');
   
@@ -1192,6 +1255,7 @@ window.changeDocRowsPerPage = function(el) {
   });
 
   window.currentDocPage = 1; 
+  if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
   var loading = document.getElementById('doctorTableLoading');
   if (loading) loading.classList.remove('d-none');
 
@@ -1227,6 +1291,7 @@ window.clearDoctorFilters = function() {
     window.clearCxColumnFilters('doctors', false);
   }
   window.clearDocSearchInput();
+  if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
 };
 
 window.sortDoctors = function(col) {
@@ -1245,6 +1310,7 @@ window.sortDoctors = function(col) {
 };
 
 window.forceReloadDoctors = async function() {
+  if (window.DocManagerCache) window.DocManagerCache.lastVisitMap = {};
   await window.loadIndexDropdowns(true);
   await window.loadDoctors(true, false);
 };
@@ -1280,6 +1346,8 @@ window.handleDocSearchInput = function(inputEl) {
     }
   }
 
+  if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
+
   if (window.docSearchDebounceTimer) {
     clearTimeout(window.docSearchDebounceTimer);
   }
@@ -1301,6 +1369,7 @@ window.clearDocSearchInput = function() {
   if (inputEl) {
     inputEl.value = '';
     if (btnClear) btnClear.classList.add('d-none');
+    if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
     window.currentDocPage = 1;
     window.loadDoctors(true, true);
   }
@@ -2058,7 +2127,8 @@ window.sortDoctorVisits = function(col) {
  window.loadDoctorVisitHistory = async function(docId) {
   const tbody = document.getElementById('viewVisitHistoryBody');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Loading history... <i class="fa-solid fa-spinner fa-spin text-primary"></i></td></tr>';
+  const _histLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin text-primary me-2"></i>${_histLang === 'en' ? 'Loading history...' : 'กำลังโหลดประวัติ...'}</td></tr>`;
   
   try {
     const sb = window.supabaseClient || window.supabase;
@@ -2539,16 +2609,21 @@ window.openEditVisitFromDoctorProfile = function(visitId, overrideDocId, overrid
   if (overridePurposeId) sessionStorage.setItem('pendingEditPurposeId', overridePurposeId);
 
   // 🌟 1. สร้างและเปิดหน้าจอ Loading Overlay บังการกระพริบแบบ Premium
+  const _ovLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const _ovMsg = _ovLang === 'en' ? 'Opening form...' : 'กำลังเปิดฟอร์ม...';
   let overlay = document.getElementById('premiumTransitionOverlay');
   if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'premiumTransitionOverlay';
       overlay.innerHTML = `
         <div class="spinner-border text-primary mb-3" role="status" style="width: 3.5rem; height: 3.5rem; border-width: 0.25rem;"></div>
-        <div class="fw-bold text-primary fs-5" style="letter-spacing: 1px;">Loading Form...</div>
+        <div class="fw-bold text-primary fs-5" id="premiumTransitionOverlayText">${_ovMsg}</div>
       `;
       overlay.setAttribute('style', 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(255,255,255,0.85); backdrop-filter: blur(4px); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.3s ease-in-out; opacity: 0;');
       document.body.appendChild(overlay);
+  } else {
+      const _ovTxtEl = document.getElementById('premiumTransitionOverlayText');
+      if (_ovTxtEl) _ovTxtEl.textContent = _ovMsg;
   }
   
   // โชว์ม่านบังหน้าจอ
@@ -2602,7 +2677,8 @@ window.loadDoctorRatings = async function(docId) {
   if (!tbody) return;
 
   window.clearRatingTable();
-  tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Loading... <i class="fa-solid fa-spinner fa-spin text-primary"></i></td></tr>';
+  const _rtLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin text-primary me-2"></i>${_rtLang === 'en' ? 'Loading targets...' : 'กำลังโหลดเป้าหมาย...'}</td></tr>`;
   
   try {
       const sb = window.supabaseClient || window.supabase;
@@ -3134,6 +3210,236 @@ window.goToQuickAddCall = function() {
  // ==========================================
 // 🚀 INITIALIZATION ENGINE & LISTENERS
 // ==========================================
+
+// ==========================================
+// ✨ v7.19 DOCTORS LOADING TEXT, LAST VISIT, QUICK +VISIT & RESET PILL
+// ==========================================
+window.syncDocLoadingText = function() {
+  const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const isEN = (appLang === 'en');
+  const lTitle = document.getElementById('docLoadingTitleText');
+  const lDesc = document.getElementById('docLoadingDescText');
+  if (lTitle) {
+    lTitle.removeAttribute('data-i18n');
+    lTitle.textContent = isEN ? 'Loading doctors...' : 'กำลังโหลดข้อมูลแพทย์...';
+  }
+  if (lDesc) {
+    lDesc.removeAttribute('data-i18n');
+    lDesc.textContent = isEN
+      ? 'Checking access rights and retrieving doctor profiles.'
+      : 'กำลังตรวจสอบสิทธิ์และดึงข้อมูลแพทย์...';
+  }
+};
+
+window.getDoctorTotalActiveFilterCount = function() {
+  const searchVal = document.getElementById('smartDocSearchInput') ? document.getElementById('smartDocSearchInput').value.trim() : '';
+  const specEl = document.getElementById('filterDocSpecialty');
+  const typeEl = document.getElementById('filterDocType');
+  const specVal = specEl && specEl.tomselect ? specEl.tomselect.getValue() : [];
+  const typeVal = typeEl && typeEl.tomselect ? typeEl.tomselect.getValue() : [];
+  const specCnt = (Array.isArray(specVal) ? specVal.filter(Boolean).length : (specVal ? 1 : 0));
+  const typeCnt = (Array.isArray(typeVal) ? typeVal.filter(Boolean).length : (typeVal ? 1 : 0));
+  const statusCnt = window.docStatusFilter ? 1 : 0;
+  const colCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('doctors') : 0;
+  return (searchVal ? 1 : 0) + specCnt + typeCnt + statusCnt + colCnt;
+};
+
+window.syncDoctorResetBtn = function() {
+  const btn = document.querySelector('#doctorFilterZoneGroup .cx-btn-clear-flt, #doctorFilterZoneGroup button[onclick*="clearDoctorFilters"]');
+  if (!btn) return;
+  const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const isEN = (appLang === 'en');
+  const totalCnt = window.getDoctorTotalActiveFilterCount();
+
+  btn.classList.add('cx-btn-doc-reset');
+  const desiredHtml = '<i class="fa-solid fa-rotate-left"></i><span>' + (isEN ? 'Reset' : 'ล้างค่า') + '</span>';
+  if (btn.dataset.cxResetLang !== appLang || !btn.querySelector('.fa-rotate-left')) {
+    btn.removeAttribute('data-i18n');
+    btn.innerHTML = desiredHtml;
+    btn.dataset.cxResetLang = appLang;
+  }
+  const tip = isEN
+    ? `Reset all filters (${totalCnt} active)`
+    : `ล้างตัวกรองทั้งหมด (${totalCnt} รายการ)`;
+  btn.setAttribute('title', tip);
+  btn.setAttribute('aria-label', tip);
+  btn.classList.toggle('d-none', totalCnt === 0);
+};
+
+window.formatDoctorLastVisitHtml = function(rawDateStr, appLang) {
+  const isEN = (appLang === 'en');
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  if (rawDateStr === undefined) {
+    return '<span class="cx-lv-loading">...</span>';
+  }
+  if (!rawDateStr) {
+    const emptyTip = isEN ? 'No submitted visit yet' : 'ยังไม่มีประวัติเข้าพบที่ส่งแล้ว';
+    return `<span class="cx-lv-rel is-none" title="${esc(emptyTip)}">&mdash;</span>`;
+  }
+  const ymd = String(rawDateStr).split('T')[0];
+  const parts = ymd.split('-');
+  if (parts.length !== 3) {
+    return `<span class="cx-lv-rel is-none">${esc(ymd)}</span>`;
+  }
+  const yr = parseInt(parts[0], 10);
+  const mo = parseInt(parts[1], 10);
+  const dy = parseInt(parts[2], 10);
+  const visitDt = new Date(yr, mo - 1, dy);
+  const now = new Date();
+  const todayDt = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((todayDt.getTime() - visitDt.getTime()) / 86400000);
+  const shortDate = `${String(dy).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${String(yr).slice(-2)}`;
+  const fullDate = `${String(dy).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${yr}`;
+
+  if (diffDays < 0) {
+    const tipF = isEN ? `Submitted visit date: ${fullDate}` : `วันที่บันทึกเยี่ยม: ${fullDate}`;
+    return `<div class="cx-lv-cell" title="${esc(tipF)}"><span class="cx-lv-rel is-future">${shortDate}</span></div>`;
+  }
+
+  let relTxt = '';
+  let cls = 'is-fresh';
+  if (diffDays === 0) {
+    relTxt = isEN ? 'Today' : 'วันนี้';
+    cls = 'is-fresh';
+  } else if (diffDays === 1) {
+    relTxt = isEN ? 'Yesterday' : 'เมื่อวาน';
+    cls = 'is-fresh';
+  } else if (diffDays <= 30) {
+    relTxt = isEN ? `${diffDays}d ago` : `${diffDays} วันก่อน`;
+    cls = 'is-fresh';
+  } else if (diffDays <= 60) {
+    relTxt = isEN ? `${diffDays}d ago` : `${diffDays} วันก่อน`;
+    cls = 'is-warm';
+  } else {
+    if (diffDays >= 365) {
+      const m = Math.floor(diffDays / 30);
+      relTxt = isEN ? `${m}mo ago` : `${m} ด.ก่อน`;
+    } else {
+      relTxt = isEN ? `${diffDays}d ago` : `${diffDays} วันก่อน`;
+    }
+    cls = 'is-overdue';
+  }
+
+  const tip = isEN
+    ? `Last submitted visit: ${fullDate} (${diffDays} days ago)`
+    : `เข้าพบล่าสุด (ส่งแล้ว): ${fullDate} (${diffDays} วันที่แล้ว)`;
+  return `<div class="cx-lv-cell" title="${esc(tip)}"><span class="cx-lv-rel ${cls}">${relTxt}</span><span class="cx-lv-date">${shortDate}</span></div>`;
+};
+
+window.fetchDoctorsLastVisitBatch = async function(docRows) {
+  if (!Array.isArray(docRows) || docRows.length === 0) return;
+  const sb = window.supabaseClient || window.supabase;
+  if (!sb) return;
+
+  let crmUser = null;
+  try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch (e) {}
+  const myRepId = crmUser ? String(crmUser.Rep_ID || crmUser.id || crmUser.User_ID || '').trim() : '';
+
+  window.DocManagerCache = window.DocManagerCache || {};
+  if (window.DocManagerCache.lastVisitOwnerId !== myRepId || !window.DocManagerCache.lastVisitMap) {
+    window.DocManagerCache.lastVisitOwnerId = myRepId;
+    window.DocManagerCache.lastVisitMap = {};
+  }
+  const lvMap = window.DocManagerCache.lastVisitMap;
+
+  const missingIds = [];
+  docRows.forEach(d => {
+    const id = String(d.Doc_ID || d.id || '').trim();
+    if (id && !(id.toLowerCase() in lvMap)) missingIds.push(id);
+  });
+
+  const paintCells = () => {
+    const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+    document.querySelectorAll('#doctorTableBody td[data-cx-lv-doc]').forEach(td => {
+      const k = String(td.getAttribute('data-cx-lv-doc') || '').toLowerCase();
+      if (k in lvMap) {
+        td.innerHTML = window.formatDoctorLastVisitHtml(lvMap[k], appLang);
+      }
+    });
+  };
+
+  if (missingIds.length === 0) {
+    paintCells();
+    return;
+  }
+
+  window._docLastVisitSeq = (window._docLastVisitSeq || 0) + 1;
+  const mySeq = window._docLastVisitSeq;
+
+  try {
+    const isGlobal = !!window.myIsGlobalViewer;
+    const allowedReps = Array.isArray(window.myAllowedRepIds) ? window.myAllowedRepIds.filter(Boolean) : [];
+    const needClientRepFilter = (!isGlobal && !window.myIsSalesRole && allowedReps.length > 120);
+
+    let q = sb.from('Visit_Logs')
+      .select(needClientRepFilter ? 'Doc_ID, Visit_Date, Rep_ID' : 'Doc_ID, Visit_Date')
+      .in('Doc_ID', missingIds)
+      .eq('Status', 'Submitted')
+      .order('Visit_Date', { ascending: false })
+      .limit(1000);
+
+    if (!isGlobal && window.myIsSalesRole && myRepId) {
+      q = q.eq('Rep_ID', myRepId);
+    } else if (!isGlobal && allowedReps.length > 0 && allowedReps.length <= 120) {
+      q = q.in('Rep_ID', allowedReps);
+    }
+
+    const res = await q;
+    if (mySeq !== window._docLastVisitSeq) return;
+
+    const latest = {};
+    missingIds.forEach(id => { latest[id.toLowerCase()] = null; });
+
+    if (!res.error && Array.isArray(res.data)) {
+      const allowedSet = needClientRepFilter ? new Set(allowedReps.map(r => String(r).trim().toLowerCase())) : null;
+      res.data.forEach(row => {
+        if (allowedSet && row.Rep_ID && !allowedSet.has(String(row.Rep_ID).trim().toLowerCase())) return;
+        const dk = String(row.Doc_ID || '').trim().toLowerCase();
+        const vd = row.Visit_Date ? String(row.Visit_Date).split('T')[0] : '';
+        if (dk && vd && (!latest[dk] || vd > latest[dk])) {
+          latest[dk] = vd;
+        }
+      });
+    }
+
+    Object.keys(latest).forEach(k => { lvMap[k] = latest[k]; });
+    paintCells();
+  } catch (err) {
+    if (mySeq !== window._docLastVisitSeq) return;
+    missingIds.forEach(id => {
+      const dk = id.toLowerCase();
+      if (!(dk in lvMap)) lvMap[dk] = null;
+    });
+    paintCells();
+  }
+};
+
+window.goToQuickAddCallForDoc = async function(docId) {
+  if (!docId) return;
+  const dObj = (window.globalDoctors || []).find(x => String(x.Doc_ID || x.id) === String(docId));
+  if (dObj) {
+    window._docIndex = window._docIndex || {};
+    window._docIndex[String(docId)] = dObj;
+    window._docIndex[String(docId).toLowerCase()] = dObj;
+  }
+  sessionStorage.setItem('returnToDocId', docId);
+
+  if (typeof window.loadComponent === 'function') {
+    await window.loadComponent('visit');
+  }
+
+  let attempts = 0;
+  const checkReady = setInterval(function() {
+    attempts++;
+    if (typeof window.openAddVisitView === 'function' && document.getElementById('visitForm')) {
+      clearInterval(checkReady);
+      window.openAddVisitView();
+    } else if (attempts > 50) {
+      clearInterval(checkReady);
+    }
+  }, 80);
+};
+
 window.initDoctorPage = async function(forceReload = false) {
   if (window._isDocInitRunning) return;
 
@@ -3143,16 +3449,7 @@ window.initDoctorPage = async function(forceReload = false) {
   window.isDocInitialLoading = true;
 
   if (docViewEl) {
-      var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-      const lTitle = document.getElementById('docLoadingTitleText');
-      const lDesc = document.getElementById('docLoadingDescText');
-      
-      if (lTitle) {
-        lTitle.textContent = (typeof t === 'function') ? t('status_loading_doc') : (appLang === 'en' ? 'Loading Doctors...' : 'กำลังโหลดข้อมูลแพทย์...');
-      }
-      if (lDesc) {
-        lDesc.textContent = (typeof t === 'function') ? t('status_loading_desc') : (appLang === 'en' ? 'Retrieving doctors database and workplaces.' : 'กำลังตรวจสอบสิทธิ์การใช้งานและดึงข้อมูลระบบ');
-      }
+      if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
       
       docViewEl.classList.add('is-loading');
   }
@@ -3174,6 +3471,8 @@ window.initDoctorPage = async function(forceReload = false) {
  if (!window._isDocLangListenerAttached) {
   window.addEventListener('appLanguageChanged', function() {
     window.buildDocIndexes();
+    if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
+    if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
 
     if (window.DocManagerCache && window.DocManagerCache.validDocsData) {
       window.renderFilterDropdowns(window.DocManagerCache.validDocsData);
@@ -3840,6 +4139,7 @@ window.clickDocStatCard = function(statusKey) {
   }
   if (typeof window.syncCxHeaderIndicators === 'function') window.syncCxHeaderIndicators('doctors');
   window.updateDocStatCardActiveUI(nextStatus);
+  if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
   window.currentDocPage = 1;
   window.loadDoctors(true, true);
 };
