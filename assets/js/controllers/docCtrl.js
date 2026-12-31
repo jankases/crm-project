@@ -3758,9 +3758,18 @@ window.updateDocKpiCards = function() {
     if (elPending) elPending.innerText = fbPending;
     if (elInactive) elInactive.innerText = fbInactive;
   }
+  const _dTotalNum = elTotal ? (parseInt(elTotal.innerText, 10) || 0) : 0;
+  const _dActiveNum = elActive ? (parseInt(elActive.innerText, 10) || 0) : 0;
+  const _dPendNum = elPending ? (parseInt(elPending.innerText, 10) || 0) : 0;
+  const _dInactNum = elInactive ? (parseInt(elInactive.innerText, 10) || 0) : 0;
   if (typeof window.updateCxRailBadges === 'function') {
-    const pBadgeVal = elPending ? (parseInt(elPending.innerText, 10) || 0) : 0;
-    window.updateCxRailBadges('doctor', pBadgeVal);
+    window.updateCxRailBadges('doctor', _dPendNum);
+  }
+  if (typeof window.renderCxDoctorTopbarInsight === 'function') {
+    window.renderCxDoctorTopbarInsight(_dTotalNum, _dActiveNum, _dPendNum, _dInactNum);
+  }
+  if (typeof window.updateCxHeaderScopeChip === 'function') {
+    window.updateCxHeaderScopeChip();
   }
   window.updateDocStatCardActiveUI(window.docStatusFilter || '');
 };
