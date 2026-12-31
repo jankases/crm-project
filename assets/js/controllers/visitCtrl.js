@@ -131,12 +131,15 @@ window.buildDataIndexes = function() {
     });
 
     window._userIndex = {};
+    window._userEmailIndex = {};
     (window.globalUsersList || []).forEach(function(u) {
         var uid = String(u.Rep_ID || u.User_ID || u.id || '').trim().toLowerCase();
         if (uid) {
             window._userIndex[uid] = u;
             if (u.Rep_ID) window._userIndex[String(u.Rep_ID).trim()] = u;
         }
+        var uem = String(u.Email || u.email || '').trim().toLowerCase();
+        if (uem) window._userEmailIndex[uem] = u;
     });
 
     window._purposeIndex = {};
@@ -6891,6 +6894,106 @@ window.clearVisitFilters = function(e) {
     }, 50);
 };
 
+// ✨ v7.17 Resolve Sales Rep name & short Area/Team for supervisor view in Visit Logs
+window.resolveVisitRepMeta = function(v) {
+    if (!v) return null;
+    if ((!window._userIndex || Object.keys(window._userIndex).length === 0) && window.globalUsersList && window.globalUsersList.length > 0 && typeof window.buildDataIndexes === 'function') {
+        window.buildDataIndexes();
+    }
+    var usersFallback = (window.globalUsersList && window.globalUsersList.length)
+        ? window.globalUsersList
+        : ((window.VisitManagerCache && window.VisitManagerCache.users && window.VisitManagerCache.users.length)
+            ? window.VisitManagerCache.users
+            : ((window.DocManagerCache && window.DocManagerCache.users) || []));
+
+    var rawRepId = String(v.Rep_ID || v.rep_id || '').trim();
+    var rawRepKey = rawRepId.toLowerCase();
+    var rawWho = String(v.Whoupdated || v.whoupdated || '').trim();
+    var rawWhoKey = rawWho.toLowerCase();
+
+    var uObj = null;
+    if (rawRepKey && window._userIndex) {
+        uObj = window._userIndex[rawRepKey] || window._userIndex[rawRepId] || null;
+    }
+    if (!uObj && rawWhoKey && window._userEmailIndex) {
+        uObj = window._userEmailIndex[rawWhoKey] || null;
+    }
+    if (!uObj && usersFallback.length > 0) {
+        uObj = usersFallback.find(function(u) {
+            var uid = String(u.Rep_ID || u.User_ID || u.id || '').trim().toLowerCase();
+            var uem = String(u.Email || u.email || '').trim().toLowerCase();
+            var unm = String(u.Rep_Name || u.Name || u.rep_name || '').trim().toLowerCase();
+            return (rawRepKey && uid === rawRepKey) || (rawWhoKey && (uem === rawWhoKey || unm === rawWhoKey));
+        }) || null;
+    }
+
+    var uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+    var repName = '';
+    if (uObj) {
+        repName = String(uObj.Rep_Name || uObj.Name || uObj.rep_name || '').trim();
+        if (!repName && uObj.Email) repName = String(uObj.Email).split('@')[0];
+    } else if (v.Rep_Name || v.Sales_Rep_Name) {
+        repName = String(v.Rep_Name || v.Sales_Rep_Name).trim();
+    } else if (rawWho && !uuidLike.test(rawWho)) {
+        repName = rawWho.indexOf('@') !== -1 ? rawWho.split('@')[0] : rawWho;
+    } else if (rawRepId && !uuidLike.test(rawRepId)) {
+        repName = rawRepId;
+    }
+    if (!repName) return null;
+
+    var areaLabel = '';
+    var rawTerr = String(v.Territory_ID || v.territory_id || (uObj ? (uObj.Territory_ID || uObj.territory_id || '') : '') || '').trim();
+    var rawTeam = String(uObj ? (uObj.Team_ID || uObj.team_id || '') : '').trim();
+    var rawBu = String(uObj ? (uObj.BU_ID || uObj.bu_id || '') : '').trim();
+
+    var terrList = (window.globalTerritoryList && window.globalTerritoryList.length) ? window.globalTerritoryList : ((window.VisitManagerCache && window.VisitManagerCache.territories) || []);
+    var teamList = (window.globalTeamList && window.globalTeamList.length) ? window.globalTeamList : ((window.VisitManagerCache && window.VisitManagerCache.teams) || []);
+    var buList = (window.globalBuList && window.globalBuList.length) ? window.globalBuList : ((window.VisitManagerCache && window.VisitManagerCache.bus) || []);
+
+    if (rawTerr) {
+        var tk = rawTerr.toLowerCase();
+        var tObj = terrList.find(function(t) { return String(t.Territory_ID || t.id || '').trim().toLowerCase() === tk; });
+        if (tObj) areaLabel = String(tObj.Territory || tObj.Territory_Name || '').trim();
+        if (!areaLabel) {
+            var tmMatch = teamList.find(function(tm) { return String(tm.Team_ID || tm.id || '').trim().toLowerCase() === tk; });
+            if (tmMatch) areaLabel = String(tmMatch.Team || tmMatch.Team_Name || '').trim();
+        }
+        if (!areaLabel) {
+            var buMatch = buList.find(function(b) { return String(b.BU_ID || b.id || '').trim().toLowerCase() === tk; });
+            if (buMatch) areaLabel = String(buMatch.BU || buMatch.BU_Name || '').trim();
+        }
+    }
+    if (!areaLabel && rawTeam) {
+        var tmk = rawTeam.toLowerCase();
+        var tmObj = teamList.find(function(tm) { return String(tm.Team_ID || tm.id || '').trim().toLowerCase() === tmk; });
+        if (tmObj) areaLabel = String(tmObj.Team || tmObj.Team_Name || '').trim();
+    }
+    if (!areaLabel && rawBu) {
+        var buk = rawBu.toLowerCase();
+        var buObj = buList.find(function(b) { return String(b.BU_ID || b.id || '').trim().toLowerCase() === buk; });
+        if (buObj) areaLabel = String(buObj.BU || buObj.BU_Name || '').trim();
+    }
+    if (uuidLike.test(areaLabel)) areaLabel = '';
+
+    var crmMe = null;
+    try { crmMe = JSON.parse(sessionStorage.getItem('crmUser')); } catch (e) {}
+    var myId = crmMe ? String(crmMe.Rep_ID || crmMe.id || crmMe.User_ID || '').trim().toLowerCase() : '';
+    var myEm = crmMe ? String(crmMe.Email || crmMe.email || '').trim().toLowerCase() : '';
+    var isMe = !!(
+        (myId && rawRepKey && myId === rawRepKey) ||
+        (myId && uObj && String(uObj.Rep_ID || uObj.id || '').trim().toLowerCase() === myId) ||
+        (myEm && uObj && String(uObj.Email || '').trim().toLowerCase() === myEm)
+    );
+
+    return {
+        name: repName,
+        area: areaLabel,
+        role: uObj ? String(uObj.Role || '').trim() : '',
+        email: uObj ? String(uObj.Email || '').trim() : '',
+        isMe: isMe
+    };
+};
+
 // ✨ v7.11 Subtle Footer Icon Legend for Visit Logs (zero clutter on rows)
 window.renderCxVisitEvidenceLegend = function() {
     var footer = document.getElementById('visitPaginationContainer');
@@ -7069,10 +7172,26 @@ window.renderVisitTableServerSide = function() {
           evidenceBadges += '<span class="cx-ev-ico cx-ev-smp" title="' + smpTitle + '" aria-label="' + smpTitle + '"><i class="fa-solid fa-gifts"></i>' + (sampleItems.length > 1 ? '<span class="cx-ev-cnt">' + sampleItems.length + '</span>' : '') + '</span>';
         }
 
+        var _escVAttr = function(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+        var isSupervisorView = !!(window.myIsGlobalViewer || window.myIsBuHead || window.myIsManager || window.myIsProductManager);
+        var repSubHtml = '';
+        if (isSupervisorView && typeof window.resolveVisitRepMeta === 'function') {
+          var rMeta = window.resolveVisitRepMeta(v);
+          if (rMeta && rMeta.name) {
+            var rTipParts = [(appLang === 'en' ? 'Rep: ' : 'ผู้เข้าพบ: ') + rMeta.name];
+            if (rMeta.role) rTipParts.push(rMeta.role);
+            if (rMeta.area) rTipParts.push(rMeta.area);
+            if (rMeta.email) rTipParts.push(rMeta.email);
+            var meTag = rMeta.isMe ? '<span class="cx-rep-me-tag">' + (appLang === 'en' ? 'You' : 'คุณ') + '</span>' : '';
+            var areaHtml = rMeta.area ? '<span class="cx-rep-sep" aria-hidden="true">&middot;</span><span class="cx-rep-area">' + _escVAttr(rMeta.area) + '</span>' : '';
+            repSubHtml = '<div class="cx-doc-rep-sub' + (rMeta.isMe ? ' is-me' : '') + '" title="' + _escVAttr(rTipParts.join(' · ')) + '"><i class="fa-regular fa-user"></i><span class="cx-rep-name">' + _escVAttr(rMeta.name) + '</span>' + meTag + areaHtml + '</div>';
+          }
+        }
+
         var docTitleAttr = String(docNameShow || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
         htmlBuffer += '<tr onclick="window.openEditVisitView(\'' + v.Visit_ID + '\')" style="cursor: pointer;">' +
           '<td class="text-center fw-bold"><a href="#" class="table-visit-link" onclick="event.stopPropagation(); window.openEditVisitView(\'' + v.Visit_ID + '\'); return false;">' + dateShow + '</a></td>' +
-          '<td class="text-start ps-3 cx-td-doc"><div class="cx-doc-cell-inner"><span class="table-doc-name cx-doc-name-text" title="' + docTitleAttr + '">' + highlightedDoc + '</span>' + (evidenceBadges ? '<span class="cx-ev-strip">' + evidenceBadges + '</span>' : '') + '</div></td>' +
+          '<td class="text-start ps-3 cx-td-doc"><div class="cx-doc-cell-stack"><div class="cx-doc-cell-inner"><span class="table-doc-name cx-doc-name-text" title="' + docTitleAttr + '">' + highlightedDoc + '</span>' + (evidenceBadges ? '<span class="cx-ev-strip">' + evidenceBadges + '</span>' : '') + '</div>' + repSubHtml + '</div></td>' +
           '<td class="cx-td-hosp"><div class="cx-hosp-cell-inner"><span class="table-hosp-text cx-hosp-ellipsis" title="' + String(hospNameShow || '').replace(/"/g, '&quot;') + '"><span>' + highlightedHosp + '</span></span>' + distanceBadge + '</div></td>' +
           '<td>' + prodBadges + '</td>' +
           '<td><small class="text-secondary">' + highlightedPurpose + '</small></td>' +
