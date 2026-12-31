@@ -1135,9 +1135,9 @@ window.handleSaveTot = async function(e) {
                 searchField: ['text'],
                 controlInput: null, 
                 options: [
-                    { value: '', text: optAllStatus, icon: '', badgeClass: '' },
-                    { value: 'Pending', text: appLang === 'th' ? 'รอส่ง (Pending)' : 'Pending', icon: '⏳ ', badgeClass: 'badge badge-soft-pending' },
-                    { value: 'Submitted', text: appLang === 'th' ? 'ส่งแล้ว (Submitted)' : 'Submitted', icon: '✅ ', badgeClass: 'badge badge-soft-success' }
+                    { value: '', text: optAllStatus, iconHtml: '<i class="fa-solid fa-circle-dot cx-st-ico is-all"></i>', badgeClass: '' },
+                    { value: 'Pending', text: appLang === 'th' ? 'รอส่ง (Pending)' : 'Pending', iconHtml: '<i class="fa-solid fa-hourglass-half cx-st-ico is-pending"></i>', badgeClass: 'badge badge-soft-pending' },
+                    { value: 'Submitted', text: appLang === 'th' ? 'ส่งแล้ว (Submitted)' : 'Submitted', iconHtml: '<i class="fa-solid fa-circle-check cx-st-ico is-submitted"></i>', badgeClass: 'badge badge-soft-success' }
                 ],
                 allowEmptyOption: true,
                 create: false,
@@ -1145,10 +1145,10 @@ window.handleSaveTot = async function(e) {
                 dropdownParent: null, // 🎯 [FIX] เปลี่ยนเป็น null เพื่อแก้อาการเมนูแว๊บๆ/กระตุก
                 render: {
                     option: function(data, escape) {
-                        return '<div class="d-flex align-items-center"><span class="me-2">' + escape(data.icon) + '</span><span>' + escape(data.text) + '</span></div>';
+                        return '<div class="d-flex align-items-center gap-2">' + (data.iconHtml || '') + '<span>' + escape(data.text) + '</span></div>';
                     },
                     item: function(data, escape) {
-                        return '<div class="d-flex align-items-center"><span class="me-2">' + escape(data.icon) + '</span><span>' + escape(data.text) + '</span></div>';
+                        return '<div class="d-flex align-items-center gap-2">' + (data.iconHtml || '') + '<span>' + escape(data.text) + '</span></div>';
                     }
                 },
                 onChange: function(value) { 
@@ -1444,7 +1444,8 @@ window.handleSaveTot = async function(e) {
               // แปลงข้อมูลให้อยู่ในรูปแบบ Tree 
               var purposeTree = [{
                   id: 'fld_purpose_all',
-                  text: '🎯 ' + (appLang === 'th' ? 'วัตถุประสงค์ทั้งหมด' : 'All Purposes'),
+                  text: (appLang === 'th' ? 'วัตถุประสงค์ทั้งหมด' : 'All Purposes'),
+                  iconHtml: '<i class="fa-solid fa-bullseye cx-tree-ic cx-tic-rose"></i>',
                   isLeaf: false,
                   children: purposeData.map(function(p) {
                       return { id: 'purp_' + p.value, value: p.value, text: p.text, isLeaf: true };
@@ -1508,21 +1509,36 @@ window.renderTreeCheckboxList = function(containerId, dataTree, type) {
         return;
     }
 
-    var buildHtml = function(nodes, isRoot) {
-        var html = '<ul class="' + (isRoot ? 'tree-list' : '') + '">';
+    var escTxt = function(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    };
+    var autoExpandSingleRoot = (type === 'purpose' || dataTree.length === 1);
+
+    var buildHtml = function(nodes, isRoot, expandSelf) {
+        var ulCls = isRoot ? 'tree-list' : (expandSelf ? 'expanded' : '');
+        var html = '<ul class="' + ulCls + '">';
         nodes.forEach(function(node) {
             var hasChildren = node.children && node.children.length > 0;
-            var toggleIcon = hasChildren ? '<i class="fa-solid fa-chevron-right tree-toggle-icon" onclick="window.toggleTreeNode(this)"></i>' : '<i class="fa-solid fa-circle tree-toggle-icon empty"></i>';
-            
-            html += '<li class="tree-node-item" data-text="' + (node.text || '').toLowerCase() + '" data-type="' + type + '">';
+            var shouldExpandKids = !!(hasChildren && isRoot && autoExpandSingleRoot);
+            var toggleIcon = hasChildren
+                ? '<i class="fa-solid ' + (shouldExpandKids ? 'fa-chevron-down' : 'fa-chevron-right') + ' tree-toggle-icon" onclick="window.toggleTreeNode(this)"></i>'
+                : '<span class="tree-toggle-icon empty" aria-hidden="true"></span>';
+            var plainText = String(node.text || '');
+            var icoHtml = node.iconHtml || '';
+
+            html += '<li class="tree-node-item" data-text="' + escTxt(plainText.toLowerCase()) + '" data-type="' + type + '">';
             html += '  <div class="tree-item-row">';
             html += '    ' + toggleIcon;
-            html += '    <input class="form-check-input ms-1 me-2 mt-0 cursor-pointer chk-tree-' + type + (node.isLeaf ? ' chk-leaf' : '') + '" type="checkbox" value="' + (node.value || '') + '" id="chk_' + type + '_' + (node.value || node.id) + '" onchange="window.handleTreeCheckboxChange(this, \'' + type + '\')">';
-            html += '    <label class="form-check-label small text-dark cursor-pointer text-truncate w-100 fw-medium mb-0" for="chk_' + type + '_' + (node.value || node.id) + '">' + node.text + '</label>';
+            html += '    <input class="form-check-input cursor-pointer chk-tree-' + type + (node.isLeaf ? ' chk-leaf' : '') + '" type="checkbox" value="' + escTxt(node.value || '') + '" id="chk_' + type + '_' + escTxt(node.value || node.id) + '" onchange="window.handleTreeCheckboxChange(this, \'' + type + '\')">';
+            html += '    <label class="form-check-label cx-tree-lbl cursor-pointer mb-0" for="chk_' + type + '_' + escTxt(node.value || node.id) + '" title="' + escTxt(plainText) + '">' + icoHtml + '<span class="cx-tree-txt">' + escTxt(plainText) + '</span></label>';
             html += '  </div>';
-            
+
             if (hasChildren) {
-                html += buildHtml(node.children, false);
+                html += buildHtml(node.children, false, shouldExpandKids);
             }
             html += '</li>';
         });
@@ -1530,7 +1546,7 @@ window.renderTreeCheckboxList = function(containerId, dataTree, type) {
         return html;
     };
 
-    container.innerHTML = buildHtml(dataTree, true);
+    container.innerHTML = buildHtml(dataTree, true, false);
 };
 
 // 🎯 2. สลับลูกศรย่อขยาย
@@ -1710,7 +1726,7 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
 
     var btnApply = document.getElementById('btnApplyAdvancedFilters');
     if (btnApply && !btnApply.dataset.bound) {
-        btnApply.innerHTML = '<i class="fa-solid fa-check me-1"></i> ' + (appLang === 'th' ? 'นำไปใช้' : 'Apply & Close');
+        btnApply.innerHTML = '<i class="fa-solid fa-check"></i> <span>' + (appLang === 'th' ? 'นำไปใช้' : 'Apply') + '</span>';
         
         btnApply.addEventListener('click', function(e) {
             e.preventDefault();
@@ -1873,7 +1889,7 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                 var tmObj = allTms.find(function(tm) { return String(tm.Team_ID || tm.id || tm.Team || '').trim().toLowerCase() === teamId; });
                 var buId = tmObj ? String(tmObj.BU_ID || tmObj.BU || '').trim().toLowerCase() : 'no_bu';
                 
-                var nodeTer = { id: 'ter_' + tid, value: tid, text: '📍 ' + tnm, isLeaf: true };
+                var nodeTer = { id: 'ter_' + tid, value: tid, text: tnm, iconHtml: '<i class="fa-solid fa-location-dot cx-tree-ic cx-tic-teal"></i>', isLeaf: true };
 
                 if (isSales) {
                     terOptionsTree.push(nodeTer); // Sales: โชว์แค่เขต ไม่มีโฟลเดอร์
@@ -1882,12 +1898,12 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                     if (!tmMapTer[teamId]) {
                         var teamName = tmObj ? (tmObj.Team || tmObj.Team_Name || teamId) : '';
                         if (!teamName) teamName = (teamId === 'no_team') ? 'Territories' : (teamId.length > 15 ? 'Sales Team' : teamId);
-                        tmMapTer[teamId] = { id: 'tm_ter_' + teamId, text: '👥 ' + teamName, isLeaf: false, children: [] };
+                        tmMapTer[teamId] = { id: 'tm_ter_' + teamId, text: teamName, iconHtml: '<i class="fa-solid fa-people-group cx-tree-ic cx-tic-sky"></i>', isLeaf: false, children: [] };
                         
                         // 🎯 [FIX]: คืนชีพโหนด (Team Level) ให้ Manager ไว้ติ๊กดูผลงานของทีม
                         if (teamId !== 'no_team') {
                             var valTeam = tmObj ? (tmObj.Team_ID || tmObj.id || teamId) : teamId;
-                            tmMapTer[teamId].children.push({ id: 'ter_tm_' + teamId, value: valTeam, text: '👥 ' + teamName + ' (Team Level)', isLeaf: true });
+                            tmMapTer[teamId].children.push({ id: 'ter_tm_' + teamId, value: valTeam, text: teamName + ' (Team Level)', iconHtml: '<i class="fa-solid fa-people-group cx-tree-ic cx-tic-sky"></i>', isLeaf: true });
                         }
                     }
                     tmMapTer[teamId].children.push(nodeTer);
@@ -1902,15 +1918,15 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                         else if (rootBuId.length > 15) buName = 'Business Unit'; // ซ่อน UUID
                         else buName = rootBuId;
                     }
-                    var icon = (rootBuId === 'no_bu' || rootBuId === 'other_bu') ? '🌐 ' : '🏢 ';
+                    var icon = (rootBuId === 'no_bu' || rootBuId === 'other_bu') ? '<i class="fa-solid fa-globe cx-tree-ic cx-tic-slate"></i>' : '<i class="fa-solid fa-building cx-tree-ic cx-tic-blue"></i>';
 
                     if (!buMapTer[rootBuId]) {
-                        buMapTer[rootBuId] = { id: 'bu_ter_' + rootBuId, text: icon + buName, isLeaf: false, children: [], _teamMap: {} };
+                        buMapTer[rootBuId] = { id: 'bu_ter_' + rootBuId, text: buName, iconHtml: icon, isLeaf: false, children: [], _teamMap: {} };
                         
                         // 🎯 [FIX]: คืนชีพโหนด (BU Level) ให้ BU Head / Admin ไว้ติ๊กดูผลงานของ BU ตัวเอง
                         if (rootBuId !== 'no_bu' && rootBuId !== 'other_bu') {
                             var valBu = buObj ? (buObj.BU_ID || buObj.id || rootBuId) : rootBuId;
-                            buMapTer[rootBuId].children.push({ id: 'ter_bu_' + rootBuId, value: valBu, text: icon + buName + ' (BU Level)', isLeaf: true });
+                            buMapTer[rootBuId].children.push({ id: 'ter_bu_' + rootBuId, value: valBu, text: buName + ' (BU Level)', iconHtml: icon, isLeaf: true });
                         }
                     }
                     
@@ -1919,11 +1935,11 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                         var teamName2 = tmObj ? (tmObj.Team || tmObj.Team_Name || teamId) : '';
                         if (!teamName2) teamName2 = (teamId === 'no_team') ? 'Unassigned Team' : (teamId.length > 15 ? 'Sales Team' : teamId);
                         
-                        var newTeamNode = { id: 'tm_ter_' + teamId, text: '👥 ' + teamName2, isLeaf: false, children: [] };
+                        var newTeamNode = { id: 'tm_ter_' + teamId, text: teamName2, iconHtml: '<i class="fa-solid fa-people-group cx-tree-ic cx-tic-sky"></i>', isLeaf: false, children: [] };
                         
                         if (teamId !== 'no_team' && !isSales) { 
                             var valTeam2 = tmObj ? (tmObj.Team_ID || tmObj.id || teamId) : teamId;
-                            newTeamNode.children.push({ id: 'ter_tm_' + teamId, value: valTeam2, text: '👥 ' + teamName2 + ' (Team Level)', isLeaf: true });
+                            newTeamNode.children.push({ id: 'ter_tm_' + teamId, value: valTeam2, text: teamName2 + ' (Team Level)', iconHtml: '<i class="fa-solid fa-people-group cx-tree-ic cx-tic-sky"></i>', isLeaf: true });
                         }
                         currentBuNode._teamMap[teamId] = newTeamNode;
                         currentBuNode.children.push(newTeamNode);
@@ -1973,9 +1989,9 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
             var isNodeMgr = !isAdminOrStaff && !isNodeBuHead && !isNodePM && (role.indexOf('MANAGER') !== -1 || role.indexOf('LEAD') !== -1);
 
             var rolePriority = isAdminOrStaff ? 5 : (isNodeBuHead ? 1 : (isNodeMgr ? 2 : (isNodePM ? 3 : 4)));
-            var nodeIcon = isAdminOrStaff ? '🏢 ' : (isNodeBuHead ? '👑 ' : (isNodeMgr ? '🧑‍💼 ' : '👤 '));
+            var nodeIcon = isAdminOrStaff ? '<i class="fa-solid fa-shield-halved cx-tree-ic cx-tic-slate"></i>' : (isNodeBuHead ? '<i class="fa-solid fa-crown cx-tree-ic cx-tic-amber"></i>' : (isNodePM ? '<i class="fa-solid fa-pills cx-tree-ic cx-tic-violet"></i>' : (isNodeMgr ? '<i class="fa-solid fa-user-tie cx-tree-ic cx-tic-indigo"></i>' : '<i class="fa-solid fa-user cx-tree-ic cx-tic-emerald"></i>')));
 
-            var nodeRep = { id: 'rep_' + id, value: id, text: nodeIcon + name, isLeaf: true, _priority: rolePriority };
+            var nodeRep = { id: 'rep_' + id, value: id, text: name, iconHtml: nodeIcon, isLeaf: true, _priority: rolePriority };
 
             if (id && id !== 'undefined' && id !== 'null' && !uniqueUsersMap.has(id.toLowerCase())) {
                 uniqueUsersMap.set(id.toLowerCase(), true);
@@ -1990,9 +2006,9 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                         if (!teamNameRep) teamNameRep = (teamId === 'no_team') ? 'Unassigned Team' : (teamId.length > 15 ? 'Sales Team' : teamId);
                         
                         tmMapRep[teamId] = { 
-                            id: 'tm_rep_' + teamId, text: '👥 ' + teamNameRep, isLeaf: false, children: [],
-                            _mgrFolder: { id: 'fld_mgr_' + teamId, text: '🧑‍💼 Team Managers', isLeaf: false, children: [] },
-                            _salesFolder: { id: 'fld_sales_' + teamId, text: '👤 Sales Reps', isLeaf: false, children: [] }
+                            id: 'tm_rep_' + teamId, text: teamNameRep, iconHtml: '<i class="fa-solid fa-people-group cx-tree-ic cx-tic-sky"></i>', isLeaf: false, children: [],
+                            _mgrFolder: { id: 'fld_mgr_' + teamId, text: 'Team Managers', iconHtml: '<i class="fa-solid fa-user-tie cx-tree-ic cx-tic-indigo"></i>', isLeaf: false, children: [] },
+                            _salesFolder: { id: 'fld_sales_' + teamId, text: 'Sales Reps', iconHtml: '<i class="fa-solid fa-user cx-tree-ic cx-tic-emerald"></i>', isLeaf: false, children: [] }
                         };
                     }
                     if (isNodeMgr) tmMapRep[teamId]._mgrFolder.children.push(nodeRep);
@@ -2008,14 +2024,14 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                         else if (rootBuId.length > 15) rBuName = 'Business Unit'; // ซ่อน UUID
                         else rBuName = rootBuId;
                     }
-                    var icon2 = (rootBuId === 'no_bu' || rootBuId === 'other_bu') ? '🌐 ' : '🏢 ';
+                    var icon2 = (rootBuId === 'no_bu' || rootBuId === 'other_bu') ? '<i class="fa-solid fa-globe cx-tree-ic cx-tic-slate"></i>' : '<i class="fa-solid fa-building cx-tree-ic cx-tic-blue"></i>';
 
                     if (!buMapRep[rootBuId]) {
                         buMapRep[rootBuId] = {
-                            id: 'bu_rep_' + rootBuId, text: icon2 + rBuName, isLeaf: false, children: [],
-                            _headFolder: { id: 'fld_head_' + rootBuId, text: '👑 BU Head', isLeaf: false, children: [] },
-                            _pmFolder: { id: 'fld_pm_' + rootBuId, text: '📦 Product Managers', isLeaf: false, children: [] },
-                            _staffFolder: { id: 'fld_staff_' + rootBuId, text: '🏢 Admin & Support Staff', isLeaf: false, children: [] },
+                            id: 'bu_rep_' + rootBuId, text: rBuName, iconHtml: icon2, isLeaf: false, children: [],
+                            _headFolder: { id: 'fld_head_' + rootBuId, text: 'BU Head', iconHtml: '<i class="fa-solid fa-crown cx-tree-ic cx-tic-amber"></i>', isLeaf: false, children: [] },
+                            _pmFolder: { id: 'fld_pm_' + rootBuId, text: 'Product Managers', iconHtml: '<i class="fa-solid fa-pills cx-tree-ic cx-tic-violet"></i>', isLeaf: false, children: [] },
+                            _staffFolder: { id: 'fld_staff_' + rootBuId, text: 'Admin & Support Staff', iconHtml: '<i class="fa-solid fa-shield-halved cx-tree-ic cx-tic-slate"></i>', isLeaf: false, children: [] },
                             _teams: {} 
                         };
                     }
@@ -2032,9 +2048,9 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                             if (!teamNameRep2) teamNameRep2 = (teamId === 'no_team') ? 'Unassigned Team' : (teamId.length > 15 ? 'Sales Team' : teamId);
 
                             currentBuRepNode._teams[teamId] = { 
-                                id: 'grp_sales_' + rootBuId + '_' + teamId, text: '👥 ' + teamNameRep2, isLeaf: false, 
-                                _mgrFolder: { id: 'fld_mgr_' + teamId, text: '🧑‍💼 Team Managers', isLeaf: false, children: [] },
-                                _salesFolder: { id: 'fld_sales_' + teamId, text: '👤 Sales Reps', isLeaf: false, children: [] }
+                                id: 'grp_sales_' + rootBuId + '_' + teamId, text: teamNameRep2, iconHtml: '<i class="fa-solid fa-people-group cx-tree-ic cx-tic-sky"></i>', isLeaf: false, 
+                                _mgrFolder: { id: 'fld_mgr_' + teamId, text: 'Team Managers', iconHtml: '<i class="fa-solid fa-user-tie cx-tree-ic cx-tic-indigo"></i>', isLeaf: false, children: [] },
+                                _salesFolder: { id: 'fld_sales_' + teamId, text: 'Sales Reps', iconHtml: '<i class="fa-solid fa-user cx-tree-ic cx-tic-emerald"></i>', isLeaf: false, children: [] }
                             };
                         }
                         if (isNodeMgr) currentBuRepNode._teams[teamId]._mgrFolder.children.push(nodeRep);
@@ -2087,6 +2103,7 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
         console.error("Error in setupFiltersDropdowns:", err);
     } finally {
         window.isPermissionCalculated = true; 
+        if (typeof window.polishAdvFilterPanelUI === 'function') window.polishAdvFilterPanelUI();
     }
 };
 
@@ -2320,11 +2337,10 @@ window.loadVisits = async function(forceReload, isBackground) {
             if (typeof window.updateStatCards === 'function') window.updateStatCards(vp.kpi_total || 0, vp.kpi_pending || 0, vp.kpi_submitted || 0);
             if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI(capturedStatus);
             var lblCntElRpc = document.getElementById('lblSelectedCount');
-            if (lblCntElRpc) {
-                var _cxVCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('visits') : 0;
-                var totActFlt = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0) + _cxVCnt;
-                lblCntElRpc.textContent = totActFlt > 0 ? (totActFlt + ' Active') : 'All Data';
-            }
+            var _cxVCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('visits') : 0;
+            var _totActFlt = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0) + _cxVCnt;
+            if (typeof window.syncAdvFilterUI === 'function') window.syncAdvFilterUI(_totActFlt);
+            else if (lblCntElRpc) lblCntElRpc.textContent = _totActFlt > 0 ? (_totActFlt + ' Active') : 'All Data';
             if (typeof window.buildDataIndexes === 'function') window.buildDataIndexes();
 
             sessionStorage.setItem('crm_visits_cache', JSON.stringify({
@@ -2486,10 +2502,9 @@ window.loadVisits = async function(forceReload, isBackground) {
       if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI(capturedStatus);
       var lblCountEl = document.getElementById('lblSelectedCount');
    
-        if (lblCountEl) {
-          var totalActiveFilters = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0);
-          lblCountEl.textContent = totalActiveFilters > 0 ? (totalActiveFilters + ' Active') : 'All Data';
-      }
+      var totalActiveFilters = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0);
+      if (typeof window.syncAdvFilterUI === 'function') window.syncAdvFilterUI(totalActiveFilters);
+      else if (lblCountEl) lblCountEl.textContent = totalActiveFilters > 0 ? (totalActiveFilters + ' Active') : 'All Data';
 
      // ==============================================================
       // 🌟 ยัดเงื่อนไขลง Supabase Query โดยใช้ค่าที่งับมาไว้ในตัวแปร
@@ -2947,6 +2962,90 @@ window.restoreVisitFilterState = function() {
     } catch(e) { console.error('Memory Restore Error', e); }
 };
  
+
+// ✨ v7.13 Advanced Filters UI Polish & Active Counter Sync
+window.syncAdvFilterUI = function(explicitCount) {
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var isEN = (lang === 'en');
+
+    var count = explicitCount;
+    if (typeof count !== 'number' || isNaN(count)) {
+        var stVal = document.getElementById('filterVisitStatus') ? document.getElementById('filterVisitStatus').value : '';
+        var pCnt = document.querySelectorAll('.chk-tree-purpose.chk-leaf:checked').length;
+        var rCnt = document.querySelectorAll('.chk-tree-rep.chk-leaf:checked').length;
+        var tCnt = document.querySelectorAll('.chk-tree-ter.chk-leaf:checked').length;
+        var cOn = !!(document.getElementById('filterVisitCoaching') && document.getElementById('filterVisitCoaching').checked);
+        var colCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('visits') : 0;
+        count = (stVal ? 1 : 0) + pCnt + rCnt + tCnt + (cOn ? 1 : 0) + colCnt;
+    }
+
+    var pill = document.getElementById('lblSelectedCount');
+    if (pill) {
+        pill.textContent = count > 0
+            ? (isEN ? (count + ' Active') : ('ใช้งาน ' + count))
+            : (isEN ? 'All Data' : 'ทั้งหมด');
+        pill.classList.toggle('is-active', count > 0);
+        pill.classList.toggle('is-idle', count === 0);
+    }
+
+    var advBtn = document.getElementById('btnAdvFilterDropdown');
+    if (advBtn) {
+        advBtn.classList.toggle('has-active-filters', count > 0);
+        var badge = advBtn.querySelector('.cx-adv-cnt-badge');
+        if (count > 0) {
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'cx-adv-cnt-badge';
+                advBtn.appendChild(badge);
+            }
+            badge.textContent = String(count);
+        } else if (badge) {
+            badge.remove();
+        }
+    }
+};
+
+window.polishAdvFilterPanelUI = function() {
+    var panel = document.getElementById('visitFilterZoneGroup');
+    if (!panel) return;
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var isEN = (lang === 'en');
+
+    // Clean emoji magnifying glass inside tree search inputs (CSS renders crisp SVG icon)
+    panel.querySelectorAll('input[oninput*="filterCheckboxList"]').forEach(function(inp) {
+        inp.classList.add('cx-tree-search-input');
+        var ph = String(inp.getAttribute('placeholder') || '');
+        var cleanPh = ph.replace(/[🔍️]/g, '').trim();
+        if (cleanPh && cleanPh !== ph) inp.setAttribute('placeholder', cleanPh);
+    });
+
+    // Replace old boxed clipboard badge beside Show Coaching Only with frameless icon
+    var coachChk = document.getElementById('filterVisitCoaching');
+    if (coachChk) {
+        var coachRow = coachChk.closest('.form-switch, .d-flex');
+        if (coachRow) {
+            coachRow.classList.add('cx-adv-coach-row');
+            var oldBadge = coachRow.querySelector('.badge-soft-info');
+            if (oldBadge) {
+                oldBadge.className = 'cx-ev-ico cx-ev-coach ms-auto';
+                oldBadge.innerHTML = '<i class="fa-solid fa-clipboard-user"></i>';
+            }
+        }
+        if (!coachChk.dataset.cxLiveBound) {
+            coachChk.addEventListener('change', function() { window.syncAdvFilterUI(); });
+            coachChk.dataset.cxLiveBound = '1';
+        }
+    }
+
+    // Concise Apply button matching Excel Popover
+    var btnApply = document.getElementById('btnApplyAdvancedFilters');
+    if (btnApply && !btnApply.disabled) {
+        btnApply.innerHTML = '<i class="fa-solid fa-check"></i> <span>' + (isEN ? 'Apply' : 'นำไปใช้') + '</span>';
+    }
+
+    window.syncAdvFilterUI();
+};
+
  // 🎯 ฟังก์ชันสั่ง กรองข้อมูล (ทำงานเมื่อกดปุ่ม Apply & Close หรือเปลี่ยนการค้นหาด้านบน)
 window.filterVisits = function() {
     if (window.isInitialLoading) return; 
@@ -2976,7 +3075,7 @@ window.filterVisits = function() {
 document.addEventListener('click', function(e) {
     var advBtn = e.target.closest('#btnAdvFilterDropdown');
     if (advBtn) {
-        setTimeout(window.restoreVisitFilterState, 50);
+        setTimeout(function() { if (typeof window.restoreVisitFilterState === 'function') window.restoreVisitFilterState(); if (typeof window.polishAdvFilterPanelUI === 'function') window.polishAdvFilterPanelUI(); }, 50);
     }
 });
  
@@ -5063,6 +5162,9 @@ window.updateLangUI = function() {
     if (typeof window.refreshSampleDropdownLang === 'function') {
         window.refreshSampleDropdownLang();
     }
+    if (typeof window.polishAdvFilterPanelUI === 'function') {
+        window.polishAdvFilterPanelUI();
+    }
 };
 
 if (!window._isAppLangListenerAttached) {
@@ -6887,7 +6989,7 @@ window.renderVisitTableServerSide = function() {
         htmlBuffer += '<tr onclick="window.openEditVisitView(\'' + v.Visit_ID + '\')" style="cursor: pointer;">' +
           '<td class="text-center fw-bold"><a href="#" class="table-visit-link" onclick="event.stopPropagation(); window.openEditVisitView(\'' + v.Visit_ID + '\'); return false;">' + dateShow + '</a></td>' +
           '<td class="text-start ps-3 cx-td-doc"><div class="cx-doc-cell-inner"><span class="table-doc-name cx-doc-name-text" title="' + docTitleAttr + '">' + highlightedDoc + '</span>' + (evidenceBadges ? '<span class="cx-ev-strip">' + evidenceBadges + '</span>' : '') + '</div></td>' +
-          '<td class="cx-td-hosp"><div class="cx-hosp-cell-inner"><span class="table-hosp-text cx-hosp-ellipsis" title="' + String(hospNameShow || '').replace(/"/g, '&quot;') + '"><i class="fa-solid fa-hospital"></i><span>' + highlightedHosp + '</span></span>' + distanceBadge + '</div></td>' +
+          '<td class="cx-td-hosp"><div class="cx-hosp-cell-inner"><span class="table-hosp-text cx-hosp-ellipsis" title="' + String(hospNameShow || '').replace(/"/g, '&quot;') + '"><span>' + highlightedHosp + '</span></span>' + distanceBadge + '</div></td>' +
           '<td>' + prodBadges + '</td>' +
           '<td><small class="text-secondary">' + highlightedPurpose + '</small></td>' +
           '<td class="text-center"><span class="badge ' + badgeClass + '">' + statusShow + '</span></td>' +
@@ -6905,6 +7007,9 @@ window.renderVisitTableServerSide = function() {
     }
     if (typeof window.syncCxTopbarActionButtons === 'function') {
         window.syncCxTopbarActionButtons();
+    }
+    if (typeof window.polishAdvFilterPanelUI === 'function') {
+        window.polishAdvFilterPanelUI();
     }
 
     var searchInput = document.getElementById('smartSearchInput');
