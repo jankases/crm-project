@@ -1,5 +1,5 @@
 // ============================================================================
-// assets/js/cx-table-filter.js — v7.7
+// assets/js/cx-table-filter.js — v7.19
 // Option C: Single-Tier Clean Soft Table Header + Inline Excel Filter Popover
 // Backed by public.rpc_column_values (SECURITY INVOKER, role-scoped)
 // ============================================================================
@@ -71,12 +71,14 @@
         { label: isEN ? 'PRACTICE & STATUS' : 'สถานที่ปฏิบัติงานและสถานะ', colspan: 3, cls: 'cx-grp-blue' }
       ],
       cols: [
-        { key: 'doctor_en', rpcCol: 'doctor_en', sortKey: 'Doc_Name',    label: isEN ? 'Doctor (EN)' : 'ชื่อแพทย์ (EN)',      cls: 'cx-th-slate text-start',  width: '21%' },
-        { key: 'doctor_th', rpcCol: 'doctor_th', sortKey: 'Doc_Name_TH', label: isEN ? 'Doctor (TH)' : 'ชื่อแพทย์ (TH)',      cls: 'cx-th-slate text-center', width: '19%' },
-        { key: 'specialty', rpcCol: 'specialty', sortKey: 'Specialty',   label: isEN ? 'Specialty' : 'ความเชี่ยวชาญ',        cls: 'cx-th-slate text-center', width: '15%' },
-        { key: 'hospital',  rpcCol: 'hospital',  sortKey: 'Hospital',    label: isEN ? 'Primary Hospital' : 'โรงพยาบาลหลัก', cls: 'cx-th-blue text-start',   width: '26%' },
-        { key: 'status',    rpcCol: 'status',    sortKey: 'Status',      label: isEN ? 'Status' : 'สถานะ',                   cls: 'cx-th-blue text-center',  width: '132px' },
-        { key: null,        rpcCol: null,        sortKey: null,          label: '',                                           cls: 'cx-th-blue text-center cx-th-arrow', width: '34px' }
+        { key: 'doctor_en', rpcCol: 'doctor_en', sortKey: 'Doc_Name',    label: isEN ? 'Doctor (EN)' : 'ชื่อแพทย์ (EN)',      cls: 'cx-th-slate text-start',  width: '19%' },
+        { key: 'doctor_th', rpcCol: 'doctor_th', sortKey: 'Doc_Name_TH', label: isEN ? 'Doctor (TH)' : 'ชื่อแพทย์ (TH)',      cls: 'cx-th-slate text-start',  width: '17%' },
+        { key: 'specialty', rpcCol: 'specialty', sortKey: 'Specialty',   label: isEN ? 'Specialty' : 'ความเชี่ยวชาญ',        cls: 'cx-th-slate text-center', width: '14%' },
+        { key: 'hospital',  rpcCol: 'hospital',  sortKey: 'Hospital',    label: isEN ? 'Primary Hospital' : 'โรงพยาบาลหลัก', cls: 'cx-th-blue text-start',   width: '21%' },
+        { key: null,        rpcCol: null,        sortKey: null,          label: isEN ? 'Consent' : 'ความยินยอม',              cls: 'cx-th-static text-center', width: '86px', tip: isEN ? 'PDPA Consent (Privacy & Terms)' : 'ความยินยอม PDPA (Privacy และ ToS)' },
+        { key: null,        rpcCol: null,        sortKey: null,          label: isEN ? 'Last Visit' : 'เยี่ยมล่าสุด',          cls: 'cx-th-static text-center', width: '96px', tip: isEN ? 'Last Submitted Visit' : 'วันที่เข้าพบที่ส่งแล้วล่าสุด' },
+        { key: 'status',    rpcCol: 'status',    sortKey: 'Status',      label: isEN ? 'Status' : 'สถานะ',                   cls: 'cx-th-blue text-center',  width: '148px' },
+        { key: null,        rpcCol: null,        sortKey: null,          label: '',                                           cls: 'cx-th-blue text-center cx-th-arrow cx-th-doc-actions', width: '72px' }
       ]
     };
   }
@@ -173,14 +175,21 @@
 
     var cfg = getModuleConfig(mod);
     var lang = getLang();
-    var needsRebuild = (thead.dataset.cxUpgraded !== '7.7' || thead.dataset.cxMod !== mod || thead.dataset.cxLang !== lang);
+    var needsRebuild = (thead.dataset.cxUpgraded !== '7.19' || thead.dataset.cxMod !== mod || thead.dataset.cxLang !== lang);
 
     if (needsRebuild) {
       var colRowHtml = '<tr class="cx-hdr-col-row cx-hdr-single">';
       cfg.cols.forEach(function(c) {
         var styleStr = c.width ? ' style="width:' + c.width + ';"' : '';
         if (!c.key) {
-          colRowHtml += '<th class="cx-th-soft cx-th-arrow text-center"' + styleStr + '></th>';
+          if (c.label) {
+            var tipAttr = c.tip ? ' title="' + escHtml(c.tip) + '"' : '';
+            var staticAlign = (c.cls.indexOf('text-start') !== -1) ? 'text-start' : 'text-center';
+            colRowHtml += '<th class="cx-th-soft cx-th-static ' + staticAlign + '"' + styleStr + tipAttr + '>' + escHtml(c.label) + '</th>';
+          } else {
+            var extraCls = (c.cls && c.cls.indexOf('cx-th-doc-actions') !== -1) ? ' cx-th-doc-actions' : '';
+            colRowHtml += '<th class="cx-th-soft cx-th-arrow' + extraCls + ' text-center"' + styleStr + '></th>';
+          }
           return;
         }
         var alignCls = (c.cls.indexOf('text-start') !== -1) ? 'text-start' : 'text-center';
@@ -204,7 +213,7 @@
       colRowHtml += '</tr>';
 
       thead.innerHTML = colRowHtml;
-      thead.dataset.cxUpgraded = '7.7';
+      thead.dataset.cxUpgraded = '7.19';
       thead.dataset.cxMod = mod;
       thead.dataset.cxLang = lang;
     }
