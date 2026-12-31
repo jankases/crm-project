@@ -1114,7 +1114,7 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
         <td class="text-start ps-3">${nameCellLink}</td>
         <td class="text-center fw-medium text-secondary">${docNameThShow}</td>
         <td class="text-center"><span class="badge badge-soft-product">${specialtyShow}</span></td>
-        <td class="text-center text-secondary"><small><i class="fa-solid fa-hospital me-1 text-primary"></i>${hospNameShow}</small></td>
+        <td class="text-start cx-td-hosp text-secondary"><small class="cx-hosp-ellipsis" title="${String(rawHospName || '').replace(/"/g, '&quot;')}"><i class="fa-solid fa-hospital text-primary"></i><span>${hospNameShow}</span></small></td>
         <td class="text-center">
           <span class="badge ${badge}">${statusTextShow}</span>
           ${pendingBadgeHtml}
@@ -3757,6 +3757,10 @@ window.updateDocKpiCards = function() {
     if (elActive) elActive.innerText = fbActive;
     if (elPending) elPending.innerText = fbPending;
     if (elInactive) elInactive.innerText = fbInactive;
+  }
+  if (typeof window.updateCxRailBadges === 'function') {
+    const pBadgeVal = elPending ? (parseInt(elPending.innerText, 10) || 0) : 0;
+    window.updateCxRailBadges('doctor', pBadgeVal);
   }
   window.updateDocStatCardActiveUI(window.docStatusFilter || '');
 };
