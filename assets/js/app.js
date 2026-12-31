@@ -1,7 +1,7 @@
 // =========================================
-// 🌐 GLOBAL APP VERSION (Cache Control)
+// 🌐 GLOBAL APP VERSION (Single Source of Truth: defined in index.html)
 // =========================================
-window.APP_VER = '7.21';
+window.APP_VER = window.APP_VER || '';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -81,11 +81,13 @@ window.addEventListener('load', async () => {
 
 async function loadLoginComponent() {
     try {
-        const response = await fetch(`Login.html?v=${window.APP_VER}`);
+        const _loginQs = window.APP_VER ? `?v=${encodeURIComponent(window.APP_VER)}` : '';
+        const response = await fetch(`Login.html${_loginQs}`);
         if (!response.ok) throw new Error("File Login.html not found");
         const htmlText = await response.text();
         const container = document.getElementById('loginComponent');
         if (container) container.innerHTML = htmlText;
+        if (typeof window.syncCxVersionLabels === 'function') window.syncCxVersionLabels();
         
         const scripts = container ? container.querySelectorAll('script') : [];
         scripts.forEach(oldScript => {
@@ -310,7 +312,8 @@ async function loadComponent(page, _skipUnsavedCheck) {
     }
 
     try {
-        const response = await fetch(`${url}?v=${window.APP_VER}`);
+        const _pageQs = window.APP_VER ? `?v=${encodeURIComponent(window.APP_VER)}` : '';
+        const response = await fetch(`${url}${_pageQs}`);
         if (!response.ok) throw new Error('File not found at ' + url);
         const html = await response.text();
 
@@ -1094,6 +1097,17 @@ window.updateCxRailBadges = function(type, count) {
     }
 };
 
+window.syncCxVersionLabels = function() {
+    var ver = String(window.APP_VER || '').trim();
+    var shortTxt = ver ? ('v' + ver) : '';
+    var railShort = document.querySelector('#cxRailStatusChip .cx-rail-meta-short');
+    if (railShort) railShort.textContent = shortTxt;
+    var loginVer = document.getElementById('loginAppVer');
+    var loginDot = document.getElementById('loginAppVerDot');
+    if (loginVer) loginVer.textContent = shortTxt;
+    if (loginDot) loginDot.style.display = ver ? '' : 'none';
+};
+
 window.syncCxRailNetStatus = function() {
     var dot = document.getElementById('cxRailNetDot');
     var full = document.querySelector('#cxRailStatusChip .cx-rail-meta-full');
@@ -1102,9 +1116,10 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-online', isOn);
         dot.classList.toggle('is-offline', !isOn);
     }
+    window.syncCxVersionLabels();
     if (full) {
-        var ver = window.APP_VER || '7.21';
-        full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
+        var ver = String(window.APP_VER || '').trim();
+        full.textContent = (isOn ? 'Online' : 'Offline') + (ver ? (' · v' + ver) : '');
     }
 };
 
