@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.9';
+window.APP_VER = '7.10';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -696,7 +696,7 @@ window.updateCxHeaderScopeChip = function() {
         tone = 'scope-violet';
     } else if (window.myIsBuHead) {
         var buId = String(window.myUserBuId || '').toLowerCase();
-        var buArr = window.globalBUs || (window.DocManagerCache && window.DocManagerCache.bus) || (window.VisitManagerCache && window.VisitManagerCache.bus) || [];
+        var buArr = (window.globalBUs && window.globalBUs.length) ? window.globalBUs : ((window.globalBuList && window.globalBuList.length) ? window.globalBuList : ((window.VisitManagerCache && window.VisitManagerCache.bus && window.VisitManagerCache.bus.length) ? window.VisitManagerCache.bus : ((window.DocManagerCache && window.DocManagerCache.bus) || [])));
         var buObj = buArr.find(function(b) { return String(b.BU_ID || '').toLowerCase() === buId; });
         var buName = buObj ? (buObj.BU || buObj.BU_Name || buObj.Name || '') : '';
         iconCls = 'fa-solid fa-building-user';
@@ -704,7 +704,7 @@ window.updateCxHeaderScopeChip = function() {
         tone = 'scope-sky';
     } else if (window.myIsManager) {
         var tmId = String(window.myUserTeamId || '').toLowerCase();
-        var tmArr = window.globalTeamList || (window.DocManagerCache && window.DocManagerCache.teamList) || [];
+        var tmArr = (window.globalTeamList && window.globalTeamList.length) ? window.globalTeamList : ((window.VisitManagerCache && window.VisitManagerCache.teams && window.VisitManagerCache.teams.length) ? window.VisitManagerCache.teams : ((window.DocManagerCache && window.DocManagerCache.teamList) || []));
         var tmObj = tmArr.find(function(t) { return String(t.Team_ID || '').toLowerCase() === tmId; });
         var tmName = tmObj ? (tmObj.Team || tmObj.Team_Name || '') : '';
         iconCls = 'fa-solid fa-people-group';
@@ -970,7 +970,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.9';
+        var ver = window.APP_VER || '7.10';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
