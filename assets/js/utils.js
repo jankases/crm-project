@@ -90,9 +90,18 @@ window.clearDataCache = function(tableName) {
   }
 };
 
-window.fetchAllRecords = async function(tableName, queryModifier) {
+window.chunkArray = function(arr, size = 100) {
+  if (!Array.isArray(arr) || arr.length === 0) return [];
+  var out = [];
+  for (var i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+};
+
+window.fetchAllRecords = async function(tableName, queryModifier, eqFilter) {
+    var isLegacy3Arg = (typeof queryModifier === 'string');
+    var useCache = !queryModifier && !eqFilter;
     // ใช้ Cache ในหน่วยความจำหากไม่มีการใช้ Query Modifier พิเศษ
-    if (window.globalDataCache[tableName] && !queryModifier) {
+    if (useCache && window.globalDataCache[tableName]) {
         return window.globalDataCache[tableName];
     }
 
@@ -105,24 +114,27 @@ window.fetchAllRecords = async function(tableName, queryModifier) {
       console.error("Supabase client not initialized.");
       return [];
     }
-    
+
     while (true) {
-        var baseQuery = sb.from(tableName).select('*');
-        
+        var selectCols = isLegacy3Arg ? (queryModifier || '*') : '*';
+        var baseQuery = sb.from(tableName).select(selectCols);
+
         if (typeof queryModifier === 'function') {
             var modified = queryModifier(baseQuery);
             if (modified) baseQuery = modified;
+        } else if (isLegacy3Arg && eqFilter && eqFilter.column) {
+            baseQuery = baseQuery.eq(eqFilter.column, eqFilter.value);
         }
 
         var res = await baseQuery.range(start, start + step - 1);
         if (res.error) throw res.error;
-        
+
         allData = allData.concat(res.data || []);
         if (!res.data || res.data.length < step) break;
         start += step;
     }
 
-    if (!queryModifier) {
+    if (useCache) {
         window.globalDataCache[tableName] = allData;
     }
 
