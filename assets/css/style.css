@@ -8635,3 +8635,397 @@ table.cx-grouped-table thead th.cx-th-static {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+
+/* ============================================================================
+   ✨ v7.22 PHARMAPULSE SOFT-PASTEL TOT MODAL REDESIGN
+   - Aligns #totModal with Login v7.21, Advanced Filters v7.18 & Pill buttons
+   - Soft sky icon tile (replaces harsh cyan neon square glow)
+   - Crisp 28x28px SVG '×' close button (slate at rest, soft-rose on hover)
+   - Uniform muted label icons + soft-rose required asterisk (#e11d48)
+   - Consistent 40px rounded inputs (42px on iPad/mobile), left-aligned time fields
+   - Tonal Status wrapper (.cx-tot-status-wrap) with crisp FA icon (zero raw emojis)
+   - Pill-shaped (999px) Delete (rose), Cancel (white) & Save (blue gradient) buttons
+   ============================================================================ */
+
+/* Gentle slate blurred backdrop matching airy pastel workspace */
+.modal-backdrop.show {
+  background-color: #0f172a !important;
+  opacity: 0.34 !important;
+  backdrop-filter: blur(2px) !important;
+}
+
+/* Modal shell */
+#totModal .cx-tot-modal-dialog {
+  max-width: 472px !important;
+  margin: 14px auto !important;
+}
+
+#totModal .cx-tot-modal-content {
+  border-radius: 20px !important;
+  border: 1px solid #d8e2f0 !important;
+  background: #ffffff !important;
+  box-shadow:
+    0 24px 52px -14px rgba(15, 23, 42, 0.22),
+    0 4px 16px rgba(37, 99, 235, 0.06) !important;
+  overflow: hidden !important;
+}
+
+/* Header band (matches Advanced Filters #f8fbff & +TOT sky palette) */
+#totModal .cx-tot-modal-header {
+  padding: 13px 18px !important;
+  background: #f8fbff !important;
+  border-bottom: 1px solid #e2eaf6 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+#totModal .cx-tot-modal-icon {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%) !important;
+  border: 1.5px solid #bae6fd !important;
+  color: #0284c7 !important;
+  font-size: 1.15rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow:
+    0 4px 10px -2px rgba(2, 132, 199, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+#totModal .cx-tot-modal-icon i {
+  color: #0284c7 !important;
+}
+
+#totModal #totModalTitle {
+  font-size: 1.02rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.2px !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+}
+
+#totModal .cx-tot-modal-subtitle {
+  font-size: 0.74rem !important;
+  font-weight: 500 !important;
+  color: #64748b !important;
+  margin-top: 2px !important;
+  line-height: 1.25 !important;
+}
+
+/* Crisp SVG '×' close button matching Advanced Filters v7.18 */
+#totModal .cx-tot-modal-header .btn-close {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 13px 13px !important;
+  opacity: 0.9 !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease !important;
+}
+
+#totModal .cx-tot-modal-header .btn-close:hover {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23be123c' stroke-width='2.1' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") !important;
+  opacity: 1 !important;
+  transform: scale(1.04) !important;
+}
+
+/* Form body & uniform quiet labels */
+#totModal .cx-tot-modal-body {
+  padding: 15px 18px 14px 18px !important;
+  background: #ffffff !important;
+}
+
+#totModal .form-label,
+#totModal label {
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin-bottom: 5px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  letter-spacing: 0.04px;
+}
+
+/* Harmonize mixed blue/grey label icons into one calm slate tone */
+#totModal .form-label i,
+#totModal label i {
+  color: #64748b !important;
+  font-size: 0.76rem !important;
+  margin-right: 0 !important;
+  width: 13px;
+  text-align: center;
+}
+
+#totModal .form-label .text-danger,
+#totModal label .text-danger {
+  color: #e11d48 !important;
+  font-weight: 800;
+}
+
+/* Unified rounded inputs, selects & textarea */
+#totModal .cx-tot-input,
+#totModal .form-control,
+#totModal .form-select {
+  height: 40px !important;
+  min-height: 40px !important;
+  border-radius: 11px !important;
+  border: 1px solid #d0dbe8 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 0.855rem !important;
+  font-weight: 500 !important;
+  padding: 0 12px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+}
+
+#totModal .form-select {
+  padding-right: 32px !important;
+}
+
+#totModal .cx-tot-input:hover,
+#totModal .form-control:hover,
+#totModal .form-select:hover {
+  border-color: #93c5fd !important;
+}
+
+#totModal .cx-tot-input:focus,
+#totModal .form-control:focus,
+#totModal .form-select:focus {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+  background-color: #ffffff !important;
+  outline: none !important;
+}
+
+#totModal .form-control::placeholder,
+#totModal .cx-tot-textarea::placeholder {
+  color: #94a3b8 !important;
+  font-weight: 400 !important;
+}
+
+/* Fix awkwardly centered Chrome/Edge native time inputs */
+#totModal input[type="time"] {
+  text-align: left !important;
+  justify-content: flex-start !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#totModal input[type="time"]::-webkit-datetime-edit,
+#totModal input[type="time"]::-webkit-datetime-edit-fields-wrapper {
+  text-align: left !important;
+  justify-content: flex-start !important;
+  padding: 0 !important;
+}
+
+#totModal input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 0.5;
+  cursor: pointer;
+  margin-left: auto;
+  transition: opacity 0.15s ease;
+}
+
+#totModal input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.9;
+}
+
+/* Textarea */
+#totModal .cx-tot-textarea,
+#totModal textarea.form-control {
+  height: auto !important;
+  min-height: 70px !important;
+  border-radius: 12px !important;
+  padding: 9px 12px !important;
+  line-height: 1.4 !important;
+  resize: none !important;
+}
+
+/* Tonal Status Select Wrapper (replaces raw green emoji) */
+.cx-tot-status-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.cx-tot-status-wrap .cx-tot-status-ico {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.88rem;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#totModal .cx-tot-status-wrap .form-select {
+  padding-left: 34px !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
+  cursor: pointer;
+}
+
+#totModal .cx-tot-status-wrap.is-approved .cx-tot-status-ico { color: #059669 !important; }
+#totModal .cx-tot-status-wrap.is-approved .form-select {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+#totModal .cx-tot-status-wrap.is-approved .form-select:focus {
+  border-color: #34d399 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+}
+
+#totModal .cx-tot-status-wrap.is-pending .cx-tot-status-ico { color: #d97706 !important; }
+#totModal .cx-tot-status-wrap.is-pending .form-select {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #b45309 !important;
+}
+#totModal .cx-tot-status-wrap.is-pending .form-select:focus {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18) !important;
+}
+
+#totModal .cx-tot-status-wrap.is-rejected .cx-tot-status-ico { color: #e11d48 !important; }
+#totModal .cx-tot-status-wrap.is-rejected .form-select {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+#totModal .cx-tot-status-wrap.is-rejected .form-select:focus {
+  border-color: #fb7185 !important;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.15) !important;
+}
+
+/* Footer band & Pill-shaped (999px) buttons */
+#totModal .cx-tot-modal-footer {
+  padding: 11px 18px !important;
+  background: #f8fbff !important;
+  border-top: 1px solid #e2eaf6 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+}
+
+#totModal .cx-tot-btn,
+#totModal .cx-tot-modal-footer .btn {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  font-size: 0.81rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  transition: all 0.15s ease !important;
+}
+
+#totModal .cx-tot-btn i,
+#totModal .cx-tot-modal-footer .btn i {
+  margin-right: 0 !important;
+  font-size: 0.78rem !important;
+}
+
+/* Delete pill (pushed to left cleanly in Edit mode) */
+#totModal #btnDeleteTot,
+#totModal .cx-tot-btn-delete {
+  margin-right: auto !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+  box-shadow: 0 1px 2px rgba(190, 18, 60, 0.06) !important;
+}
+#totModal #btnDeleteTot:hover,
+#totModal .cx-tot-btn-delete:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+
+/* Cancel pill */
+#totModal .cx-tot-btn-cancel,
+#totModal .cx-tot-modal-footer button[data-bs-dismiss="modal"] {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+#totModal .cx-tot-btn-cancel:hover,
+#totModal .cx-tot-modal-footer button[data-bs-dismiss="modal"]:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Save pill (matches + Visit / Apply / Log In) */
+#totModal #saveTotBtn,
+#totModal .cx-tot-btn-save {
+  padding: 0 22px !important;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 3px 10px rgba(37, 99, 235, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+}
+#totModal #saveTotBtn:hover,
+#totModal .cx-tot-btn-save:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #1d4ed8 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.28) !important;
+}
+#totModal #saveTotBtn:active,
+#totModal .cx-tot-btn-save:active {
+  transform: translateY(0) scale(0.97) !important;
+}
+
+/* Comfortable touch targets on iPad & Mobile */
+@media (max-width: 1199.98px) {
+  #totModal .cx-tot-input,
+  #totModal .form-control,
+  #totModal .form-select,
+  #totModal .cx-tot-btn,
+  #totModal .cx-tot-modal-footer .btn {
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  #totModal .cx-tot-modal-dialog {
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px auto !important;
+  }
+  #totModal .cx-tot-modal-header,
+  #totModal .cx-tot-modal-body,
+  #totModal .cx-tot-modal-footer {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}
