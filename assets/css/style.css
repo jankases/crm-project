@@ -6660,3 +6660,141 @@ td.cx-td-doc {
   font-weight: 800;
   user-select: none;
 }
+
+
+/* ============================================================================
+   ✨ v7.12 PLAYFUL '+ Visit' / '+ TOT' / '+ Doctor' PILLS & TOPBAR FIT POLISH
+   - Nested circular '+' chip inside concise pill buttons (removes redundant 'Add')
+   - Rounded SVG '+' stroke with playful 90deg spring rotation on hover
+   - Soft sky chip fills cleanly on hover for '+ TOT'; frosted white glow on '+ Visit'
+   - Slightly trims topbar inner spacing so every control fits cleanly on 1280px laptops
+   ============================================================================ */
+
+/* Nested pill geometry (overrides plain padding from v7.10 cleanly) */
+.cx-page-topbar button.cx-btn-plus-pill,
+.cx-page-topbar button[onclick*="openAddVisitView"],
+.cx-page-topbar button[onclick*="openAddTotModal"],
+.cx-page-topbar button[onclick*="openAddDoctorView"] {
+  padding: 0 15px 0 8px !important;
+  gap: 7px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.cx-btn-plus-pill .cx-act-lbl {
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1px !important;
+  line-height: 1 !important;
+}
+
+/* Circular nested '+' chip */
+.cx-plus-chip {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  line-height: 0;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cx-plus-chip svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+
+/* Primary: + Visit / + Doctor (frosted glass circle + white rounded '+') */
+.cx-page-topbar button.cx-btn-plus-primary .cx-plus-chip {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.cx-page-topbar button.cx-btn-plus-primary:hover .cx-plus-chip {
+  background: rgba(255, 255, 255, 0.34);
+  border-color: rgba(255, 255, 255, 0.56);
+  transform: rotate(90deg) scale(1.08);
+}
+
+/* Secondary: + TOT (crisp white circle on soft sky pill; fills sky on hover!) */
+.cx-page-topbar button.cx-btn-plus-soft .cx-plus-chip {
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  color: #0284c7;
+  box-shadow: 0 1px 2px rgba(2, 132, 199, 0.12);
+}
+
+.cx-page-topbar button.cx-btn-plus-soft:hover .cx-plus-chip {
+  background: #0ea5e9;
+  border-color: #0284c7;
+  color: #ffffff;
+  transform: rotate(90deg) scale(1.08);
+  box-shadow: 0 2px 6px rgba(14, 165, 233, 0.3);
+}
+
+/* Tactile click/tap press */
+.cx-page-topbar button.cx-btn-plus-pill:active,
+.cx-page-topbar button[onclick*="openAddVisitView"]:active,
+.cx-page-topbar button[onclick*="openAddTotModal"]:active,
+.cx-page-topbar button[onclick*="openAddDoctorView"]:active {
+  transform: translateY(0) scale(0.95) !important;
+}
+
+/* Keep topbar breathing neatly on 1280px–1366px laptops (zero right-edge clipping) */
+.cx-page-topbar {
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+}
+.cx-page-topbar > .d-flex.ms-auto {
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+.cx-topbar-insight {
+  margin: 0 2px !important;
+  padding: 4px 8px !important;
+  gap: 8px !important;
+}
+.cx-rate-box {
+  min-width: 132px !important;
+  max-width: 196px !important;
+}
+.cx-qf-group {
+  padding-left: 8px !important;
+  gap: 3px !important;
+}
+.cx-qf-pill {
+  padding: 0 8px !important;
+  font-size: 0.69rem !important;
+}
+
+/* Comfortable wrapping on tablet/mobile (< 1200px) */
+@media (max-width: 1199.98px) {
+  .cx-page-topbar {
+    flex-wrap: wrap !important;
+  }
+  .cx-page-topbar button.cx-btn-plus-pill,
+  .cx-page-topbar button[onclick*="openAddVisitView"],
+  .cx-page-topbar button[onclick*="openAddTotModal"],
+  .cx-page-topbar button[onclick*="openAddDoctorView"] {
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 16px 0 9px !important;
+  }
+  .cx-plus-chip {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+  }
+}
