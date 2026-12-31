@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.17';
+window.APP_VER = '7.19';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -246,13 +246,36 @@ async function loadComponent(page, _skipUnsavedCheck) {
     let pageView = document.getElementById(`view_page_${page}`);
 
     const enforceLoadingState = () => {
+        const langNow = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+        const isEnNow = (langNow === 'en');
         if (page === 'visit') {
+            if (typeof window.syncVisitLoadingText === 'function') {
+                window.syncVisitLoadingText();
+            } else {
+                const lt = document.getElementById('loadingTitleText');
+                const ld = document.getElementById('loadingDescText');
+                if (lt) { lt.removeAttribute('data-i18n'); lt.textContent = isEnNow ? 'Loading visits...' : 'กำลังโหลดข้อมูลการเยี่ยม...'; }
+                if (ld) { ld.removeAttribute('data-i18n'); ld.textContent = isEnNow ? 'Checking access rights and retrieving visit logs.' : 'กำลังตรวจสอบสิทธิ์และดึงข้อมูลการเยี่ยม...'; }
+            }
             const vList = document.getElementById('visitListView');
             const vMain = document.getElementById('visitMainContentContainer');
             const vCal = document.getElementById('visitCalendarZone');
             if (vList) vList.classList.add('is-loading');
             if (vMain) vMain.style.setProperty('display', 'none', 'important');
             if (vCal) vCal.style.setProperty('display', 'none', 'important');
+        } else if (page === 'doctor') {
+            if (typeof window.syncDocLoadingText === 'function') {
+                window.syncDocLoadingText();
+            } else {
+                const dlt = document.getElementById('docLoadingTitleText');
+                const dld = document.getElementById('docLoadingDescText');
+                if (dlt) { dlt.removeAttribute('data-i18n'); dlt.textContent = isEnNow ? 'Loading doctors...' : 'กำลังโหลดข้อมูลแพทย์...'; }
+                if (dld) { dld.removeAttribute('data-i18n'); dld.textContent = isEnNow ? 'Checking access rights and retrieving doctor profiles.' : 'กำลังตรวจสอบสิทธิ์และดึงข้อมูลแพทย์...'; }
+            }
+        }
+        // Prevent '+ Add New Doctor' / '+ Add New Visit' flash during first paint
+        if (typeof window.syncCxTopbarActionButtons === 'function') {
+            window.syncCxTopbarActionButtons();
         }
     };
 
@@ -321,8 +344,12 @@ async function loadComponent(page, _skipUnsavedCheck) {
 
         // 🌟 Exec Lifecycle สำหรับหน้าที่เพิ่งฉีด HTML ครั้งแรก
         if (page === 'doctor') {
+            if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
+            if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
             if (typeof window.switchDoctorView === 'function') window.switchDoctorView('doctorListView');
+            if (typeof window.upgradeCxTableHeaders === 'function') window.upgradeCxTableHeaders('doctors');
             if (typeof window.initDoctorPage === 'function') await window.initDoctorPage(false);
+            if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
         } else if (page === 'visit') {
             if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
             enforceLoadingState();
@@ -336,6 +363,8 @@ async function loadComponent(page, _skipUnsavedCheck) {
         
         
         if (typeof setLanguage === 'function' && typeof currentLang !== 'undefined') setLanguage(currentLang);
+        if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
+        if (typeof window.syncVisitLoadingText === 'function') window.syncVisitLoadingText();
         if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
 
     } catch (error) {
@@ -896,12 +925,7 @@ window.renderCxDoctorTopbarInsight = function(total, active, pendingDcr, inactiv
                 '<span class="cx-rate-sub">(' + aVal.toLocaleString() + '/' + tVal.toLocaleString() + ')</span>' +
             '</div>' +
             '<div class="cx-rate-track"><div class="cx-rate-fill cx-fill-blue" style="width:' + pct + '%;"></div></div>' +
-        '</div>' +
-        (dVal > 0
-            ? '<button type="button" class="cx-qf-pill cx-qf-dcr' + (window.docStatusFilter === 'DCR_PENDING' ? ' active' : '') + '" onclick="if(typeof window.clickDocStatCard===\'function\') window.clickDocStatCard(\'DCR_PENDING\');">' +
-                '<i class="fa-solid fa-hourglass-half"></i><span>' + dVal.toLocaleString() + ' DCR</span>' +
-              '</button>'
-            : '');
+        '</div>';
 
     window.updateCxHeaderCounters('dcr', dVal);
 };
@@ -944,6 +968,7 @@ window.applyCxVisitQuickRange = function(mode) {
     var btnClrD = document.getElementById('btnClearDateFilter');
     if (btnClrD) btnClrD.classList.toggle('d-none', !(startStr || endStr));
 
+    if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
     setTimeout(function() {
         window._isClearingFilters = false;
         if (typeof window.filterVisits === 'function') window.filterVisits();
@@ -954,6 +979,7 @@ window.toggleCxCoachingQuickFilter = function() {
     var coachEl = document.getElementById('filterVisitCoaching');
     if (!coachEl) return;
     coachEl.checked = !coachEl.checked;
+    if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
     if (typeof window.filterVisits === 'function') window.filterVisits();
 };
 
@@ -1067,7 +1093,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.17';
+        var ver = window.APP_VER || '7.19';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
@@ -1186,6 +1212,10 @@ window.addEventListener('appLanguageChanged', function() {
         window.syncCxTopbarActionButtons();
         setTimeout(window.syncCxTopbarActionButtons, 0);
     }
+    if (typeof window.syncDocLoadingText === 'function') window.syncDocLoadingText();
+    if (typeof window.syncVisitLoadingText === 'function') window.syncVisitLoadingText();
+    if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
+    if (typeof window.syncVisitResetBtn === 'function') window.syncVisitResetBtn();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
