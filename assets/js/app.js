@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.10';
+window.APP_VER = '7.12';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -266,6 +266,7 @@ async function loadComponent(page, _skipUnsavedCheck) {
         pageView.classList.remove('d-none');
         enforceLoadingState();
 
+        if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
         if (page === 'doctor') {
             if (typeof window.switchDoctorView === 'function') window.switchDoctorView('doctorListView');
             if (typeof window.upgradeCxTableHeaders === 'function') window.upgradeCxTableHeaders('doctors');
@@ -335,6 +336,7 @@ async function loadComponent(page, _skipUnsavedCheck) {
         
         
         if (typeof setLanguage === 'function' && typeof currentLang !== 'undefined') setLanguage(currentLang);
+        if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
 
     } catch (error) {
         console.error('Error loading component:', error);
@@ -516,6 +518,29 @@ async function checkSession() {
         window.myAllowedRepIds = myAllowedRepIds;
         window.myAllowedTerIds = myAllowedTerIds;
         window.myAllowedDocIds = myAllowedDocIds;
+        if (sb && window.myIsBuHead && window.myUserBuId) {
+            try {
+                const { data: buRow } = await sb.from('BU').select('*').eq('BU_ID', window.myUserBuId).maybeSingle();
+                if (buRow) {
+                    const bNm = buRow.BU || buRow.BU_Name || buRow.Name || '';
+                    if (bNm) {
+                        sessionStorage.setItem('cxCachedBuId', String(window.myUserBuId).toLowerCase());
+                        sessionStorage.setItem('cxCachedBuName', bNm);
+                    }
+                }
+            } catch (buErr) {}
+        } else if (sb && window.myIsManager && window.myUserTeamId) {
+            try {
+                const { data: tmRow } = await sb.from('Team').select('*').eq('Team_ID', window.myUserTeamId).maybeSingle();
+                if (tmRow) {
+                    const tNm = tmRow.Team || tmRow.Team_Name || tmRow.Name || '';
+                    if (tNm) {
+                        sessionStorage.setItem('cxCachedTeamId', String(window.myUserTeamId).toLowerCase());
+                        sessionStorage.setItem('cxCachedTeamName', tNm);
+                    }
+                }
+            } catch (tmErr) {}
+        }
         if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
         if (typeof window.updateCxHeaderDateChip === 'function') window.updateCxHeaderDateChip();
 
@@ -697,16 +722,40 @@ window.updateCxHeaderScopeChip = function() {
     } else if (window.myIsBuHead) {
         var buId = String(window.myUserBuId || '').toLowerCase();
         var buArr = (window.globalBUs && window.globalBUs.length) ? window.globalBUs : ((window.globalBuList && window.globalBuList.length) ? window.globalBuList : ((window.VisitManagerCache && window.VisitManagerCache.bus && window.VisitManagerCache.bus.length) ? window.VisitManagerCache.bus : ((window.DocManagerCache && window.DocManagerCache.bus) || [])));
-        var buObj = buArr.find(function(b) { return String(b.BU_ID || '').toLowerCase() === buId; });
+        var buObj = buArr.find(function(b) { return String(b.BU_ID || b.id || '').toLowerCase() === buId; });
         var buName = buObj ? (buObj.BU || buObj.BU_Name || buObj.Name || '') : '';
+        if (buName && buId) {
+            try {
+                sessionStorage.setItem('cxCachedBuId', buId);
+                sessionStorage.setItem('cxCachedBuName', buName);
+            } catch (e) {}
+        } else if (buId) {
+            try {
+                if (sessionStorage.getItem('cxCachedBuId') === buId) {
+                    buName = sessionStorage.getItem('cxCachedBuName') || '';
+                }
+            } catch (e) {}
+        }
         iconCls = 'fa-solid fa-building-user';
         label = buName ? ('BU: ' + buName) : 'BU Head';
         tone = 'scope-sky';
     } else if (window.myIsManager) {
         var tmId = String(window.myUserTeamId || '').toLowerCase();
         var tmArr = (window.globalTeamList && window.globalTeamList.length) ? window.globalTeamList : ((window.VisitManagerCache && window.VisitManagerCache.teams && window.VisitManagerCache.teams.length) ? window.VisitManagerCache.teams : ((window.DocManagerCache && window.DocManagerCache.teamList) || []));
-        var tmObj = tmArr.find(function(t) { return String(t.Team_ID || '').toLowerCase() === tmId; });
-        var tmName = tmObj ? (tmObj.Team || tmObj.Team_Name || '') : '';
+        var tmObj = tmArr.find(function(t) { return String(t.Team_ID || t.id || '').toLowerCase() === tmId; });
+        var tmName = tmObj ? (tmObj.Team || tmObj.Team_Name || tmObj.Name || '') : '';
+        if (tmName && tmId) {
+            try {
+                sessionStorage.setItem('cxCachedTeamId', tmId);
+                sessionStorage.setItem('cxCachedTeamName', tmName);
+            } catch (e) {}
+        } else if (tmId) {
+            try {
+                if (sessionStorage.getItem('cxCachedTeamId') === tmId) {
+                    tmName = sessionStorage.getItem('cxCachedTeamName') || '';
+                }
+            } catch (e) {}
+        }
         iconCls = 'fa-solid fa-people-group';
         label = tmName || 'Team Scope';
         tone = 'scope-teal';
@@ -908,6 +957,54 @@ window.toggleCxCoachingQuickFilter = function() {
     if (typeof window.filterVisits === 'function') window.filterVisits();
 };
 
+
+// ✨ v7.12 Concise Topbar Action Pills (+ Visit / + TOT / + Doctor) with Playful Circular Plus Chip
+window.syncCxTopbarActionButtons = function() {
+    var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var isEN = (lang === 'en');
+    var plusSvg = '<span class="cx-plus-chip" aria-hidden="true">' +
+        '<svg viewBox="0 0 14 14" width="11" height="11" fill="none">' +
+        '<path d="M7 2.1v9.8M2.1 7h9.8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>' +
+        '</svg></span>';
+
+    var specs = [
+        {
+            selector: '.cx-page-topbar button[onclick*="openAddVisitView"]',
+            cls: 'cx-btn-plus-primary',
+            label: isEN ? 'Visit' : 'เยี่ยมใหม่',
+            title: isEN ? 'Add New Visit' : 'สร้างบันทึกเยี่ยมใหม่'
+        },
+        {
+            selector: '.cx-page-topbar button[onclick*="openAddTotModal"]',
+            cls: 'cx-btn-plus-soft',
+            label: 'TOT',
+            title: isEN ? 'Add TOT / Leave' : 'บันทึกวันลา / TOT'
+        },
+        {
+            selector: '.cx-page-topbar button[onclick*="openAddDoctorView"]',
+            cls: 'cx-btn-plus-primary',
+            label: isEN ? 'Doctor' : 'แพทย์ใหม่',
+            title: isEN ? 'Add New Doctor' : 'เพิ่มรายชื่อแพทย์ใหม่'
+        }
+    ];
+
+    specs.forEach(function(sp) {
+        document.querySelectorAll(sp.selector).forEach(function(btn) {
+            btn.classList.add('cx-btn-plus-pill', sp.cls);
+            btn.setAttribute('title', sp.title);
+            btn.setAttribute('aria-label', sp.title);
+
+            var desiredKey = lang + ':' + sp.label;
+            var hasChip = !!btn.querySelector('.cx-plus-chip');
+            var hasI18nChild = !!btn.querySelector('[data-i18n]');
+            if (!hasChip || hasI18nChild || btn.dataset.cxPlusKey !== desiredKey) {
+                btn.innerHTML = plusSvg + '<span class="cx-act-lbl">' + sp.label + '</span>';
+                btn.dataset.cxPlusKey = desiredKey;
+            }
+        });
+    });
+};
+
 // ✨ v7.7 Left Rail Quick Actions, Live Count Badges & Network Status Dot
 window.cxRailQuickAddVisit = async function() {
     if (window._activeSpaPage !== 'visit') {
@@ -970,7 +1067,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.10';
+        var ver = window.APP_VER || '7.12';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
@@ -1009,6 +1106,7 @@ window.toggleCrmLeftRail = function(forceState) {
     if (typeof window.applyCxTableDensity === 'function') {
         window.applyCxTableDensity(localStorage.getItem('crmTableDensity') === 'comfy' ? 'comfy' : 'compact');
     }
+    if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
     setTimeout(function() {
         if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
             window.globalCalendarInstance.updateSize();
@@ -1079,6 +1177,15 @@ window.addEventListener('beforeunload', function(e) {
 window.addEventListener('appLanguageChanged', function() {
     window.updateCrmHeaderSubtitle(window._activeSpaPage || 'visit');
     window.updateRailCollapseLabel();
+    if (typeof window.updateCxHeaderDateChip === 'function') window.updateCxHeaderDateChip();
+    if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
+    if (typeof window.applyCxTableDensity === 'function') {
+        window.applyCxTableDensity(localStorage.getItem('crmTableDensity') === 'comfy' ? 'comfy' : 'compact');
+    }
+    if (typeof window.syncCxTopbarActionButtons === 'function') {
+        window.syncCxTopbarActionButtons();
+        setTimeout(window.syncCxTopbarActionButtons, 0);
+    }
 });
 
 document.addEventListener('DOMContentLoaded', () => {
