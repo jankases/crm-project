@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.20';
+window.APP_VER = '7.21';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -17,7 +17,7 @@ function checkAuthSession() {
     
     if (loginComponent) {
       loginComponent.classList.remove('d-none');
-      loginComponent.style.display = 'block';
+      loginComponent.style.removeProperty('display');
     }
     if (appContainer) {
       appContainer.classList.add('d-none');
@@ -415,8 +415,14 @@ async function checkSession() {
         const user = JSON.parse(userStr);
         
         if (loginScreen) {
+            loginScreen.classList.remove('d-flex');
             loginScreen.classList.add('d-none');
-            loginScreen.style.display = 'none';
+            loginScreen.style.setProperty('display', 'none', 'important');
+        }
+        const loginWrapEl = document.getElementById('loginComponent');
+        if (loginWrapEl) {
+            loginWrapEl.classList.add('d-none');
+            loginWrapEl.style.setProperty('display', 'none', 'important');
         }
         if (appContainer) {
             appContainer.classList.remove('d-none');
@@ -586,10 +592,15 @@ async function checkSession() {
         await loadComponent('visit');
 
     } else {
+        const loginWrapEl = document.getElementById('loginComponent');
+        if (loginWrapEl) {
+            loginWrapEl.classList.remove('d-none');
+            loginWrapEl.style.removeProperty('display');
+        }
         if (loginScreen) {
             loginScreen.classList.remove('d-none');
             loginScreen.classList.add('d-flex');
-            loginScreen.style.display = 'flex';
+            loginScreen.style.removeProperty('display');
 
             const expireReason = sessionStorage.getItem('session_expired_reason');
             const alertBanner = document.getElementById('loginAlertBanner');
@@ -1092,7 +1103,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.20';
+        var ver = window.APP_VER || '7.21';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
