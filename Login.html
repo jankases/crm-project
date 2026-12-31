@@ -74,8 +74,8 @@
     <!-- Subtle Grounding Caption below Card -->
     <div class="login-meta-caption">
       <span>Field Activity &amp; Relationship Tracker</span>
-      <span class="login-meta-dot" aria-hidden="true">&middot;</span>
-      <span>v7.21</span>
+      <span class="login-meta-dot" id="loginAppVerDot" aria-hidden="true">&middot;</span>
+      <span id="loginAppVer"></span>
     </div>
   </div>
 </div>
@@ -251,5 +251,13 @@
   window.clearLoginInlineAlert = clearLoginInlineAlert;
   window.toggleLoginPassword = toggleLoginPassword;
   window.handleLoginHelpLink = handleLoginHelpLink;
+  (function syncLoginVer() {
+    var verEl = document.getElementById('loginAppVer');
+    var dotEl = document.getElementById('loginAppVerDot');
+    var v = window.APP_VER || '';
+    if (verEl) verEl.textContent = v ? ('v' + v) : '';
+    if (dotEl) dotEl.style.display = v ? '' : 'none';
+  })();
+
   window.handleLogin = handleLogin;
 </script>
