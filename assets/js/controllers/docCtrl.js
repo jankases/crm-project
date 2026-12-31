@@ -281,8 +281,8 @@ window.renderFilterDropdowns = function(validDocsData) {
   window.DocManagerCache.validDocsData = validDocsData;
 
   const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-  const phSpec = (appLang === 'en') ? '🩺 All Specialties' : '🩺 ความเชี่ยวชาญทั้งหมด';
-  const phType = (appLang === 'en') ? '🏷️ All Types' : '🏷️ ประเภททั้งหมด';
+  const phSpec = (appLang === 'en') ? 'All Specialties' : 'ความเชี่ยวชาญทั้งหมด';
+  const phType = (appLang === 'en') ? 'All Types' : 'ประเภททั้งหมด';
 
   const updateSelectElement = (elementId, optionsArray, placeholder) => {
     const el = document.getElementById(elementId);
@@ -1018,7 +1018,7 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
   } catch (err) {
     console.error("Load Doctors Error:", err);
     const tbody = document.getElementById('doctorTableBody');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">❌ Load Failed: ${err.message}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4"><i class="fa-solid fa-circle-exclamation me-1"></i>Load Failed: ${err.message}</td></tr>`;
   } finally {
     if (docViewEl) docViewEl.classList.remove('is-loading');
   }
@@ -1065,11 +1065,26 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
 
   let htmlBuffer = '';
 
+  const _docUsers = (window.DocManagerCache && window.DocManagerCache.users) || window.globalUsers || window.globalUsersList || [];
+  const _resolveDcrUser = (rawWho) => {
+    if (!rawWho) return '';
+    const k = String(rawWho).trim().toLowerCase();
+    const u = _docUsers.find(x =>
+      String(x.Email || x.email || '').trim().toLowerCase() === k ||
+      String(x.Rep_ID || x.User_ID || x.id || '').trim().toLowerCase() === k
+    );
+    return u ? (u.Rep_Name || u.Name || u.name || rawWho) : String(rawWho);
+  };
+  const _escAttr = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
   data.forEach(d => {
     const isStatusActive = (d.Status === 'Active');
     const badge = isStatusActive ? 'badge-soft-success' : 'badge-soft-danger';
-    const statusTextShow = isStatusActive 
-      ? (appLang === 'en' ? 'Active' : 'ใช้งาน') 
+    const statusIcon = isStatusActive
+      ? '<i class="fa-solid fa-circle-check"></i>'
+      : '<i class="fa-solid fa-circle-minus"></i>';
+    const statusTextShow = isStatusActive
+      ? (appLang === 'en' ? 'Active' : 'ใช้งาน')
       : (appLang === 'en' ? 'Inactive' : 'ไม่ใช้งาน');
 
     const docIdKey = String(d.Doc_ID || d.id || '').trim();
@@ -1078,16 +1093,16 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
     let pendingBadgeHtml = '';
     if (pendingDcr) {
       const actName = pendingDcr.Action || 'Edit Doctor';
-      const whenStr = pendingDcr.Whenupdated ? new Date(pendingDcr.Whenupdated).toLocaleDateString(appLang === 'en' ? 'en-US' : 'th-TH') : '';
-      const whoStr = pendingDcr.Whoupdated || '';
-      
+      const whenStr = pendingDcr.Whenupdated ? new Date(pendingDcr.Whenupdated).toLocaleDateString(appLang === 'en' ? 'en-GB' : 'th-TH') : '';
+      const whoName = _resolveDcrUser(pendingDcr.Whoupdated || '');
+
       const tooltipText = appLang === 'en'
-        ? `Pending Approval: ${actName}${whoStr ? ` by ${whoStr}` : ''}${whenStr ? ` (${whenStr})` : ''}`
-        : `รออนุมัติ DCR: ${actName}${whoStr ? ` โดย ${whoStr}` : ''}${whenStr ? ` (${whenStr})` : ''}`;
+        ? `Pending Approval: ${actName}${whoName ? ` by ${whoName}` : ''}${whenStr ? ` (${whenStr})` : ''}`
+        : `รออนุมัติ DCR: ${actName}${whoName ? ` โดย ${whoName}` : ''}${whenStr ? ` (${whenStr})` : ''}`;
 
-      const badgeText = appLang === 'en' ? '⏳ DCR Pending' : '⏳ รออนุมัติ DCR';
+      const badgeText = appLang === 'en' ? 'DCR Pending' : 'รออนุมัติ DCR';
 
-      pendingBadgeHtml = `<span class="badge badge-soft-warning ms-1" title="${tooltipText}" style="cursor: help;">${badgeText}</span>`;
+      pendingBadgeHtml = `<span class="badge cx-tbl-status-pill cx-doc-dcr-pill badge-soft-warning" title="${_escAttr(tooltipText)}" aria-label="${_escAttr(badgeText)}"><i class="fa-solid fa-hourglass-half"></i><span>${badgeText}</span></span>`;
     }
     
     const rawDocNameEn = d.Doc_Name || d.doc_name || '-';
@@ -1109,17 +1124,19 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       ? window.highlightDocSearchText(rawHospName, searchVal) 
       : rawHospName;
 
-    const nameCellLink = `<a href="#" class="table-visit-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;"><i class="fa-solid fa-user-doctor me-2 text-primary"></i>${docNameEnShow}</a>`;
+    const nameCellLink = `<a href="#" class="table-visit-link cx-doc-en-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;" title="${_escAttr(rawDocNameEn)}">${docNameEnShow}</a>`;
 
     htmlBuffer += `
       <tr onclick="window.openViewDoctorProfile('${d.Doc_ID}')" style="cursor: pointer;">
         <td class="text-start ps-3">${nameCellLink}</td>
-        <td class="text-center fw-medium text-secondary">${docNameThShow}</td>
+        <td class="text-start fw-medium text-secondary cx-doc-th-cell" title="${_escAttr(rawDocNameTh)}">${docNameThShow}</td>
         <td class="text-center"><span class="badge badge-soft-product">${specialtyShow}</span></td>
-        <td class="text-start cx-td-hosp text-secondary"><small class="cx-hosp-ellipsis" title="${String(rawHospName || '').replace(/"/g, '&quot;')}"><span>${hospNameShow}</span></small></td>
+        <td class="text-start cx-td-hosp text-secondary"><small class="cx-hosp-ellipsis" title="${_escAttr(rawHospName)}"><span>${hospNameShow}</span></small></td>
         <td class="text-center">
-          <span class="badge ${badge}">${statusTextShow}</span>
-          ${pendingBadgeHtml}
+          <div class="cx-doc-status-stack">
+            <span class="badge cx-tbl-status-pill ${badge}">${statusIcon}<span>${statusTextShow}</span></span>
+            ${pendingBadgeHtml}
+          </div>
         </td>
         <td class="text-center text-muted opacity-50 pe-3">
           <a href="#" class="table-visit-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;">
@@ -1365,7 +1382,7 @@ window.getSelectedHospitalIds = function(containerId, currentSelectId) {
   const isEN = (appLang === 'en');
   const primaryText = isEN ? 'Primary' : 'หลัก';
   const setPrimaryText = isEN ? 'Set Primary' : 'ตั้งเป็นหลัก';
-  const selectPlaceholder = isEN ? '🔍 Search workplace or hospital...' : '🔍 ค้นหาหรือเลือกสถานที่ปฏิบัติงาน...';
+  const selectPlaceholder = isEN ? 'Search workplace or hospital...' : 'ค้นหาหรือเลือกสถานที่ปฏิบัติงาน...';
 
   const row = document.createElement('div');
   row.className = 'workplace-row d-flex align-items-center mb-2.5 w-100';
@@ -1835,7 +1852,7 @@ window.openEditDoctorView = async function(id) {
   const typeText = window.getDoctorTypeText(d.DoctorType_ID || d.Type);
 
   const titleEl = document.getElementById('viewDocTitleName');
-  if (titleEl) titleEl.innerText = `👨‍⚕️ ${titleText} ${d.Doc_Name || d.nameEn || ''} ${d.Doc_Name_TH ? `(${d.Doc_Name_TH})` : ''}`.trim();
+  if (titleEl) titleEl.innerText = `${titleText} ${d.Doc_Name || d.nameEn || ''} ${d.Doc_Name_TH ? `(${d.Doc_Name_TH})` : ''}`.trim();
 
   const statusBadgeEl = document.getElementById('profileDocStatusBadge');
   if (statusBadgeEl) {
@@ -2078,7 +2095,7 @@ window.sortDoctorVisits = function(col) {
 
   } catch(err) {
     console.error("Error load visit history:", err);
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">❌ Load failed: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4"><i class="fa-solid fa-circle-exclamation me-1"></i>Load failed: ${err.message}</td></tr>`;
   }
 };
 
@@ -2375,19 +2392,23 @@ window.changePVisitRowsPerPage = function() {
 
     const rawStatus = String(v.Status || 'Pending').trim();
     let statusBadgeClass = rawStatus === 'Submitted' ? 'badge-soft-success' : (rawStatus === 'Draft' ? 'badge-soft-secondary' : 'badge-soft-pending');
-    let statusShow = appLang === 'en' ? (rawStatus === 'Submitted' ? '✅ Submitted' : (rawStatus === 'Draft' ? '📝 Draft' : '⏳ Pending')) : (rawStatus === 'Submitted' ? '✅ ส่งแล้ว' : (rawStatus === 'Draft' ? '📝 ฉบับร่าง' : '⏳ รอส่ง'));
+    let statusShow = rawStatus === 'Submitted'
+      ? `<i class="fa-solid fa-circle-check"></i><span>${appLang === 'en' ? 'Submitted' : 'ส่งแล้ว'}</span>`
+      : (rawStatus === 'Draft'
+          ? `<i class="fa-solid fa-file-pen"></i><span>${appLang === 'en' ? 'Draft' : 'ฉบับร่าง'}</span>`
+          : `<i class="fa-solid fa-hourglass-half"></i><span>${appLang === 'en' ? 'Pending' : 'รอส่ง'}</span>`);
 
     // 🌟 FIX: แก้ 'ile' กลับเป็นชื่อฟังก์ชันเต็ม
     htmlBuffer += `
       <tr class="align-middle">
         <td class="text-center fw-bold">
-          <a href="#" class="text-primary text-decoration-underline" onclick="window.openEditVisitFromDoctorProfile('${v.Visit_ID}', '${targetDocId}', '${v.Purpose_ID || ''}'); return false;">${dateStr}</a>
+          <a href="#" class="table-visit-link" onclick="window.openEditVisitFromDoctorProfile('${v.Visit_ID}', '${targetDocId}', '${v.Purpose_ID || ''}'); return false;">${dateStr}</a>
         </td>
         <td class="fw-bold text-dark text-start ps-3 cx-td-doc"><div class="cx-doc-cell-inner"><span class="cx-doc-name-text" title="${String(repNameShow || '').replace(/"/g, '&quot;')}">${repNameShow}</span>${(evidenceBadgesHtml || distanceBadge) ? `<span class="cx-ev-strip">${evidenceBadgesHtml}${distanceBadge}</span>` : ''}</div></td>
         <td class="text-center">${terrBadgeHtml}</td>
         <td>${prodBadges}</td>
         <td><small class="text-secondary fw-medium">${purposeShow}</small></td>
-        <td class="text-center"><span class="badge ${statusBadgeClass}">${statusShow}</span></td>
+        <td class="text-center"><span class="badge cx-tbl-status-pill ${statusBadgeClass}">${statusShow}</span></td>
       </tr>`;
   });
 
@@ -2457,7 +2478,7 @@ window.renderProfileVisitProductDropdown = function() {
   if (!selectEl) return;
 
   const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-  const placeholderText = (appLang === 'en') ? '💊 All Products' : '💊 ผลิตภัณฑ์ทั้งหมด';
+  const placeholderText = (appLang === 'en') ? 'All Products' : 'ผลิตภัณฑ์ทั้งหมด';
 
   const prodList = (window.DocManagerCache && window.DocManagerCache.products) || window.globalProducts || window.globalTeamProducts || [];
 
@@ -2592,7 +2613,7 @@ window.loadDoctorRatings = async function(docId) {
   } catch(err) {
       console.error("Error fetching ratings:", err);
       window.clearRatingTable();
-      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">❌ Error: ${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4"><i class="fa-solid fa-circle-exclamation me-1"></i>Error: ${err.message}</td></tr>`;
   }
 };
 
@@ -3451,7 +3472,7 @@ window.deleteTargetCallRow = function(productId, productName) {
       } catch (err) {
         console.error("Delete Target Error:", err);
         if (typeof window.showToast === 'function') {
-          window.showToast("❌ Action failed: " + err.message, "error");
+          window.showToast("Action failed: " + err.message, "error");
         } else {
           window.customAlert("Action failed: " + err.message, "error");
         }
@@ -3475,7 +3496,7 @@ window.initProfileProductFilter = function() {
     var prodSelect = document.getElementById('filterProfileVisitProduct');
     if (prodSelect && window.globalProductsList && window.globalProductsList.length > 0) {
         var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-        var phText = appLang === 'en' ? '💊 All Products' : '💊 ผลิตภัณฑ์ทั้งหมด';
+        var phText = appLang === 'en' ? 'All Products' : 'ผลิตภัณฑ์ทั้งหมด';
         
         var html = '';
         window.globalProductsList.forEach(function(p) {
