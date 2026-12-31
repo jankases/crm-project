@@ -460,6 +460,8 @@ window.loadIndexDropdowns = async function(forceReload = false) {
 
     if (forceReload || !window.DocManagerCache.indexLoaded || window.DocManagerCache.ownerId !== myRepId) {
       window.DocManagerCache.ownerId = myRepId;
+      window.DocManagerCache.filtersLoadedByRpc = false;
+      const useRpcFast = !!window._rpcScopeReady;
 
       const fetchFn = typeof window.fetchAllRecords === 'function' ? window.fetchAllRecords : async function(tbl, modifier) {
         let q = sb.from(tbl).select('*'); if (modifier) q = modifier(q);
@@ -470,7 +472,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
         sb.from('IndexType').select('*'),
         sb.from('Index').select('*').order('Value', { ascending: true }),
         fetchFn('Hospitals', q => q.eq('Status', 'Active').order('Hospital', { ascending: true })),
-        fetchFn('Assignment'),
+        useRpcFast ? Promise.resolve([]) : fetchFn('Assignment'),
         sb.from('Territory').select('*'),
         sb.from('Team').select('*'),
         sb.from('BU').select('*'),
@@ -530,16 +532,18 @@ window.loadIndexDropdowns = async function(forceReload = false) {
       var allTerritories = terrRes.data || terrRes || [];
       var allTeams = teamRes.data || teamRes || [];
 
-      if (!isGlobalViewer) {
+      const _chunkIdsDoc = (arr) => (typeof window.chunkArray === 'function') ? window.chunkArray(arr, 100) : [arr];
+      if (!useRpcFast && !isGlobalViewer) {
         if (isProductManager) {
           var pmProdsRaw = sessionStorage.getItem('pmProducts');
           var pmProdIds = pmProdsRaw ? JSON.parse(pmProdsRaw) : [];
 
           if (pmProdIds.length > 0) {
             const { data: vpDocs } = await sb.from('Visit_Products').select('Visit_ID').in('Product_ID', pmProdIds);
-            const vIds = (vpDocs || []).map(vp => vp.Visit_ID);
-            if (vIds.length > 0) {
-              const { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', vIds);
+            const vIds = [...new Set((vpDocs || []).map(vp => vp.Visit_ID).filter(Boolean))];
+            for (const ch of _chunkIdsDoc(vIds)) {
+              if (ch.length === 0) continue;
+              const { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', ch);
               (vLogs || []).forEach(v => {
                 if (v.Doc_ID && allowedDocIds.indexOf(String(v.Doc_ID)) === -1) {
                   allowedDocIds.push(String(v.Doc_ID));
@@ -556,9 +560,10 @@ window.loadIndexDropdowns = async function(forceReload = false) {
 
           if (buProdIds.length > 0) {
             const { data: vpDocs } = await sb.from('Visit_Products').select('Visit_ID').in('Product_ID', buProdIds);
-            const vIds = (vpDocs || []).map(vp => vp.Visit_ID);
-            if (vIds.length > 0) {
-              const { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', vIds);
+            const vIds = [...new Set((vpDocs || []).map(vp => vp.Visit_ID).filter(Boolean))];
+            for (const ch of _chunkIdsDoc(vIds)) {
+              if (ch.length === 0) continue;
+              const { data: vLogs } = await sb.from('Visit_Logs').select('Doc_ID').in('Visit_ID', ch);
               (vLogs || []).forEach(v => {
                 if (v.Doc_ID && allowedDocIds.indexOf(String(v.Doc_ID)) === -1) {
                   allowedDocIds.push(String(v.Doc_ID));
@@ -596,50 +601,86 @@ window.loadIndexDropdowns = async function(forceReload = false) {
       window.DocManagerCache.myAllowedTerIds = allowedTerIds;
       window.DocManagerCache.myAllowedDocIds = effectiveAllowedDocIds;
 
-      let docQuery = sb.from('Doctors').select('Doc_ID, Status, Specialty_ID, Specialty, DoctorType_ID, Type');
-      if (!isGlobalViewer) {
-        if (effectiveAllowedDocIds.length > 0) {
-          docQuery = docQuery.in('Doc_ID', effectiveAllowedDocIds);
-        } else {
-          docQuery = docQuery.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+      const safeFetchDoctorsMeta = async function(cols) {
+        if (isGlobalViewer) {
+          let allRows = [];
+          for (let pageIdx = 0; pageIdx < 30; pageIdx++) {
+            const { data, error } = await sb.from('Doctors').select(cols).range(pageIdx * 1000, (pageIdx + 1) * 1000 - 1);
+            if (error) return { data: null, error: error };
+            if (!data || data.length === 0) break;
+            allRows = allRows.concat(data);
+            if (data.length < 1000) break;
+          }
+          return { data: allRows, error: null };
         }
-      }
-
-      let docDistinctRes = await docQuery;
-      if (docDistinctRes.error) {
-        console.warn('Doctors KPI/filter query warning:', docDistinctRes.error.message);
-        let fallbackQ = sb.from('Doctors').select('Doc_ID, Status');
-        if (!isGlobalViewer) {
-          fallbackQ = effectiveAllowedDocIds.length > 0
-            ? fallbackQ.in('Doc_ID', effectiveAllowedDocIds)
-            : fallbackQ.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+        if (effectiveAllowedDocIds.length === 0) {
+          return { data: [], error: null };
         }
-        docDistinctRes = await fallbackQ;
-      }
-      const validDocsData = docDistinctRes.data || [];
-
-      // Compute scoped Doctor KPI stats from the single query (zero extra DB call)
-      const pendingMapForKpi = window.DocManagerCache.pendingDcrMap || {};
-      const pendingIds = [];
-      let activeCnt = 0;
-      let inactiveCnt = 0;
-      validDocsData.forEach(item => {
-        const st = String(item.Status || 'Active').trim();
-        if (st === 'Inactive') inactiveCnt++;
-        else activeCnt++;
-        const did = String(item.Doc_ID || '').trim();
-        if (did && pendingMapForKpi[did] && pendingIds.indexOf(did) === -1) {
-          pendingIds.push(did);
+        // Small list (<= 120 UUIDs): single safe URL query
+        if (effectiveAllowedDocIds.length <= 120) {
+          const r = await sb.from('Doctors').select(cols).in('Doc_ID', effectiveAllowedDocIds);
+          return r;
         }
-      });
-      window.DocManagerCache.kpiStats = {
-        total: validDocsData.length,
-        active: activeCnt,
-        inactive: inactiveCnt,
-        pendingDcr: pendingIds.length,
-        pendingIds: pendingIds
+        // Medium list (121 - 600 UUIDs): chunked .in() calls (100 UUIDs/call)
+        if (effectiveAllowedDocIds.length <= 600) {
+          let collected = [];
+          const chunkSize = 100;
+          for (let ci = 0; ci < effectiveAllowedDocIds.length; ci += chunkSize) {
+            const chunk = effectiveAllowedDocIds.slice(ci, ci + chunkSize);
+            const { data, error } = await sb.from('Doctors').select(cols).in('Doc_ID', chunk);
+            if (error) return { data: null, error: error };
+            if (data && data.length > 0) collected = collected.concat(data);
+          }
+          return { data: collected, error: null };
+        }
+        // Large list (> 600 UUIDs): paginated scan + Set filter (avoids HTTP 400 URI Too Long)
+        const allowedSet = new Set(effectiveAllowedDocIds.map(id => String(id).trim().toLowerCase()));
+        let matched = [];
+        for (let pageIdx = 0; pageIdx < 30; pageIdx++) {
+          const { data, error } = await sb.from('Doctors').select(cols).range(pageIdx * 1000, (pageIdx + 1) * 1000 - 1);
+          if (error) return { data: null, error: error };
+          if (!data || data.length === 0) break;
+          for (let j = 0; j < data.length; j++) {
+            const did = String(data[j].Doc_ID || '').trim().toLowerCase();
+            if (allowedSet.has(did)) matched.push(data[j]);
+          }
+          if (data.length < 1000) break;
+        }
+        return { data: matched, error: null };
       };
-      if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
+
+      let validDocsData = [];
+      if (!useRpcFast) {
+        let docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status, Specialty_ID, Specialty, DoctorType_ID, Type');
+        if (docDistinctRes.error) {
+          console.warn('Doctors KPI/filter query warning:', docDistinctRes.error.message);
+          docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status');
+        }
+        validDocsData = docDistinctRes.data || [];
+
+        // Compute scoped Doctor KPI stats from the single query (zero extra DB call)
+        const pendingMapForKpi = window.DocManagerCache.pendingDcrMap || {};
+        const pendingIds = [];
+        let activeCnt = 0;
+        let inactiveCnt = 0;
+        validDocsData.forEach(item => {
+          const st = String(item.Status || 'Active').trim();
+          if (st === 'Inactive') inactiveCnt++;
+          else activeCnt++;
+          const did = String(item.Doc_ID || '').trim();
+          if (did && pendingMapForKpi[did] && pendingIds.indexOf(did) === -1) {
+            pendingIds.push(did);
+          }
+        });
+        window.DocManagerCache.kpiStats = {
+          total: validDocsData.length,
+          active: activeCnt,
+          inactive: inactiveCnt,
+          pendingDcr: pendingIds.length,
+          pendingIds: pendingIds
+        };
+        if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
+      }
 
       window.DocManagerCache.indexLoaded = true;
 
@@ -657,7 +698,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
       window.updateTomSelect('docType', window.getOptionsHtml('DoctorType', selectTypeText), selectTypeText);
       window.updateTomSelect('editDocType', window.getOptionsHtml('DoctorType', selectTypeText), selectTypeText);
 
-      window.renderFilterDropdowns(validDocsData);
+      if (!useRpcFast) window.renderFilterDropdowns(validDocsData);
     }
   } catch (err) {
     console.warn("Dropdown load warning:", err.message);
@@ -770,86 +811,194 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
     const sb = window.supabaseClient || window.supabase;
     if (!sb) throw new Error("Supabase client not initialized");
 
-    let query = sb.from('Doctors').select('*', { count: 'exact' });
+    window.saveDocFilterState();
+
+    // ⚡ Fast Server-Side RPC Path (v7.5) — 1 single call for list, KPIs, DCR map & filter values
+    try {
+      const scRpc = (typeof window.getCrmRoleScope === 'function')
+        ? window.getCrmRoleScope()
+        : { roleMode: (window.myIsGlobalViewer ? 'GLOBAL' : 'SALES') };
+      const specElRpc = document.getElementById('filterDocSpecialty');
+      const typeElRpc = document.getElementById('filterDocType');
+      const selSpecsRpc = specElRpc && specElRpc.tomselect ? specElRpc.tomselect.getValue() : [];
+      const selTypesRpc = typeElRpc && typeElRpc.tomselect ? typeElRpc.tomselect.getValue() : [];
+      const specArrRpc = (Array.isArray(selSpecsRpc) ? selSpecsRpc : (selSpecsRpc ? [selSpecsRpc] : [])).filter(v => v && String(v).trim() !== '');
+      const typeArrRpc = (Array.isArray(selTypesRpc) ? selTypesRpc : (selTypesRpc ? [selTypesRpc] : [])).filter(v => v && String(v).trim() !== '');
+      const searchValRpc = document.getElementById('smartDocSearchInput') ? document.getElementById('smartDocSearchInput').value.trim() : '';
+      const pageRpc = window.currentDocPage || 1;
+      const limitRpc = parseInt(window.docRowsPerPage) || 20;
+
+      const rpcRes = await sb.rpc('rpc_doctors_page', {
+        p_role_mode: scRpc.roleMode,
+        p_rep_id: scRpc.repId || null,
+        p_bu_id: scRpc.buId || null,
+        p_team_id: scRpc.teamId || null,
+        p_territory_id: scRpc.territoryId || null,
+        p_product_ids: scRpc.productIds || null,
+        p_search: searchValRpc || null,
+        p_specialty_ids: specArrRpc.length > 0 ? specArrRpc : null,
+        p_type_ids: typeArrRpc.length > 0 ? typeArrRpc : null,
+        p_status: window.docStatusFilter || null,
+        p_sort_col: window.currentDocSortCol || 'Doc_Name',
+        p_sort_asc: (window.currentDocSortAsc !== false),
+        p_limit: limitRpc,
+        p_offset: (pageRpc - 1) * limitRpc
+      });
+
+      if (!rpcRes.error && rpcRes.data) {
+        window._rpcScopeReady = true;
+        const payload = rpcRes.data;
+        window.globalDoctors = payload.rows || [];
+        window.totalDoctorsCount = payload.total_count || 0;
+        window.DocManagerCache.pendingDcrMap = payload.pending_dcr_map || {};
+        window.DocManagerCache.kpiStats = {
+          total: payload.kpi_total || 0,
+          active: payload.kpi_active || 0,
+          inactive: payload.kpi_inactive || 0,
+          pendingDcr: payload.kpi_pending_dcr || 0,
+          pendingIds: []
+        };
+        if (forceReload || !window.DocManagerCache.filtersLoadedByRpc) {
+          const pseudoDocs = [];
+          (payload.distinct_specialties || []).forEach(s => pseudoDocs.push({ Specialty_ID: s, DoctorType_ID: '' }));
+          (payload.distinct_types || []).forEach(t => pseudoDocs.push({ Specialty_ID: '', DoctorType_ID: t }));
+          window.renderFilterDropdowns(pseudoDocs);
+          window.DocManagerCache.filtersLoadedByRpc = true;
+        }
+        window.DocManagerCache.isLoaded = true;
+        if (typeof window.updateDocStatCardActiveUI === 'function') {
+          window.updateDocStatCardActiveUI(window.docStatusFilter || '');
+        }
+        window.renderDoctorTableServerSide();
+        return;
+      }
+
+      if (rpcRes.error) {
+        const isMissing = rpcRes.error.code === 'PGRST202' || rpcRes.error.code === '42883' || /rpc_doctors_page/i.test(rpcRes.error.message || '');
+        if (!isMissing) throw rpcRes.error;
+      }
+    } catch (docRpcErr) {
+      const isMissingCatch = docRpcErr && (docRpcErr.code === 'PGRST202' || docRpcErr.code === '42883' || /rpc_doctors_page/i.test(docRpcErr.message || ''));
+      if (!isMissingCatch) throw docRpcErr;
+    }
 
     const isGlobalViewer = window.myIsGlobalViewer || false;
-    const allowedDocIds = window.myAllowedDocIds || [];
-
-    if (!isGlobalViewer) {
-      if (allowedDocIds.length > 0) {
-        query = query.in('Doc_ID', allowedDocIds);
-      } else {
-        query = query.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
-      }
-    }
+    const allowedDocIds = (Array.isArray(window.myAllowedDocIds) && window.myAllowedDocIds.length > 0)
+      ? window.myAllowedDocIds
+      : ((window.DocManagerCache && Array.isArray(window.DocManagerCache.myAllowedDocIds)) ? window.DocManagerCache.myAllowedDocIds : []);
 
     window.saveDocFilterState();
 
     const smartSearchInput = document.getElementById('smartDocSearchInput');
     const rawSearchVal = smartSearchInput ? smartSearchInput.value.trim().toLowerCase() : '';
-
-    if (rawSearchVal) {
-      const searchTerms = rawSearchVal.split(/\s+/);
-      for (let i = 0; i < searchTerms.length; i++) {
-        const term = searchTerms[i];
-        query = query.or(`Doc_Name.ilike.%${term}%,Doc_Name_TH.ilike.%${term}%`);
-      }
-    }
-
     const specEl = document.getElementById('filterDocSpecialty');
     const typeEl = document.getElementById('filterDocType');
-
     const selectedSpecs = specEl && specEl.tomselect ? specEl.tomselect.getValue() : [];
     const selectedTypes = typeEl && typeEl.tomselect ? typeEl.tomselect.getValue() : [];
 
-    if (Array.isArray(selectedSpecs)) {
-      const validSpecs = selectedSpecs.filter(v => v && String(v).trim() !== '');
-      if (validSpecs.length > 0) query = query.in('Specialty_ID', validSpecs);
-    } else if (selectedSpecs && String(selectedSpecs).trim() !== '') {
-      query = query.eq('Specialty_ID', selectedSpecs);
-    }
-    
-    if (Array.isArray(selectedTypes)) {
-      const validTypes = selectedTypes.filter(v => v && String(v).trim() !== '');
-      if (validTypes.length > 0) query = query.in('DoctorType_ID', validTypes);
-    } else if (selectedTypes && String(selectedTypes).trim() !== '') {
-      query = query.eq('DoctorType_ID', selectedTypes);
-    }
+    const statsPending = (window.DocManagerCache && window.DocManagerCache.kpiStats && Array.isArray(window.DocManagerCache.kpiStats.pendingIds))
+      ? window.DocManagerCache.kpiStats.pendingIds
+      : Object.keys((window.DocManagerCache && window.DocManagerCache.pendingDcrMap) || {});
 
-    if (window.docStatusFilter === 'Active') {
-      query = query.eq('Status', 'Active');
-    } else if (window.docStatusFilter === 'Inactive') {
-      query = query.eq('Status', 'Inactive');
-    } else if (window.docStatusFilter === 'DCR_PENDING') {
-      const statsPending = (window.DocManagerCache && window.DocManagerCache.kpiStats && Array.isArray(window.DocManagerCache.kpiStats.pendingIds))
-        ? window.DocManagerCache.kpiStats.pendingIds
-        : Object.keys((window.DocManagerCache && window.DocManagerCache.pendingDcrMap) || {});
-      if (statsPending.length > 0) {
-        query = query.in('Doc_ID', statsPending);
-      } else {
-        query = query.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+    const applyCommonFilters = function(q) {
+      if (rawSearchVal) {
+        const searchTerms = rawSearchVal.split(/\s+/);
+        for (let i = 0; i < searchTerms.length; i++) {
+          const term = searchTerms[i];
+          q = q.or(`Doc_Name.ilike.%${term}%,Doc_Name_TH.ilike.%${term}%`);
+        }
       }
-    }
+      if (Array.isArray(selectedSpecs)) {
+        const validSpecs = selectedSpecs.filter(v => v && String(v).trim() !== '');
+        if (validSpecs.length > 0) q = q.in('Specialty_ID', validSpecs);
+      } else if (selectedSpecs && String(selectedSpecs).trim() !== '') {
+        q = q.eq('Specialty_ID', selectedSpecs);
+      }
+      if (Array.isArray(selectedTypes)) {
+        const validTypes = selectedTypes.filter(v => v && String(v).trim() !== '');
+        if (validTypes.length > 0) q = q.in('DoctorType_ID', validTypes);
+      } else if (selectedTypes && String(selectedTypes).trim() !== '') {
+        q = q.eq('DoctorType_ID', selectedTypes);
+      }
+      if (window.docStatusFilter === 'Active') {
+        q = q.eq('Status', 'Active');
+      } else if (window.docStatusFilter === 'Inactive') {
+        q = q.eq('Status', 'Inactive');
+      }
+      return q;
+    };
 
     if (typeof window.updateDocStatCardActiveUI === 'function') {
       window.updateDocStatCardActiveUI(window.docStatusFilter || '');
     }
 
     const sortCol = window.currentDocSortCol || 'Doc_Name';
-    query = query.order(sortCol, { ascending: window.currentDocSortAsc });
-
+    const sortAsc = (window.currentDocSortAsc !== false);
     const page = window.currentDocPage || 1;
     const limit = parseInt(window.docRowsPerPage) || 20;
     const from = (page - 1) * limit;
     const to = from + limit - 1;
 
-    query = query.range(from, to);
+    const needsSafeClientScope = (!isGlobalViewer && allowedDocIds.length > 120) || (window.docStatusFilter === 'DCR_PENDING' && statsPending.length > 120);
 
-    const res = await query;
-    if (res.error) throw res.error;
+    if (!needsSafeClientScope) {
+      let query = sb.from('Doctors').select('*', { count: 'exact' });
+      if (!isGlobalViewer) {
+        if (allowedDocIds.length > 0) {
+          query = query.in('Doc_ID', allowedDocIds);
+        } else {
+          query = query.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+        }
+      }
+      query = applyCommonFilters(query);
+      if (window.docStatusFilter === 'DCR_PENDING') {
+        if (statsPending.length > 0) {
+          query = query.in('Doc_ID', statsPending);
+        } else {
+          query = query.eq('Doc_ID', '00000000-0000-0000-0000-000000000000');
+        }
+      }
+      query = query.order(sortCol, { ascending: sortAsc }).range(from, to);
 
-    window.globalDoctors = res.data || [];
-    window.totalDoctorsCount = res.count || 0;
+      const res = await query;
+      if (res.error) throw res.error;
+
+      window.globalDoctors = res.data || [];
+      window.totalDoctorsCount = res.count || 0;
+    } else {
+      // Safe mode for large BU/Territory scopes (> 120 UUIDs): avoids HTTP 400 Bad Request / URI Too Long
+      const allowedSet = !isGlobalViewer ? new Set(allowedDocIds.map(id => String(id).trim().toLowerCase())) : null;
+      const pendingSet = (window.docStatusFilter === 'DCR_PENDING') ? new Set(statsPending.map(id => String(id).trim().toLowerCase())) : null;
+
+      let matchedIds = [];
+      for (let pageIdx = 0; pageIdx < 30; pageIdx++) {
+        let scanQ = sb.from('Doctors').select(`Doc_ID, ${sortCol}`);
+        scanQ = applyCommonFilters(scanQ).order(sortCol, { ascending: sortAsc }).range(pageIdx * 1000, (pageIdx + 1) * 1000 - 1);
+        const { data: scanData, error: scanErr } = await scanQ;
+        if (scanErr) throw scanErr;
+        if (!scanData || scanData.length === 0) break;
+
+        for (let j = 0; j < scanData.length; j++) {
+          const did = String(scanData[j].Doc_ID || '').trim().toLowerCase();
+          if (allowedSet && !allowedSet.has(did)) continue;
+          if (pendingSet && !pendingSet.has(did)) continue;
+          matchedIds.push(scanData[j].Doc_ID);
+        }
+        if (scanData.length < 1000) break;
+      }
+
+      const pageIds = matchedIds.slice(from, to + 1);
+      if (pageIds.length > 0) {
+        const { data: fullRows, error: fullErr } = await sb.from('Doctors').select('*').in('Doc_ID', pageIds);
+        if (fullErr) throw fullErr;
+        const rowMap = {};
+        (fullRows || []).forEach(r => { rowMap[String(r.Doc_ID)] = r; });
+        window.globalDoctors = pageIds.map(id => rowMap[String(id)]).filter(Boolean);
+      } else {
+        window.globalDoctors = [];
+      }
+      window.totalDoctorsCount = matchedIds.length;
+    }
     window.DocManagerCache.isLoaded = true;
 
     window.renderDoctorTableServerSide();
