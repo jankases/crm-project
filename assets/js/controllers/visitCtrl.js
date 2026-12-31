@@ -1437,7 +1437,7 @@ window.handleSaveTot = async function(e) {
                   containerEl.id = containerId;
                   // ใส่ CSS ให้หน้าตาเหมือนกล่อง Employee เป๊ะๆ
                   containerEl.className = 'border rounded-3 p-2 bg-white mt-1 overflow-auto shadow-sm';
-                  containerEl.style.maxHeight = '200px'; 
+                  containerEl.style.maxHeight = ''; 
                   filterPurposeSelect.parentNode.insertBefore(containerEl, filterPurposeSelect.nextSibling);
               }
 
@@ -3011,6 +3011,36 @@ window.polishAdvFilterPanelUI = function() {
     var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
     var isEN = (lang === 'en');
 
+    // v7.14: Eliminate outer scrollbar on #visitFilterZoneGroup & non-tree wrappers
+    panel.style.maxHeight = '';
+    panel.style.height = '';
+    panel.style.overflow = 'visible';
+    panel.style.overflowY = 'visible';
+    panel.scrollTop = 0;
+
+    panel.querySelectorAll('div').forEach(function(divEl) {
+        if (divEl.id === 'containerFilterRep' || divEl.id === 'containerFilterTer' || divEl.id === 'containerFilterPurpose') {
+            if (divEl.id === 'containerFilterPurpose') {
+                divEl.style.maxHeight = '';
+                divEl.style.overflow = '';
+                divEl.style.overflowY = '';
+                divEl.scrollTop = 0;
+            }
+            return;
+        }
+        if (divEl.closest('#containerFilterRep, #containerFilterTer, #containerFilterPurpose, .ts-dropdown, .ts-control, .ts-wrapper')) return;
+        var hasInlineScroll = /auto|scroll/i.test(divEl.style.overflowY || '') || /auto|scroll/i.test(divEl.style.overflow || '');
+        var hasInlineMaxH = !!divEl.style.maxHeight;
+        var hasBootScrollCls = divEl.classList.contains('overflow-auto') || divEl.classList.contains('overflow-y-auto');
+        if (hasInlineScroll || hasInlineMaxH || hasBootScrollCls) {
+            divEl.classList.add('cx-adv-no-outer-scroll');
+            divEl.style.maxHeight = '';
+            divEl.style.overflow = 'visible';
+            divEl.style.overflowY = 'visible';
+            divEl.scrollTop = 0;
+        }
+    });
+
     // Clean emoji magnifying glass inside tree search inputs (CSS renders crisp SVG icon)
     panel.querySelectorAll('input[oninput*="filterCheckboxList"]').forEach(function(inp) {
         inp.classList.add('cx-tree-search-input');
@@ -3075,7 +3105,7 @@ window.filterVisits = function() {
 document.addEventListener('click', function(e) {
     var advBtn = e.target.closest('#btnAdvFilterDropdown');
     if (advBtn) {
-        setTimeout(function() { if (typeof window.restoreVisitFilterState === 'function') window.restoreVisitFilterState(); if (typeof window.polishAdvFilterPanelUI === 'function') window.polishAdvFilterPanelUI(); }, 50);
+        setTimeout(function() { if (typeof window.restoreVisitFilterState === 'function') window.restoreVisitFilterState(); if (typeof window.polishAdvFilterPanelUI === 'function') window.polishAdvFilterPanelUI(); }, 20);
     }
 });
  
