@@ -1093,7 +1093,7 @@ window.openEditTotModal = function(id) {
 
   var titleEl = document.getElementById('totModalTitle');
   var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-  if(titleEl) titleEl.innerHTML = '<span data-i18n="title_edit_tot">' + (appLang === 'en' ? 'Edit TOT' : 'แก้ไขบันทึก TOT') + '</span>';
+  if(titleEl) titleEl.innerHTML = '<span data-i18n="title_edit_tot">' + (appLang === 'en' ? 'Edit TOT' : 'แก้ไขวันลา / TOT') + '</span>';
   
   window.initTotModal();
   if (typeof window.polishTotModalUI === 'function') window.polishTotModalUI();
@@ -3473,7 +3473,7 @@ window.toggleVisitFormEditable = function(isEditable) {
   document.getElementById('visitId').value = visitId; 
 
   var appLangTitle = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
-  var titleTextEdit = (typeof window.t === 'function') ? window.t('title_edit_visit') : (appLangTitle === 'th' ? 'แก้ไขข้อมูลการเยี่ยม' : 'Edit Visit');
+  var titleTextEdit = (typeof window.t === 'function') ? window.t('title_edit_visit') : (appLangTitle === 'th' ? 'แก้ไขบันทึกเยี่ยม' : 'Edit Visit');
   document.getElementById('formVisitTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-primary me-2"></i><span data-i18n="title_edit_visit">' + titleTextEdit + '</span>';
 
   if (v) {
@@ -3729,10 +3729,12 @@ window.openAddVisitView = async function(presetDate) {
   document.getElementById('visitId').value = ''; 
 
   var appLangTitle = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
-  var titleTextAdd = (typeof window.t === 'function') ? window.t('title_add_visit') : (appLangTitle === 'th' ? 'สร้างบันทึกเยี่ยมใหม่' : 'Add New Visit');
+  var titleTextAdd = (typeof window.t === 'function') ? window.t('title_add_visit') : (appLangTitle === 'th' ? 'บันทึกเยี่ยมใหม่' : 'Add Visit');
   document.getElementById('formVisitTitle').innerHTML = '<i class="fa-solid fa-file-circle-plus text-primary me-2"></i><span data-i18n="title_add_visit">' + titleTextAdd + '</span>';
   
-  var initialDate = presetDate || new Date().toISOString().split('T')[0];
+  var _nowVLocal = new Date();
+  var _todayVLocal = _nowVLocal.getFullYear() + '-' + String(_nowVLocal.getMonth() + 1).padStart(2, '0') + '-' + String(_nowVLocal.getDate()).padStart(2, '0');
+  var initialDate = presetDate || _todayVLocal;
   document.getElementById('visitDate').value = initialDate;
   if (window.fpFormDateInstance) {
       window.fpFormDateInstance.setDate(initialDate, false);
@@ -5081,14 +5083,22 @@ window.renderCalendarView = function() {
             // 🎯 แปลงฟอร์แมตวันที่จาก YYYY-MM-DD เป็น DD/MM/YYYY
             var displayDate = (typeof formatToDDMMYYYY === 'function') ? formatToDDMMYYYY(info.dateStr) : info.dateStr;
 
+            var _popPlusSvg = '<span class="cx-plus-chip" aria-hidden="true">' +
+              '<svg viewBox="0 0 14 14" width="11" height="11" fill="none">' +
+              '<path d="M7 2.1v9.8M2.1 7h9.8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>' +
+              '</svg></span>';
+            var _visitLbl = isEN ? 'Visit' : 'เยี่ยมใหม่';
+            var _visitTip = isEN ? 'Add Visit' : 'บันทึกเยี่ยมใหม่';
+            var _totTip = isEN ? 'Add TOT / Leave' : 'บันทึกวันลา / TOT';
+
             var popoverHtml = `
-              <div id="calQuickAddPopover" class="card shadow-lg border-0 p-2 position-fixed rounded-3" style="z-index: 1060; min-width: 180px;">
+              <div id="calQuickAddPopover" class="card shadow-lg border-0 position-fixed" style="z-index: 1060; min-width: 176px;">
                 <div class="cx-cal-pop-date"><i class="fa-regular fa-calendar me-1 text-primary"></i>${displayDate}</div>
-                <button class="btn btn-sm btn-light text-primary text-start fw-bold mb-1 rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddVisitView==='function') window.openAddVisitView('${info.dateStr}');">
-                  <i class="fa-solid fa-plus me-2"></i>${isEN ? 'Add Visit' : 'บันทึกเยี่ยม'}
+                <button type="button" class="cx-cal-pop-btn is-visit" title="${_visitTip}" aria-label="${_visitTip}" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddVisitView==='function') window.openAddVisitView('${info.dateStr}');">
+                  ${_popPlusSvg}<span class="cx-cal-pop-lbl">${_visitLbl}</span>
                 </button>
-                <button class="btn btn-sm btn-light text-info text-start fw-bold rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddTotModal==='function') { window.openAddTotModal(); var _ts=document.getElementById('totStartDate'); var _te=document.getElementById('totEndDate'); if(_ts) _ts.value='${info.dateStr}'; if(_te) _te.value='${info.dateStr}'; if(window.fpTotStartInstance) window.fpTotStartInstance.setDate('${info.dateStr}', false); if(window.fpTotEndInstance) window.fpTotEndInstance.setDate('${info.dateStr}', false); }">
-                  <i class="fa-solid fa-umbrella-beach me-2"></i>${isEN ? 'Add TOT' : 'แจ้ง TOT / วันลา'}
+                <button type="button" class="cx-cal-pop-btn is-tot" title="${_totTip}" aria-label="${_totTip}" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddTotModal==='function') { window.openAddTotModal(); var _ts=document.getElementById('totStartDate'); var _te=document.getElementById('totEndDate'); if(_ts) _ts.value='${info.dateStr}'; if(_te) _te.value='${info.dateStr}'; if(window.fpTotStartInstance) window.fpTotStartInstance.setDate('${info.dateStr}', false); if(window.fpTotEndInstance) window.fpTotEndInstance.setDate('${info.dateStr}', false); }">
+                  ${_popPlusSvg}<span class="cx-cal-pop-lbl">TOT</span>
                 </button>
               </div>
             `;
@@ -5417,10 +5427,10 @@ window.updateLangUI = function() {
 
         if (titleEl) {
             if (currentVisitId && currentVisitId !== 'NEW') {
-                var titleTextEdit = (typeof window.t === 'function') ? window.t('title_edit_visit') : (isEN ? 'Edit Visit' : 'แก้ไขข้อมูลการเยี่ยม');
+                var titleTextEdit = (typeof window.t === 'function') ? window.t('title_edit_visit') : (isEN ? 'Edit Visit' : 'แก้ไขบันทึกเยี่ยม');
                 titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square text-primary me-2"></i><span data-i18n="title_edit_visit">' + titleTextEdit + '</span>';
             } else {
-                var titleTextAdd = (typeof window.t === 'function') ? window.t('title_add_visit') : (isEN ? 'Add New Visit' : 'สร้างบันทึกเยี่ยมใหม่');
+                var titleTextAdd = (typeof window.t === 'function') ? window.t('title_add_visit') : (isEN ? 'Add Visit' : 'บันทึกเยี่ยมใหม่');
                 titleEl.innerHTML = '<i class="fa-solid fa-file-circle-plus text-primary me-2"></i><span data-i18n="title_add_visit">' + titleTextAdd + '</span>';
                 if (typeof window.saveFormDraft === 'function') window.saveFormDraft();
             }
