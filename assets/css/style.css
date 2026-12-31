@@ -8320,7 +8320,7 @@ table.cx-grouped-table thead th.cx-th-static {
   height: 100vh !important;
   height: 100dvh !important;
   padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
-  display: flex !important;
+  display: flex;
   align-items: center !important;
   justify-content: center !important;
   overflow-y: auto !important;
@@ -8620,4 +8620,18 @@ table.cx-grouped-table thead th.cx-th-static {
     gap: 10px;
     flex-wrap: wrap;
   }
+}
+
+
+/* ============================================================================
+   🩹 v7.21 HOTFIX: ALWAYS HIDE LOGIN SCREEN WHEN .d-none IS APPLIED
+   - Removes display: flex !important override that shadowed Bootstrap .d-none
+   - Guarantees #loginScreen & #loginComponent hide cleanly after Auth login
+   ============================================================================ */
+.login-wrapper.d-none,
+#loginScreen.d-none,
+#loginComponent.d-none {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
