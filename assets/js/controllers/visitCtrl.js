@@ -2248,6 +2248,15 @@ window.loadVisits = async function(forceReload, isBackground) {
         var rpcLimitV = isCalV ? 1000 : limitV;
         var rpcOffsetV = isCalV ? 0 : (pageV - 1) * limitV;
 
+        var vColF = (window.cxColFilters && window.cxColFilters.visits) ? window.cxColFilters.visits : {};
+        var colVisitDates = (vColF.date || []).filter(Boolean);
+        var colVisitDocs = (vColF.doctor || []).filter(Boolean);
+        var colVisitHosps = (vColF.hospital || []).filter(Boolean);
+        var colVisitProds = (vColF.products || []).filter(Boolean);
+        var colVisitPurps = (vColF.purpose || []).filter(Boolean);
+        var colVisitStatuses = (vColF.status || []).filter(Boolean);
+        var effPurpIds = colVisitPurps.length > 0 ? colVisitPurps : capturedPurposeIds;
+
         var vRpcRes = await sb.rpc('rpc_visits_page', {
             p_role_mode: scV.roleMode,
             p_rep_id: scV.repId || null,
@@ -2256,8 +2265,8 @@ window.loadVisits = async function(forceReload, isBackground) {
             p_territory_id: scV.territoryId || null,
             p_product_ids: scV.productIds || null,
             p_search: searchValV || null,
-            p_status: capturedStatus || null,
-            p_purpose_ids: (capturedPurposeIds && capturedPurposeIds.length > 0) ? capturedPurposeIds : null,
+            p_status: (colVisitStatuses.length > 0) ? null : (capturedStatus || null),
+            p_purpose_ids: (effPurpIds && effPurpIds.length > 0) ? effPurpIds : null,
             p_coaching: !!capturedCoaching,
             p_start_date: capturedStartDate || null,
             p_end_date: capturedEndDate || null,
@@ -2266,7 +2275,12 @@ window.loadVisits = async function(forceReload, isBackground) {
             p_sort_col: window.currentSortCol || 'date',
             p_sort_asc: !!window.currentSortAsc,
             p_limit: rpcLimitV,
-            p_offset: rpcOffsetV
+            p_offset: rpcOffsetV,
+            p_visit_dates: colVisitDates.length > 0 ? colVisitDates : null,
+            p_doc_ids: colVisitDocs.length > 0 ? colVisitDocs : null,
+            p_hospital_ids: colVisitHosps.length > 0 ? colVisitHosps : null,
+            p_filter_product_ids: colVisitProds.length > 0 ? colVisitProds : null,
+            p_statuses: colVisitStatuses.length > 0 ? colVisitStatuses : null
         });
 
         if (!vRpcRes.error && vRpcRes.data) {
@@ -2299,7 +2313,8 @@ window.loadVisits = async function(forceReload, isBackground) {
             if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI(capturedStatus);
             var lblCntElRpc = document.getElementById('lblSelectedCount');
             if (lblCntElRpc) {
-                var totActFlt = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0);
+                var _cxVCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('visits') : 0;
+                var totActFlt = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0) + _cxVCnt;
                 lblCntElRpc.textContent = totActFlt > 0 ? (totActFlt + ' Active') : 'All Data';
             }
             if (typeof window.buildDataIndexes === 'function') window.buildDataIndexes();
@@ -6031,6 +6046,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // 🌟 1. ฟังก์ชันเวลากดคลิกที่กล่อง KPI  
 window.clickStatCard = function(status) {
+    if (window.cxColFilters && window.cxColFilters.visits) {
+        window.cxColFilters.visits.status = [];
+        if (window._cxColFilterLabels && window._cxColFilterLabels.visits) delete window._cxColFilterLabels.visits.status;
+    }
+    if (typeof window.syncCxHeaderIndicators === 'function') window.syncCxHeaderIndicators('visits');
     if (window.tomSelectStatusInstance) {
         window.tomSelectStatusInstance.setValue(status, true); 
     } else {
@@ -6619,10 +6639,71 @@ window.goToPage = function(page, event) {
     return false;
 };
 
+// 🌟 v7.6: Server-Side Sort & Clear All Filters (fixes missing sortVisits / clearVisitFilters)
+window.sortVisits = function(col) {
+    var validCols = ['date', 'doctor', 'hospital', 'products', 'purpose', 'status'];
+    var targetCol = String(col || 'date').toLowerCase();
+    if (validCols.indexOf(targetCol) === -1) targetCol = 'date';
+
+    if (String(window.currentSortCol || 'date').toLowerCase() === targetCol) {
+        window.currentSortAsc = !window.currentSortAsc;
+    } else {
+        window.currentSortCol = targetCol;
+        window.currentSortAsc = (targetCol !== 'date');
+    }
+    window.currentPage = 1;
+    if (typeof window.syncCxHeaderIndicators === 'function') window.syncCxHeaderIndicators('visits');
+    var ov = document.getElementById('tableLoadingOverlay');
+    if (ov) ov.classList.remove('d-none');
+    if (typeof window.loadVisits === 'function') window.loadVisits(true, true);
+};
+
+window.clearVisitFilters = function(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    window._isClearingFilters = true;
+
+    var sIn = document.getElementById('smartSearchInput');
+    if (sIn) sIn.value = '';
+    var btnClrS = document.getElementById('btnClearSmartSearch');
+    if (btnClrS) btnClrS.classList.add('d-none');
+
+    if (window.fpStartInstance) window.fpStartInstance.clear();
+    if (window.fpEndInstance) window.fpEndInstance.clear();
+    var stD = document.getElementById('filterStartDate'); if (stD) stD.value = '';
+    var edD = document.getElementById('filterEndDate'); if (edD) edD.value = '';
+    var btnClrD = document.getElementById('btnClearDateFilter'); if (btnClrD) btnClrD.classList.add('d-none');
+
+    if (window.tomSelectStatusInstance) window.tomSelectStatusInstance.setValue('', true);
+    var stEl = document.getElementById('filterVisitStatus'); if (stEl) stEl.value = '';
+    if (window.tomSelectFilterPurposeInstance) window.tomSelectFilterPurposeInstance.clear(true);
+    var purpEl = document.getElementById('filterVisitPurpose'); if (purpEl) purpEl.value = '';
+
+    var coachEl = document.getElementById('filterVisitCoaching');
+    if (coachEl) coachEl.checked = false;
+
+    document.querySelectorAll('input[type="checkbox"].chk-tree-rep, input[type="checkbox"].chk-tree-ter, input[type="checkbox"].chk-tree-purpose').forEach(function(c) {
+        c.checked = false;
+        c.indeterminate = false;
+    });
+
+    if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI('');
+    if (typeof window.clearCxColumnFilters === 'function') window.clearCxColumnFilters('visits', false);
+    if (typeof window.saveVisitFilterState === 'function') window.saveVisitFilterState();
+
+    window.currentPage = 1;
+    setTimeout(function() {
+        window._isClearingFilters = false;
+        var ov = document.getElementById('tableLoadingOverlay');
+        if (ov) ov.classList.remove('d-none');
+        if (typeof window.loadVisits === 'function') window.loadVisits(true, true);
+    }, 50);
+};
+
 // 🎯 3. ฟังก์ชันวาดตาราง
 window.renderVisitTableServerSide = function() {
     var tbody = document.getElementById('visitTableBody');
     if (!tbody) return;
+    if (typeof window.upgradeCxTableHeaders === 'function') window.upgradeCxTableHeaders('visits');
 
     document.querySelectorAll('select[onchange*="changeRowsPerPage"]').forEach(function(sel) {
         if (sel.value != window.rowsPerPage) sel.value = window.rowsPerPage || 20;
