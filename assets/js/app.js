@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.5';
+window.APP_VER = '7.6';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -268,10 +268,12 @@ async function loadComponent(page, _skipUnsavedCheck) {
 
         if (page === 'doctor') {
             if (typeof window.switchDoctorView === 'function') window.switchDoctorView('doctorListView');
+            if (typeof window.upgradeCxTableHeaders === 'function') window.upgradeCxTableHeaders('doctors');
             if (typeof window.initDoctorPage === 'function') await window.initDoctorPage(false);
         } else if (page === 'visit') {
             if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
             enforceLoadingState();
+            if (typeof window.upgradeCxTableHeaders === 'function') window.upgradeCxTableHeaders('visits');
             if (typeof window.initVisitPage === 'function') await window.initVisitPage(false);
         } else if (page === 'matrix') {
             if (typeof window.switchMatrixView === 'function') window.switchMatrixView('matrixListView');
@@ -559,6 +561,7 @@ async function checkSession() {
 
 async function logout() {
     window._rpcScopeReady = false;
+    if (typeof window.resetCxTableFilterCache === 'function') window.resetCxTableFilterCache();
     try {
         var btn = document.getElementById('logoutBtn');
         if (btn) btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Logging out...';
