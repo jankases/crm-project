@@ -794,17 +794,14 @@ window.setLoadingCardState = function(isShow) {
 };
 
  
-window.toggleMainView = function(viewMode) {
-    // 🎯 เพิ่มบรรทัดนี้ลงไปบรรทัดแรกสุดเลยครับ! (สั่งใช้ฟังก์ชันที่มีอยู่แล้วในบรรทัด 767)
+window.toggleMainView = function(viewMode, skipReload) {
+    // 🎯 ป้องกันวงล้อ Loading เก่าโผล่ค้าง
     if (typeof window.setLoadingCardState === 'function') window.setLoadingCardState(false);
 
     var listBtn = document.getElementById('btnToggleList');
     var calBtn = document.getElementById('btnToggleCal');
-    var mainContainer = document.getElementById('visitMainContentContainer'); 
-    var calZone = document.getElementById('visitCalendarZone'); 
-
-    var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-    var isEN = (appLang === 'en');
+    var mainContainer = document.getElementById('visitMainContentContainer');
+    var calZone = document.getElementById('visitCalendarZone');
 
     window.VisitManagerCache = window.VisitManagerCache || {};
     window.VisitManagerCache.currentMainView = viewMode;
@@ -812,7 +809,7 @@ window.toggleMainView = function(viewMode) {
     if (viewMode === 'calendar') {
         if (listBtn) listBtn.className = 'btn btn-sm text-secondary bg-transparent px-3 py-1 fw-bold border-0 premium-radius';
         if (calBtn) calBtn.className = 'btn btn-sm btn-premium-primary px-3 py-1 fw-bold premium-radius';
-        
+
         if (mainContainer) {
             mainContainer.classList.remove('d-flex');
             mainContainer.classList.add('d-none');
@@ -823,21 +820,21 @@ window.toggleMainView = function(viewMode) {
             calZone.classList.add('d-flex');
             calZone.style.cssText = 'display: flex !important; flex-direction: column !important; flex: 1 1 0% !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;';
         }
-        
-        var _needCalReload = !!(window._rpcScopeReady && window.VisitManagerCache.isLoaded && window.VisitManagerCache.lastRpcMode !== 'calendar' && (window.totalVisitsCount || 0) > (window.globalVisits || []).length);
+
+        if (typeof window.renderCalendarView === 'function') window.renderCalendarView();
+
+        var _needCalReload = !skipReload && !!(window._rpcScopeReady && window.VisitManagerCache.isLoaded && window.VisitManagerCache.lastRpcMode !== 'calendar' && !window._calFetchInFlight && (window.totalVisitsCount || 0) > (window.globalVisits || []).length);
         if (_needCalReload && typeof window.loadVisits === 'function') {
-            window.VisitManagerCache.lastRpcMode = 'calendar';
+            window._calFetchInFlight = true;
+            if (calZone) calZone.classList.add('cx-cal-loading');
             window.loadVisits(true, true);
-        } else {
-            if (window.VisitManagerCache.lastRpcMode) window.VisitManagerCache.lastRpcMode = 'calendar';
-            if (typeof window.renderCalendarView === 'function') window.renderCalendarView();
         }
     } else {
         if (listBtn) listBtn.className = 'btn btn-sm btn-premium-primary px-3 py-1 fw-bold premium-radius';
         if (calBtn) calBtn.className = 'btn btn-sm text-secondary bg-transparent px-3 py-1 fw-bold border-0 premium-radius';
-        
+
         if (calZone) {
-            calZone.classList.remove('d-flex');
+            calZone.classList.remove('d-flex', 'cx-cal-loading');
             calZone.classList.add('d-none');
             calZone.style.setProperty('display', 'none', 'important');
         }
@@ -846,13 +843,13 @@ window.toggleMainView = function(viewMode) {
             mainContainer.classList.add('d-flex');
             mainContainer.style.cssText = 'display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; height: 100% !important; min-height: 0 !important;';
         }
+
         var _rowsLimitNow = parseInt(window.rowsPerPage) || 20;
-        var _needListReload = !!(window._rpcScopeReady && window.VisitManagerCache.isLoaded && window.VisitManagerCache.lastRpcMode === 'calendar' && ((window.globalVisits || []).length > _rowsLimitNow || (window.currentPage || 1) > 1));
+        var _needListReload = !skipReload && !!(window._rpcScopeReady && window.VisitManagerCache.isLoaded && window.VisitManagerCache.lastRpcMode === 'calendar' && ((window.globalVisits || []).length > _rowsLimitNow || (window.currentPage || 1) > 1));
         if (_needListReload && typeof window.loadVisits === 'function') {
-            window.VisitManagerCache.lastRpcMode = 'list';
+            var _ovList = document.getElementById('tableLoadingOverlay');
+            if (_ovList) _ovList.classList.remove('d-none');
             window.loadVisits(true, true);
-        } else if (window.VisitManagerCache.lastRpcMode === 'calendar') {
-            window.VisitManagerCache.lastRpcMode = 'list';
         }
     }
 };
@@ -1108,11 +1105,13 @@ window.handleSaveTot = async function(e) {
     var myRepId = crmUser ? String(crmUser.Rep_ID || crmUser.id || crmUser.User_ID || '').trim() : '';
 
     window.VisitManagerCache = window.VisitManagerCache || {};
-    if (window.VisitManagerCache.dropdownOwnerId !== myRepId) {
-        window.VisitManagerCache = {};
-        window.VisitManagerCache.dropdownOwnerId = myRepId; 
-        window.VisitManagerCache.dropdownsLoaded = false;
-        forceReload = true; 
+    var _prevOwnerDd = window.VisitManagerCache.ownerId || window.VisitManagerCache.dropdownOwnerId || '';
+    if (_prevOwnerDd && _prevOwnerDd !== myRepId) {
+        window.VisitManagerCache = { ownerId: myRepId, dropdownOwnerId: myRepId, dropdownsLoaded: false, currentMainView: 'list' };
+        forceReload = true;
+    } else {
+        window.VisitManagerCache.ownerId = myRepId;
+        window.VisitManagerCache.dropdownOwnerId = myRepId;
     }
 
     var appLang = window.getCurrentAppLang();
@@ -2173,18 +2172,20 @@ window.loadVisits = async function(forceReload, isBackground) {
     var myRepId = crmUser ? String(crmUser.Rep_ID || crmUser.id || crmUser.User_ID || '').trim() : '';
 
     if (!window.VisitManagerCache) window.VisitManagerCache = {};
-    if (window.VisitManagerCache.ownerId !== myRepId) {
-        window.VisitManagerCache = {};
-        window.VisitManagerCache.ownerId = myRepId; 
-        window.VisitManagerCache.isLoaded = false;
-        window.globalVisits = []; 
+    var _prevOwnerLv = window.VisitManagerCache.ownerId || window.VisitManagerCache.dropdownOwnerId || '';
+    if (_prevOwnerLv && _prevOwnerLv !== myRepId) {
+        window.VisitManagerCache = { ownerId: myRepId, dropdownOwnerId: myRepId, isLoaded: false, currentMainView: 'list' };
+        window.globalVisits = [];
         window.globalTotLogs = [];
         window.isPermissionCalculated = false;
-        forceReload = true; 
-        
+        forceReload = true;
+
         if (typeof window.loadDropdowns === 'function') {
             await window.loadDropdowns(true);
         }
+    } else {
+        window.VisitManagerCache.ownerId = myRepId;
+        window.VisitManagerCache.dropdownOwnerId = myRepId;
     }
 
     var visitViewEl = document.getElementById('visitListView');
@@ -2337,22 +2338,27 @@ window.loadVisits = async function(forceReload, isBackground) {
             if (typeof window.updateStatCards === 'function') window.updateStatCards(vp.kpi_total || 0, vp.kpi_pending || 0, vp.kpi_submitted || 0);
             if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI(capturedStatus);
             var lblCntElRpc = document.getElementById('lblSelectedCount');
-            var _cxVCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('visits') : 0;
-            var _totActFlt = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0) + _cxVCnt;
+            var _totActFlt = capturedReps.length + capturedTers.length;
             if (typeof window.syncAdvFilterUI === 'function') window.syncAdvFilterUI(_totActFlt);
             else if (lblCntElRpc) lblCntElRpc.textContent = _totActFlt > 0 ? (_totActFlt + ' Active') : 'All Data';
             if (typeof window.buildDataIndexes === 'function') window.buildDataIndexes();
 
-            sessionStorage.setItem('crm_visits_cache', JSON.stringify({
-                data: window.globalVisits,
-                total: vp.kpi_total || 0,
-                pending: vp.kpi_pending || 0,
-                submitted: vp.kpi_submitted || 0,
-                visitProducts: window.globalVisitProducts,
-                sampleIndex: window._visitSampleIndex
-            }));
+            if (!isCalV && window.globalVisits.length <= 100) {
+                try {
+                    sessionStorage.setItem('crm_visits_cache', JSON.stringify({
+                        data: window.globalVisits,
+                        total: vp.kpi_total || 0,
+                        pending: vp.kpi_pending || 0,
+                        submitted: vp.kpi_submitted || 0,
+                        visitProducts: window.globalVisitProducts,
+                        sampleIndex: window._visitSampleIndex
+                    }));
+                } catch (cacheErr) {}
+            }
 
-            window.renderVisitTableServerSide();
+            if (!isCalV) {
+                window.renderVisitTableServerSide();
+            }
             if (typeof window.checkMyDraftsReminder === 'function') window.checkMyDraftsReminder(vp.my_drafts_count || 0);
             if (typeof window.updateCxRailBadges === 'function') window.updateCxRailBadges('visit', vp.my_drafts_count || 0);
             return;
@@ -2502,7 +2508,7 @@ window.loadVisits = async function(forceReload, isBackground) {
       if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI(capturedStatus);
       var lblCountEl = document.getElementById('lblSelectedCount');
    
-      var totalActiveFilters = capturedReps.length + capturedTers.length + (capturedStatus ? 1 : 0) + capturedPurposeIds.length + (capturedCoaching ? 1 : 0);
+      var totalActiveFilters = capturedReps.length + capturedTers.length;
       if (typeof window.syncAdvFilterUI === 'function') window.syncAdvFilterUI(totalActiveFilters);
       else if (lblCountEl) lblCountEl.textContent = totalActiveFilters > 0 ? (totalActiveFilters + ' Active') : 'All Data';
 
@@ -2701,7 +2707,7 @@ window.loadVisits = async function(forceReload, isBackground) {
           visitProducts: window.globalVisitProducts || [],
           sampleIndex: window._visitSampleIndex || {}
       };
-      sessionStorage.setItem('crm_visits_cache', JSON.stringify(cachePayload));
+      try { if ((window.globalVisits || []).length <= 100) sessionStorage.setItem('crm_visits_cache', JSON.stringify(cachePayload)); } catch (cacheErr) {}
 
       window.renderVisitTableServerSide();
       
@@ -2720,14 +2726,17 @@ window.loadVisits = async function(forceReload, isBackground) {
         if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">' + msgErr + err.message + '</td></tr>';
     } finally {
         if (currentQueryId === window._visitQueryId) {
+            window._calFetchInFlight = false;
+            var _calZoneFin = document.getElementById('visitCalendarZone');
+            if (_calZoneFin) _calZoneFin.classList.remove('cx-cal-loading');
             if (visitViewEl) visitViewEl.classList.remove('is-loading');
 
             if (typeof window.setLoadingCardState === 'function') window.setLoadingCardState(false);
 
             var currentMainView = (window.VisitManagerCache && window.VisitManagerCache.currentMainView) ? window.VisitManagerCache.currentMainView : 'list';
-            if (typeof window.toggleMainView === 'function') window.toggleMainView(currentMainView);
+            if (typeof window.toggleMainView === 'function') window.toggleMainView(currentMainView, true);
         }
-        
+
         var overlay = document.getElementById('tableLoadingOverlay');
         if (overlay) overlay.classList.add('d-none');
     }
@@ -2870,10 +2879,7 @@ window.loadVisits = async function(forceReload, isBackground) {
 window.saveVisitFilterState = function() {
     var memory = { purpose: [], status: '', coaching: false, reps: [], ters: [] };
     
-    // 🌟 ดึงค่า Purpose แบบ Checkbox
-    document.querySelectorAll('.chk-tree-purpose.chk-leaf:checked').forEach(function(c) {
-        if (c.value && c.value !== 'on') memory.purpose.push(c.value.trim());
-    });
+    // v7.15: Purpose moved exclusively to Purpose column header popover (keep memory.purpose empty)
 
     // จำค่า Employee
     document.querySelectorAll('.chk-tree-rep.chk-leaf:checked').forEach(function(c) {
@@ -2935,7 +2941,6 @@ window.restoreVisitFilterState = function() {
 
         // 🌟 คืนชีพ Checkbox 
         var types = [
-            { className: 'input[type="checkbox"].chk-tree-purpose', data: f.purpose, typeStr: 'purpose' },
             { className: 'input[type="checkbox"].chk-tree-rep', data: f.reps, typeStr: 'rep' },
             { className: 'input[type="checkbox"].chk-tree-ter', data: f.ters, typeStr: 'ter' }
         ];
@@ -2970,13 +2975,9 @@ window.syncAdvFilterUI = function(explicitCount) {
 
     var count = explicitCount;
     if (typeof count !== 'number' || isNaN(count)) {
-        var stVal = document.getElementById('filterVisitStatus') ? document.getElementById('filterVisitStatus').value : '';
-        var pCnt = document.querySelectorAll('.chk-tree-purpose.chk-leaf:checked').length;
         var rCnt = document.querySelectorAll('.chk-tree-rep.chk-leaf:checked').length;
         var tCnt = document.querySelectorAll('.chk-tree-ter.chk-leaf:checked').length;
-        var cOn = !!(document.getElementById('filterVisitCoaching') && document.getElementById('filterVisitCoaching').checked);
-        var colCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('visits') : 0;
-        count = (stVal ? 1 : 0) + pCnt + rCnt + tCnt + (cOn ? 1 : 0) + colCnt;
+        count = rCnt + tCnt;
     }
 
     var pill = document.getElementById('lblSelectedCount');
@@ -3049,22 +3050,60 @@ window.polishAdvFilterPanelUI = function() {
         if (cleanPh && cleanPh !== ph) inp.setAttribute('placeholder', cleanPh);
     });
 
-    // Replace old boxed clipboard badge beside Show Coaching Only with frameless icon
-    var coachChk = document.getElementById('filterVisitCoaching');
-    if (coachChk) {
-        var coachRow = coachChk.closest('.form-switch, .d-flex');
-        if (coachRow) {
-            coachRow.classList.add('cx-adv-coach-row');
-            var oldBadge = coachRow.querySelector('.badge-soft-info');
-            if (oldBadge) {
-                oldBadge.className = 'cx-ev-ico cx-ev-coach ms-auto';
-                oldBadge.innerHTML = '<i class="fa-solid fa-clipboard-user"></i>';
+    // v7.15: Streamline Advanced Filters to ONLY 2 columns: Employee / Sales Rep | Area / Team
+    // Hide the Status / Purpose / Show Coaching Only column (keep DOM intact for KPI cards, Coaching pill & Purpose column popover!)
+    var repBox = document.getElementById('containerFilterRep');
+    var terBox = document.getElementById('containerFilterTer');
+    var rowEl = null;
+    if (repBox && terBox) {
+        rowEl = repBox.closest('.row');
+        if (rowEl && !rowEl.contains(terBox)) rowEl = null;
+    }
+
+    var hideIfSafe = function(el) {
+        if (!el || !panel.contains(el)) return;
+        if ((repBox && el.contains(repBox)) || (terBox && el.contains(terBox))) return;
+        el.classList.add('cx-adv-hidden-dup');
+    };
+
+    if (rowEl) {
+        rowEl.classList.add('cx-adv-2col');
+        Array.prototype.forEach.call(rowEl.children, function(colEl) {
+            var hasRep = repBox && colEl.contains(repBox);
+            var hasTer = terBox && colEl.contains(terBox);
+            if (!hasRep && !hasTer) {
+                colEl.classList.add('cx-adv-hidden-dup');
+            } else {
+                colEl.classList.remove('cx-adv-hidden-dup');
+                colEl.classList.add('cx-adv-keep-col');
             }
+        });
+    } else {
+        // Fallback if layout does not use a shared .row wrapper
+        ['filterVisitStatus', 'filterVisitPurpose', 'containerFilterPurpose', 'filterVisitCoaching'].forEach(function(fid) {
+            var el = document.getElementById(fid);
+            if (!el || !panel.contains(el)) return;
+            var wrap = el.closest('.form-switch, .cx-adv-coach-row, .mb-4, .mb-3, .mb-2, .mb-1') || el.parentElement;
+            hideIfSafe(wrap);
+        });
+    }
+
+    // Clear any stale hidden Purpose checkbox restored from prior versions
+    panel.querySelectorAll('input[type="checkbox"].chk-tree-purpose').forEach(function(c) {
+        if (c.checked || c.indeterminate) {
+            c.checked = false;
+            c.indeterminate = false;
         }
-        if (!coachChk.dataset.cxLiveBound) {
-            coachChk.addEventListener('change', function() { window.syncAdvFilterUI(); });
-            coachChk.dataset.cxLiveBound = '1';
-        }
+    });
+
+    // Live active-count preview while toggling Employee / Area checkboxes
+    if (!panel.dataset.cxChkBound) {
+        panel.addEventListener('change', function(ev) {
+            if (ev.target && ev.target.matches('input[type="checkbox"].chk-tree-rep, input[type="checkbox"].chk-tree-ter')) {
+                window.syncAdvFilterUI();
+            }
+        });
+        panel.dataset.cxChkBound = '1';
     }
 
     // Concise Apply button matching Excel Popover
@@ -4679,7 +4718,17 @@ window.renderCalendarView = function() {
     // ==========================================
     // 3. TOT Logs
     // ==========================================
-    var totSource = window.globalFilteredTotLogs || [];
+    var totSource = (window.globalFilteredTotLogs && window.globalFilteredTotLogs.length > 0)
+        ? window.globalFilteredTotLogs
+        : (window.globalTotLogs || []);
+    if (!window.myIsGlobalViewer && Array.isArray(window.myAllowedRepIds) && window.myAllowedRepIds.length > 0 && (!selectedRepId || selectedRepId === 'ALL')) {
+        var _allowedTotMap = {};
+        window.myAllowedRepIds.forEach(function(rid) { _allowedTotMap[String(rid).trim().toLowerCase()] = true; });
+        totSource = totSource.filter(function(tot) {
+            var tr = String(tot.Rep_ID || '').trim().toLowerCase();
+            return !tr || !!_allowedTotMap[tr];
+        });
+    }
     if (selectedRepId && selectedRepId !== 'ALL') {
         totSource = totSource.filter(function(tot) {
             return String(tot.Rep_ID) === String(selectedRepId) || String(tot.Whoupdated).toLowerCase() === String(selectedRepId).toLowerCase();
@@ -4799,7 +4848,7 @@ window.renderCalendarView = function() {
                 <button class="btn btn-sm btn-light text-primary text-start fw-bold mb-1 rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddVisitView==='function') window.openAddVisitView('${info.dateStr}');">
                   <i class="fa-solid fa-plus me-2"></i>${isEN ? 'Add Visit' : 'บันทึกเยี่ยม'}
                 </button>
-                <button class="btn btn-sm btn-light text-info text-start fw-bold rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddTotModal==='function') { window.openAddTotModal(); document.getElementById('totStartDate').value='${info.dateStr}'; }">
+                <button class="btn btn-sm btn-light text-info text-start fw-bold rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddTotModal==='function') { window.openAddTotModal(); var _ts=document.getElementById('totStartDate'); var _te=document.getElementById('totEndDate'); if(_ts) _ts.value='${info.dateStr}'; if(_te) _te.value='${info.dateStr}'; if(window.fpTotStartInstance) window.fpTotStartInstance.setDate('${info.dateStr}', false); if(window.fpTotEndInstance) window.fpTotEndInstance.setDate('${info.dateStr}', false); }">
                   <i class="fa-solid fa-umbrella-beach me-2"></i>${isEN ? 'Add TOT' : 'แจ้ง TOT / วันลา'}
                 </button>
               </div>
@@ -6917,8 +6966,13 @@ window.renderVisitTableServerSide = function() {
     pageData.forEach(function(v) {
         var isPendingUnlock = (window.globalPendingUnlockVisits || []).indexOf(v.Visit_ID) !== -1;
         var badgeClass = (v.Status === 'Submitted') ? 'badge-soft-success' : 'badge-soft-pending';
-        var statusShow = (v.Status === 'Submitted') ? (appLang === 'en' ? '✅ Submitted' : '✅ ส่งแล้ว') : (appLang === 'en' ? '⏳ Pending' : '⏳ รอส่ง');
-        if (isPendingUnlock) { badgeClass = 'badge-soft-secondary'; statusShow = appLang === 'en' ? '⏳ Pending Unlock' : '⏳ รอปลดล็อก'; }
+        var statusShow = (v.Status === 'Submitted')
+            ? '<i class="fa-solid fa-circle-check"></i><span>' + (appLang === 'en' ? 'Submitted' : 'ส่งแล้ว') + '</span>'
+            : '<i class="fa-solid fa-hourglass-half"></i><span>' + (appLang === 'en' ? 'Pending' : 'รอส่ง') + '</span>';
+        if (isPendingUnlock) {
+            badgeClass = 'badge-soft-secondary';
+            statusShow = '<i class="fa-solid fa-clock"></i><span>' + (appLang === 'en' ? 'Pending Unlock' : 'รอปลดล็อก') + '</span>';
+        }
 
         var dateShow = (typeof formatToDDMMYYYY === 'function') ? formatToDDMMYYYY(v.Visit_Date) : (v.Visit_Date || '-');
         
@@ -7022,7 +7076,7 @@ window.renderVisitTableServerSide = function() {
           '<td class="cx-td-hosp"><div class="cx-hosp-cell-inner"><span class="table-hosp-text cx-hosp-ellipsis" title="' + String(hospNameShow || '').replace(/"/g, '&quot;') + '"><span>' + highlightedHosp + '</span></span>' + distanceBadge + '</div></td>' +
           '<td>' + prodBadges + '</td>' +
           '<td><small class="text-secondary">' + highlightedPurpose + '</small></td>' +
-          '<td class="text-center"><span class="badge ' + badgeClass + '">' + statusShow + '</span></td>' +
+          '<td class="text-center"><span class="badge cx-tbl-status-pill ' + badgeClass + '">' + statusShow + '</span></td>' +
           '<td class="text-center text-muted opacity-50 pe-3"><i class="fa-solid fa-chevron-right fs-6"></i></td>' +
         '</tr>';
     });
