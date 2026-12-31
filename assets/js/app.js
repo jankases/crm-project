@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.8';
+window.APP_VER = '7.9';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -564,8 +564,6 @@ async function checkSession() {
 async function logout() {
     window._rpcScopeReady = false;
     if (typeof window.resetCxTableFilterCache === 'function') window.resetCxTableFilterCache();
-    var _dp = document.getElementById('cxHdrDraftPill'); if (_dp) _dp.classList.add('d-none');
-    var _rp = document.getElementById('cxHdrDcrPill'); if (_rp) _rp.classList.add('d-none');
     try {
         var btn = document.getElementById('logoutBtn');
         if (btn) btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Logging out...';
@@ -722,31 +720,23 @@ window.updateCxHeaderScopeChip = function() {
     chip.innerHTML = '<i class="' + iconCls + '"></i><span>' + label + '</span>';
 };
 
-window.updateCxHeaderCounters = function(type, count) {
+// v7.9: Duplicate header Pending/DCR pills removed (shown on KPI cards directly below)
+window.updateCxHeaderCounters = function() {
+    window.markCxSyncedNow();
+};
+
+window.markCxSyncedNow = function() {
+    var el = document.getElementById('cxHdrSyncTime');
+    var chip = document.getElementById('cxHdrDateChip');
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
     var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
-    var n = parseInt(count, 10) || 0;
-    if (type === 'drafts') {
-        var dp = document.getElementById('cxHdrDraftPill');
-        var dt = document.getElementById('cxHdrDraftText');
-        if (dp && dt) {
-            if (n > 0) {
-                dt.textContent = (lang === 'th') ? (n.toLocaleString() + ' รอส่ง') : (n.toLocaleString() + ' Pending');
-                dp.classList.remove('d-none');
-            } else {
-                dp.classList.add('d-none');
-            }
-        }
-    } else if (type === 'dcr') {
-        var rp = document.getElementById('cxHdrDcrPill');
-        var rt = document.getElementById('cxHdrDcrText');
-        if (rp && rt) {
-            if (n > 0) {
-                rt.textContent = (lang === 'th') ? (n.toLocaleString() + ' DCR รออนุมัติ') : (n.toLocaleString() + ' DCR');
-                rp.classList.remove('d-none');
-            } else {
-                rp.classList.add('d-none');
-            }
-        }
+    if (el) {
+        el.textContent = '· ' + hh + ':' + mm;
+    }
+    if (chip) {
+        chip.title = (lang === 'th' ? 'อัปเดตล่าสุด ' : 'Last synced ') + hh + ':' + mm;
     }
 };
 
@@ -928,15 +918,32 @@ window.cxRailQuickAddVisit = async function() {
     }, 120);
 };
 
-window.cxRailQuickRefresh = function() {
-    var pg = window._activeSpaPage || 'visit';
-    if (pg === 'doctor' && typeof window.forceReloadDoctors === 'function') {
-        window.forceReloadDoctors();
-    } else if (pg === 'visit' && typeof window.initVisitPage === 'function') {
-        sessionStorage.removeItem('crm_visits_cache');
-        window.initVisitPage(true);
-    } else if (typeof loadComponent === 'function') {
-        loadComponent(pg, true);
+window.cxRailQuickRefresh = async function() {
+    var btn = document.getElementById('cxHdrSyncBtn');
+    if (btn) {
+        btn.classList.add('is-syncing');
+        btn.disabled = true;
+    }
+    try {
+        var pg = window._activeSpaPage || 'visit';
+        if (pg === 'doctor' && typeof window.forceReloadDoctors === 'function') {
+            await window.forceReloadDoctors();
+        } else if (pg === 'visit' && typeof window.initVisitPage === 'function') {
+            sessionStorage.removeItem('crm_visits_cache');
+            await window.initVisitPage(true);
+        } else if (typeof loadComponent === 'function') {
+            await loadComponent(pg, true);
+        }
+        window.markCxSyncedNow();
+    } catch (e) {
+        console.warn('Sync warning:', e);
+    } finally {
+        setTimeout(function() {
+            if (btn) {
+                btn.classList.remove('is-syncing');
+                btn.disabled = false;
+            }
+        }, 450);
     }
 };
 
@@ -963,7 +970,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.8';
+        var ver = window.APP_VER || '7.9';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
