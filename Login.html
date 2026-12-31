@@ -1,67 +1,135 @@
 <div class="login-wrapper" id="loginScreen">
-  <div class="login-card text-center">
-    
-    <!-- 🌟 Alert Banner สำหรับแจ้งเตือนเมื่อ Session หมดอายุ (Idle Timeout) -->
-    <div id="loginAlertBanner" class="d-none mb-3"></div>
+  <div class="login-stage">
+    <div class="login-card text-center">
 
-    <!-- Brand Icon -->
-    <div class="login-brand-icon">
-      <i class="fa-solid fa-user-lock fs-2"></i>
+      <!-- Alert Banner (Session expired / Validation / Error) -->
+      <div id="loginAlertBanner" class="d-none mb-3 text-start"></div>
+
+      <!-- Soft Pastel Medical Brand Icon (matches header logo in v7.19) -->
+      <div class="login-brand-icon" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 28 28" fill="none">
+          <path d="M10 8.2V6.1A2.1 2.1 0 0 1 12.1 4h3.8A2.1 2.1 0 0 1 18 6.1v2.1" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round"/>
+          <rect x="2.8" y="8.2" width="22.4" height="15.8" rx="4.2" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+          <path d="M3.5 12.4a21 21 0 0 0 21 0" stroke="#bae6fd" stroke-width="1.5"/>
+          <circle cx="14" cy="16.4" r="4.8" fill="#d1fae5" stroke="#34d399" stroke-width="1.2"/>
+          <path d="M14 13.6v5.6M11.2 16.4h5.6" stroke="#059669" stroke-width="2.3" stroke-linecap="round"/>
+          <circle cx="21.4" cy="11.4" r="1.8" fill="#f59e0b" stroke="#ffffff" stroke-width="0.8"/>
+        </svg>
+      </div>
+
+      <!-- Two-tone PharmaPulse Wordmark -->
+      <h3 class="login-title mb-1">Pharma<span class="login-title-accent">Pulse</span></h3>
+      <p class="login-subtitle">Please log in with your company email</p>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+
+        <!-- Email Field -->
+        <div class="text-start mb-3">
+          <label class="login-label" for="loginEmail">Email</label>
+          <div class="input-group login-input-group">
+            <span class="input-group-text login-input-icon">
+              <i class="fa-regular fa-envelope"></i>
+            </span>
+            <input type="email" class="form-control login-input" id="loginEmail" placeholder="name@roche.com" autocomplete="username" required>
+          </div>
+        </div>
+
+        <!-- Password Field with Show/Hide Toggle -->
+        <div class="text-start mb-3">
+          <label class="login-label" for="loginPassword">Password</label>
+          <div class="input-group login-input-group">
+            <span class="input-group-text login-input-icon">
+              <i class="fa-solid fa-lock"></i>
+            </span>
+            <input type="password" class="form-control login-input" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
+            <button type="button" class="login-pw-toggle" id="btnToggleLoginPw" onclick="window.toggleLoginPassword()" title="Show password" aria-label="Show password">
+              <i class="fa-regular fa-eye" id="loginPwToggleIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Submit Pill Button -->
+        <button type="submit" class="btn btn-primary w-100 btn-login-submit" id="btnLoginBtn">
+          <span>Log In</span>
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+        </button>
+
+        <!-- Footer Links -->
+        <div class="login-footer-row">
+          <a href="#" class="login-footer-link" onclick="window.handleLoginHelpLink('forgot'); return false;">
+            <i class="fa-regular fa-circle-question"></i>
+            <span>Forgot Password</span>
+          </a>
+          <span class="login-footer-sep" aria-hidden="true"></span>
+          <a href="#" class="login-footer-link" onclick="window.handleLoginHelpLink('change'); return false;">
+            <i class="fa-solid fa-key"></i>
+            <span>Change Password</span>
+          </a>
+        </div>
+
+      </form>
     </div>
 
-    <!-- Title & Subtitle -->
-    <h3 class="login-title mb-1">CRM System</h3>
-    <p class="login-subtitle">Please log in with your company email</p>
-
-    <!-- Login Form -->
-    <form id="loginForm" onsubmit="handleLogin(event)">
-      
-      <!-- Email Field -->
-      <div class="text-start mb-3">
-        <label class="login-label">Email</label>
-        <div class="input-group login-input-group">
-          <span class="input-group-text login-input-icon">
-            <i class="fa-solid fa-envelope"></i>
-          </span>
-          <input type="email" class="form-control login-input" id="loginEmail" placeholder="name@roche.com" required>
-        </div>
-      </div>
-
-      <!-- Password Field -->
-      <div class="text-start mb-4">
-        <label class="login-label">Password</label>
-        <div class="input-group login-input-group">
-          <span class="input-group-text login-input-icon">
-            <i class="fa-solid fa-key"></i>
-          </span>
-          <input type="password" class="form-control login-input" id="loginPassword" placeholder="••••••••" required>
-        </div>
-      </div>
-
-      <!-- Submit Button -->
-      <button type="submit" class="btn btn-primary w-100 btn-login-submit mb-4" id="btnLoginBtn">
-        Log In
-      </button>
-
-      <!-- Footer Links -->
-      <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-        <a href="#" class="login-footer-link" onclick="(window.customAlert ? window.customAlert('โปรดติดต่อ Admin เพื่อขอรีเซ็ตรหัสผ่าน', 'info') : null); return false;">
-          <i class="fa-solid fa-file-signature me-1"></i> Forgot Password
-        </a>
-        <a href="#" class="login-footer-link" onclick="(window.customAlert ? window.customAlert('ฟังก์ชั่นนี้อยู่ระหว่างการพัฒนา', 'info') : null); return false;">
-          <i class="fa-solid fa-key me-1"></i> Change Password
-        </a>
-      </div>
-
-    </form>
+    <!-- Subtle Grounding Caption below Card -->
+    <div class="login-meta-caption">
+      <span>Field Activity &amp; Relationship Tracker</span>
+      <span class="login-meta-dot" aria-hidden="true">&middot;</span>
+      <span>v7.20</span>
+    </div>
   </div>
 </div>
 
 <script>
+  function showLoginInlineAlert(message, tone) {
+    const banner = document.getElementById('loginAlertBanner');
+    if (!banner) return;
+    const t = tone || 'danger';
+    const iconCls = (t === 'warning')
+      ? 'fa-clock-rotate-left'
+      : ((t === 'info') ? 'fa-circle-info' : 'fa-circle-exclamation');
+    banner.className = 'login-alert-banner is-' + t + ' text-start mb-3 fade-in-up';
+    banner.removeAttribute('style');
+    banner.innerHTML = '<i class="fa-solid ' + iconCls + '"></i><span>' + message + '</span>';
+  }
+
+  function clearLoginInlineAlert() {
+    const banner = document.getElementById('loginAlertBanner');
+    if (!banner) return;
+    banner.className = 'd-none mb-3 text-start';
+    banner.innerHTML = '';
+  }
+
+  function toggleLoginPassword() {
+    const input = document.getElementById('loginPassword');
+    const icon = document.getElementById('loginPwToggleIcon');
+    const btn = document.getElementById('btnToggleLoginPw');
+    if (!input || !icon) return;
+    const willShow = (input.type === 'password');
+    input.type = willShow ? 'text' : 'password';
+    icon.className = willShow ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    if (btn) {
+      const tip = willShow ? 'Hide password' : 'Show password';
+      btn.setAttribute('title', tip);
+      btn.setAttribute('aria-label', tip);
+    }
+  }
+
+  function handleLoginHelpLink(kind) {
+    const msg = (kind === 'forgot')
+      ? 'โปรดติดต่อ Admin เพื่อขอรีเซ็ตรหัสผ่าน'
+      : 'ฟังก์ชันเปลี่ยนรหัสผ่านอยู่ระหว่างการพัฒนา';
+    if (typeof window.customAlert === 'function') {
+      window.customAlert(msg, 'info');
+    } else {
+      showLoginInlineAlert(msg, 'info');
+    }
+  }
+
   async function handleLogin(e) {
     e.preventDefault();
     e.stopPropagation();
-    
+
     const btn = document.getElementById('btnLoginBtn');
     const emailInput = document.getElementById('loginEmail');
     const passInput = document.getElementById('loginPassword');
@@ -72,36 +140,41 @@
     const password = passInput.value.trim();
 
     if (!email || !password) {
-      (window.customAlert ? window.customAlert("⚠️ กรุณากรอก Email และ Password ให้ครบถ้วน", "warning") : console.warn("⚠️ กรุณากรอก Email และ Password ให้ครบถ้วน"));
+      showLoginInlineAlert('กรุณากรอก Email และ Password ให้ครบถ้วน', 'warning');
       return;
     }
 
+    clearLoginInlineAlert();
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Logging in...';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Logging in...</span>';
+
+    const resetBtn = () => {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Log In</span><i class="fa-solid fa-arrow-right-to-bracket"></i>';
+    };
 
     const sb = window.supabaseClient || window.supabase || (typeof supabase !== 'undefined' ? supabase : null);
 
     if (!sb) {
-      alert("❌ ไม่พบการเชื่อมต่อฐานข้อมูล Supabase (กรุณาเช็ก config.js)");
-      btn.disabled = false;
-      btn.innerHTML = 'Log In';
+      showLoginInlineAlert('ไม่พบการเชื่อมต่อฐานข้อมูล Supabase (กรุณาเช็ก config.js)', 'danger');
+      resetBtn();
       return;
     }
 
     try {
-      // 🌟 1. เข้าสู่ระบบด้วยระบบ Security ของ Supabase Auth
+      // 1. เข้าสู่ระบบด้วย Supabase Auth
       const { data: authData, error: authError } = await sb.auth.signInWithPassword({
         email: email,
         password: password
       });
 
       if (authError) {
-        throw new Error("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+        throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
       }
 
       const authUserId = authData.user.id;
 
-      // 🌟 2. ดึงข้อมูล Profile ตาม UUID ที่ได้
+      // 2. ดึงข้อมูล Profile ตาม UUID ที่ได้
       const { data: profile, error: profileError } = await sb
         .from('Rep_Users')
         .select('*')
@@ -112,9 +185,8 @@
       if (profileError) throw profileError;
 
       if (!profile) {
-        alert("❌ ไม่พบข้อมูลโปรไฟล์ หรือบัญชีถูกระงับ (ตรวจสอบ Rep_ID ให้ตรงกับ Auth UUID)");
-        btn.disabled = false;
-        btn.innerHTML = 'Log In';
+        showLoginInlineAlert('ไม่พบข้อมูลโปรไฟล์ หรือบัญชีถูกระงับ (ตรวจสอบ Rep_ID ให้ตรงกับ Auth UUID)', 'danger');
+        resetBtn();
         return;
       }
 
@@ -128,14 +200,14 @@
       sessionStorage.setItem('crmUser', JSON.stringify(profile));
       sessionStorage.setItem('loginTime', Date.now().toString());
 
-      // 5. บันทึก Role
+      // 5. บันทึก Role & Scope
       const roleUpper = String(profile.Role || '').trim().toUpperCase();
       sessionStorage.setItem('userRole', roleUpper);
       if (profile.BU_ID) sessionStorage.setItem('userBuId', profile.BU_ID);
       if (profile.Team_ID) sessionStorage.setItem('userTeamId', profile.Team_ID);
       if (profile.Territory_ID) sessionStorage.setItem('userTerritoryId', profile.Territory_ID);
 
-      // 6. โหลด Product Manager
+      // 6. โหลด Product Manager Products
       if (roleUpper.includes('PRODUCT MANAGER') || roleUpper === 'PM') {
         const { data: pmProds } = await sb.from('Rep_Products').select('Product_ID').eq('Rep_ID', profile.Rep_ID).eq('Status', 'Active');
         if (pmProds) sessionStorage.setItem('pmProducts', JSON.stringify(pmProds.map(p => p.Product_ID)));
@@ -144,39 +216,40 @@
       // 7. บันทึก Log
       if (typeof saveUserLog === 'function') saveUserLog(profile, 'Login', '-');
 
-   
-     // 🌟 8. สลับหน้าจอไปยังระบบ และสั่งเริ่มดึงข้อมูล
+      // 8. สลับหน้าจอไปยังระบบ และสั่งเริ่มดึงข้อมูล
       if (typeof checkSession === 'function' || typeof window.checkSession === 'function') {
-        
-        // 1. สั่งโหลดโครงสร้างหน้าเว็บ (ManageVisits.html)
         if (typeof checkSession === 'function') {
-           checkSession();
+          checkSession();
         } else {
-           window.checkSession();
+          window.checkSession();
         }
-        
-        // 2. ตัวดักจับอัจฉริยะ: รอจนกว่าหน้าเว็บจะประกอบร่างเสร็จ แล้วค่อยสั่งสตาร์ทข้อมูล
-        var checkExist = setInterval(function() {
-           // เช็คว่าหน้า ManageVisits โผล่มาในระบบหรือยัง
-           if (document.getElementById('filterVisitStatus')) {
-              clearInterval(checkExist); // หยุดรอ
-              if (typeof window.initVisitPage === 'function') {
-                 window.initVisitPage(true); // สั่งดึงข้อมูลจาก Database!
-              }
-           }
-        }, 100); // เช็คทุกๆ 0.1 วินาที
 
+        let waitTicks = 0;
+        const checkExist = setInterval(function() {
+          waitTicks++;
+          if (document.getElementById('filterVisitStatus')) {
+            clearInterval(checkExist);
+            if (typeof window.initVisitPage === 'function') {
+              window.initVisitPage(true);
+            }
+          } else if (waitTicks > 100) {
+            clearInterval(checkExist);
+          }
+        }, 100);
       } else {
         window.location.reload();
       }
 
     } catch (err) {
-      console.error("Login Error:", err);
-      (window.customAlert ? window.customAlert("❌ " + err.message, "warning") : console.warn("❌ " + err.message));
-      btn.disabled = false;
-      btn.innerHTML = 'Log In';
+      console.error('Login Error:', err);
+      showLoginInlineAlert(err.message || 'ไม่สามารถเข้าสู่ระบบได้', 'danger');
+      resetBtn();
     }
   }
 
+  window.showLoginInlineAlert = showLoginInlineAlert;
+  window.clearLoginInlineAlert = clearLoginInlineAlert;
+  window.toggleLoginPassword = toggleLoginPassword;
+  window.handleLoginHelpLink = handleLoginHelpLink;
   window.handleLogin = handleLogin;
 </script>
