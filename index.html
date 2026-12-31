@@ -12,8 +12,11 @@
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  
-  <!-- ดึง CSS หลักสำหรับคุมธีมทั้งระบบ (v7.21 CX Smart Planner Layout Fix) -->
-  <link rel="stylesheet" href="assets/css/style.css?v=7.21">
+  <!-- Single Source of Truth: แก้เลขเวอร์ชันบรรทัดเดียวที่นี่เพื่อบังคับล้าง Cache ทั้งระบบ -->
+  <script>
+    window.APP_VER = '7.23';
+    document.write('<link rel="stylesheet" href="assets/css/style.css?v=' + encodeURIComponent(window.APP_VER) + '">');
+  </script>
 
   <style>
     body {
@@ -33,7 +36,7 @@
   <div id="appContainer">
     <div class="cx-shell-root">
 
-      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style v7.21) -->
+      <!-- 📌 1. SLIM TOP HEADER BAND (CX Smart Planner Style) -->
       <header class="cx-hdr-band" id="mainNavbar">
         <div class="cx-hdr">
           <div class="cx-hdr-left">
@@ -66,7 +69,7 @@
           </div>
 
           <div class="cx-hdr-right">
-            <!-- Clean Top-Bar Date & Single Global Sync Button (v7.21 — zero duplicates) -->
+            <!-- Clean Top-Bar Date & Single Global Sync Button (zero duplicates) -->
             <div class="cx-hdr-ctx-strip d-flex" id="cxHdrContextStrip">
               <span class="cx-hdr-chip cx-chip-date d-none d-lg-inline-flex" id="cxHdrDateChip" title="Today">
                 <i class="fa-regular fa-calendar"></i>
@@ -211,8 +214,8 @@
             <!-- Compact Live Status / Version Chip -->
             <div class="cx-rail-meta" id="cxRailStatusChip" title="Connection Status &amp; App Version">
               <span class="cx-status-dot is-online" id="cxRailNetDot"></span>
-              <span class="cx-rail-meta-short">v7.21</span>
-              <span class="cx-rail-meta-full">Online &middot; v7.21</span>
+              <span class="cx-rail-meta-short" id="cxRailVerShort"></span>
+              <span class="cx-rail-meta-full">Online</span>
             </div>
 
             <!-- Expand / Collapse Toggle Pill -->
@@ -237,12 +240,22 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
   
-  <!-- โหลดสคริปต์ภายในโปรเจกต์ (บังคับ ?v=7.21 เคลียร์ Cache) -->
-  <script src="assets/js/config.js?v=7.21"></script>
-  <script src="assets/js/utils.js?v=7.21"></script>
-  <script src="assets/js/i18n.js?v=7.21"></script>
-  <script src="assets/js/app.js?v=7.21"></script>
-  <script src="assets/js/cx-table-filter.js?v=7.21"></script>  
+  <!-- โหลดสคริปต์ภายในโปรเจกต์ (ต่อท้าย ?v= จาก window.APP_VER ด้านบนอัตโนมัติ) -->
+  <script>
+    (function() {
+      var v = encodeURIComponent(window.APP_VER || '');
+      var qs = v ? ('?v=' + v) : '';
+      [
+        'assets/js/config.js',
+        'assets/js/utils.js',
+        'assets/js/i18n.js',
+        'assets/js/app.js',
+        'assets/js/cx-table-filter.js'
+      ].forEach(function(src) {
+        document.write('<script src="' + src + qs + '"><\/script>');
+      });
+    })();
+  </script>  
 
 </body>
 </html>
