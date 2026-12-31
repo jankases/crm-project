@@ -7256,7 +7256,7 @@ table.cx-grouped-table td.cx-td-hosp {
   color: #9f1239 !important;
 }
 
-#visitFilterZoneGroup button[onclick*="btnAdvFilterDropdown"] {
+#visitFilterZoneGroup button[onclick*="btnAdvFilterDropdown"]:not(.btn-close) {
   height: 34px !important;
   min-height: 34px !important;
   padding: 0 16px !important;
@@ -7268,7 +7268,7 @@ table.cx-grouped-table td.cx-td-hosp {
   font-weight: 700 !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
 }
-#visitFilterZoneGroup button[onclick*="btnAdvFilterDropdown"]:hover {
+#visitFilterZoneGroup button[onclick*="btnAdvFilterDropdown"]:not(.btn-close):hover {
   background: #f1f5f9 !important;
   color: #0f172a !important;
 }
@@ -7873,4 +7873,432 @@ body.cx-density-comfy .cx-doc-rep-sub {
     width: auto !important;
     min-width: 140px !important;
   }
+}
+
+
+/* ============================================================================
+   ✨ v7.18 ONE-CLICK RESET PILL + ADV FILTER HEADER CLIP & CLOSE '×' FIX
+   - Fixes Bootstrap .row negative margin-top (--bs-gutter-y) slicing off
+     "Employee / Sales Rep [All | Clear]" & "Area / Team [All | Clear]"
+   - Restores crisp '×' close icon on #visitFilterZoneGroup .btn-close
+     (calm slate at rest, soft-rose highlight on hover — cohesive with Clear all)
+   - Adds soft-rose one-click toolbar Reset pill beside #btnAdvFilterDropdown
+     (appears ONLY when any Visit filter is active; zero Export button clutter)
+   ============================================================================ */
+
+/* --- 1. FIX CLIPPED 2-COL HEADERS ("Employee / Sales Rep" & "Area / Team") --- */
+#visitFilterZoneGroup > div:nth-child(2) {
+  padding: 12px 16px 14px 16px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+#visitFilterZoneGroup .cx-adv-2col {
+  --bs-gutter-x: 0px !important;
+  --bs-gutter-y: 0px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-top: 0 !important;
+}
+
+#visitFilterZoneGroup .cx-adv-2col > .cx-adv-keep-col {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+#visitFilterZoneGroup .cx-adv-keep-col > div:first-child {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  margin-bottom: 7px !important;
+  min-height: 22px !important;
+}
+#visitFilterZoneGroup .cx-adv-keep-col > div:first-child label {
+  margin-bottom: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* --- 2. FIX INVISIBLE TOP-RIGHT CLOSE BUTTON (.btn-close) --- */
+#visitFilterZoneGroup > div:first-child .btn-close {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 13px 13px !important;
+  opacity: 0.9 !important;
+  box-shadow: none !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease !important;
+}
+
+#visitFilterZoneGroup > div:first-child .btn-close:hover {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23be123c' stroke-width='2.1' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") !important;
+  opacity: 1 !important;
+  transform: scale(1.04);
+}
+
+#visitFilterZoneGroup > div:first-child .btn-close:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16) !important;
+}
+
+/* --- 3. ONE-CLICK VISIT LOGS RESET PILL --- */
+.cx-btn-visit-reset {
+  height: 35px !important;
+  min-height: 35px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 2px rgba(190, 18, 60, 0.06) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.14s ease !important;
+  animation: cxResetFadeIn 0.16s ease-out;
+}
+
+.cx-btn-visit-reset i {
+  font-size: 0.74rem !important;
+  line-height: 1 !important;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cx-btn-visit-reset:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+  box-shadow: 0 2px 6px rgba(190, 18, 60, 0.12) !important;
+}
+
+.cx-btn-visit-reset:hover i {
+  transform: rotate(-180deg);
+}
+
+.cx-btn-visit-reset:active {
+  transform: scale(0.95);
+}
+
+@keyframes cxResetFadeIn {
+  from { opacity: 0; transform: translateX(4px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@media (max-width: 1199.98px) {
+  .cx-btn-visit-reset {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 14px !important;
+  }
+}
+
+
+/* ============================================================================
+   ✨ v7.19 DOCTORS ENHANCEMENTS (CONSENT + LAST VISIT + TYPE + +N HOSP + +VISIT)
+   - Static non-RPC Title Case headers for Consent & Last Visit
+   - Compact Doctor Type sub-line beneath Specialty badge
+   - Subtle '+N' secondary workplaces chip beside Primary Hospital
+   - PDPA Consent pill (OK / 1/2 / Missing) + Last Visit relative age & date
+   - Hover-revealed '+ Visit' quick shortcut (always gently visible on touch)
+   - Doctors Reset pill styled identically to Visit Logs v7.18 soft-rose pill
+   - Protects colspan empty/error rows from last-child narrow width rule
+   ============================================================================ */
+
+/* Prevent last-child arrow width from crushing single-cell colspan empty/error rows */
+table.cx-grouped-table tbody tr td[colspan] {
+  width: auto !important;
+  max-width: none !important;
+}
+
+/* Static Title Case column header (Consent / Last Visit) */
+table.cx-grouped-table thead th.cx-th-static {
+  font-size: 0.785rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  letter-spacing: 0.06px !important;
+  text-transform: none !important;
+  cursor: default !important;
+  user-select: none;
+}
+
+/* Re-balance Doctors column widths for 8 clean columns on 1280px+ laptops */
+#doctorListView table.cx-grouped-table thead th[data-cx-col="doctor_en"] {
+  width: 19% !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="doctor_th"] {
+  width: 17% !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="specialty"] {
+  width: 14% !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="hospital"] {
+  width: 21% !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="status"] {
+  width: 148px !important;
+  min-width: 136px !important;
+}
+#doctorListView table.cx-grouped-table thead th.cx-th-doc-actions,
+#doctorListView table.cx-grouped-table tbody tr td.cx-doc-act-td:not([colspan]) {
+  width: 72px !important;
+  min-width: 72px !important;
+  padding-left: 4px !important;
+  padding-right: 8px !important;
+}
+
+/* Shorter hospital truncation slightly inside 8-col Doctors table so +N chip fits cleanly */
+#doctorListView table.cx-grouped-table td.cx-td-hosp {
+  max-width: 245px !important;
+}
+#doctorListView .cx-hosp-cell-inner {
+  max-width: 235px !important;
+  gap: 5px !important;
+}
+#doctorListView .cx-hosp-ellipsis {
+  max-width: 204px !important;
+}
+
+/* Specialty + Doctor Type compact vertical stack */
+.cx-doc-spec-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+}
+.cx-doc-type-sub {
+  font-size: 0.655rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: #64748b;
+  max-width: 148px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Secondary workplaces '+1', '+2' pill chip */
+.cx-wp-more-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f1f5fa;
+  border: 1px solid #d7e2ef;
+  color: #475569;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: help;
+}
+.cx-wp-more-chip:hover {
+  background: #e0edff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+/* Compact PDPA Consent Pill */
+.cx-consent-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: help;
+}
+.cx-consent-pill i {
+  font-size: 0.66rem;
+  line-height: 1;
+}
+.cx-consent-pill.is-ok {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+.cx-consent-pill.is-partial {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+.cx-consent-pill.is-missing {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+/* Last Visit Cell (relative age + subtle short date) */
+.cx-lv-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  gap: 1px;
+  cursor: help;
+}
+.cx-lv-rel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cx-lv-rel.is-fresh   { color: #047857; }
+.cx-lv-rel.is-warm    { color: #b45309; }
+.cx-lv-rel.is-overdue { color: #be123c; }
+.cx-lv-rel.is-future  { color: #0369a1; }
+.cx-lv-rel.is-none    { color: #94a3b8; font-weight: 600; }
+.cx-lv-date {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+.cx-lv-loading {
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+}
+
+/* Quick '+ Visit' row shortcut + chevron container */
+.cx-doc-act-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+}
+
+.cx-row-add-visit-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #2563eb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.88);
+  transition: opacity 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+#doctorTableBody tr:hover .cx-row-add-visit-btn,
+#doctorTableBody tr:focus-within .cx-row-add-visit-btn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.cx-row-add-visit-btn:hover {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  transform: scale(1.1) rotate(90deg) !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+}
+
+.cx-row-add-visit-btn:active {
+  transform: scale(0.92) !important;
+}
+
+.cx-doc-chev-link {
+  color: #94a3b8;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  font-size: 0.85rem;
+}
+#doctorTableBody tr:hover .cx-doc-chev-link {
+  color: #2563eb;
+}
+
+/* Soft-rose Reset pill styling for Doctors toolbar (matches Visit Logs v7.18) */
+#doctorFilterZoneGroup .cx-btn-clear-flt.cx-btn-doc-reset {
+  height: 35px !important;
+  min-height: 35px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  box-shadow: 0 1px 2px rgba(190, 18, 60, 0.06) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.14s ease !important;
+}
+#doctorFilterZoneGroup .cx-btn-clear-flt.cx-btn-doc-reset i {
+  font-size: 0.74rem !important;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#doctorFilterZoneGroup .cx-btn-clear-flt.cx-btn-doc-reset:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+#doctorFilterZoneGroup .cx-btn-clear-flt.cx-btn-doc-reset:hover i {
+  transform: rotate(-180deg);
+}
+
+/* Always show quick '+ Visit' gently on touch devices (iPad / phone have no hover) */
+@media (hover: none) and (pointer: coarse), (max-width: 1199.98px) {
+  .cx-row-add-visit-btn {
+    opacity: 0.92 !important;
+    transform: scale(1) !important;
+    width: 28px;
+    height: 28px;
+  }
+  #doctorListView table.cx-grouped-table thead th.cx-th-doc-actions,
+  #doctorListView table.cx-grouped-table tbody tr td.cx-doc-act-td:not([colspan]) {
+    width: 76px !important;
+    min-width: 76px !important;
+  }
+  #doctorFilterZoneGroup .cx-btn-clear-flt.cx-btn-doc-reset {
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+}
+
+/* Slightly wider Doctor EN/TH truncation limit fits cleanly in 1280px+ */
+#doctorListView .cx-doc-en-link {
+  max-width: 220px;
+}
+#doctorListView .cx-doc-th-cell {
+  max-width: 196px;
 }
