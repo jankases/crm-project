@@ -1011,7 +1011,7 @@ window.syncCxTopbarActionButtons = function() {
             selector: '.cx-page-topbar button[onclick*="openAddVisitView"]',
             cls: 'cx-btn-plus-primary',
             label: isEN ? 'Visit' : 'เยี่ยมใหม่',
-            title: isEN ? 'Add New Visit' : 'สร้างบันทึกเยี่ยมใหม่'
+            title: isEN ? 'Add Visit' : 'บันทึกเยี่ยมใหม่'
         },
         {
             selector: '.cx-page-topbar button[onclick*="openAddTotModal"]',
@@ -1023,7 +1023,7 @@ window.syncCxTopbarActionButtons = function() {
             selector: '.cx-page-topbar button[onclick*="openAddDoctorView"]',
             cls: 'cx-btn-plus-primary',
             label: isEN ? 'Doctor' : 'แพทย์ใหม่',
-            title: isEN ? 'Add New Doctor' : 'เพิ่มรายชื่อแพทย์ใหม่'
+            title: isEN ? 'Add Doctor' : 'เพิ่มแพทย์ใหม่'
         }
     ];
 
