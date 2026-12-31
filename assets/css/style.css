@@ -5660,3 +5660,355 @@ table.cx-grouped-table .badge-soft-product {
   .cx-pop-item { padding: 8px 8px; }
   .cx-pop-chk { width: 18px !important; height: 18px !important; }
 }
+
+
+/* ============================================================================
+   ✨ v7.8 BRAND HARMONY + HEADER LIVE STRIP + TOPBAR INSIGHTS + DENSITY TOGGLE
+   - Soft pastel medical logo matching multi-color left rail icons
+   - Brand pills (PHARMAPULSE + dynamic BU/Scope chip)
+   - Purposeful header context strip (Date / Pending Drafts / DCR / Sync)
+   - Inline Topbar Insight strip (Submission/Active Rate bar + One-tap Quick Filters)
+   - Hard single-line Hospital ellipsis (fixes 2-line wrap on long clinic names)
+   - Non-duplicated Compact/Comfy density toggle on left rail
+   ============================================================================ */
+
+/* 1. Soft Pastel Cohesive Brand Logo (replaces heavy dark blue brick) */
+.cx-logo-mark {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 58%, #ecfdf5 100%) !important;
+  border: 1px solid #bae6fd !important;
+  box-shadow: 0 2px 6px rgba(14, 165, 233, 0.14) !important;
+  color: #0284c7 !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+.cx-brand-link:hover .cx-logo-mark {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 4px 10px rgba(14, 165, 233, 0.22) !important;
+}
+
+.cx-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.cx-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  background: #e8f1ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 6px !important;
+  font-size: 0.61rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.5px !important;
+  padding: 2px 7px !important;
+  line-height: 1.2 !important;
+}
+
+.cx-scope-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+.cx-scope-badge.scope-indigo { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+.cx-scope-badge.scope-violet { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+.cx-scope-badge.scope-sky    { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+.cx-scope-badge.scope-teal   { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
+.cx-scope-badge.scope-mint   { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+
+/* 2. Purposeful Header Context Strip (fills header center-right whitespace) */
+.cx-hdr-ctx-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+}
+
+.cx-hdr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid #d8e2f0;
+  background: #ffffff;
+  color: #334155;
+  line-height: 1;
+  transition: all 0.14s ease;
+}
+.cx-chip-date i {
+  color: #0284c7;
+  font-size: 0.7rem;
+}
+.cx-chip-pending {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+  cursor: pointer;
+}
+.cx-chip-pending .cx-chip-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+.cx-chip-pending:hover {
+  background: #fef3c7;
+  transform: translateY(-1px);
+}
+.cx-chip-dcr {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #5b21b6;
+  cursor: pointer;
+}
+.cx-chip-dcr .cx-chip-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #7c3aed;
+}
+.cx-chip-dcr:hover {
+  background: #ede9fe;
+  transform: translateY(-1px);
+}
+
+.cx-hdr-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0284c7;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cx-hdr-sync-btn:hover {
+  background: #f0f9ff;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+/* 3. Inline Page Topbar Insight Strip (fills gap between KPI cards & action buttons) */
+.cx-topbar-insight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 8px 0 6px;
+  padding: 4px 10px;
+  height: 42px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #d7e2ef;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+  overflow: hidden;
+}
+
+.cx-rate-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 148px;
+  max-width: 215px;
+  flex: 1 1 168px;
+}
+.cx-rate-top {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.68rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cx-rate-lbl {
+  color: #475569;
+  font-weight: 700;
+}
+.cx-rate-pct {
+  color: #059669;
+  font-weight: 800;
+  font-size: 0.76rem;
+}
+.cx-rate-pct.is-blue {
+  color: #1d4ed8;
+}
+.cx-rate-sub {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.64rem;
+}
+.cx-rate-track {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.cx-rate-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+.cx-fill-emerald {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+.cx-fill-blue {
+  background: linear-gradient(90deg, #3b82f6 0%, #0ea5e9 100%);
+}
+
+.cx-qf-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+.cx-qf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid #d8e2f0;
+  background: #f8fafd;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.cx-qf-pill:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.cx-qf-pill.active {
+  background: #e0edff;
+  border-color: #60a5fa;
+  color: #1e40af;
+}
+.cx-qf-coach.active {
+  background: #ecfeff;
+  border-color: #22d3ee;
+  color: #0e7490;
+}
+.cx-qf-dcr {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #6d28d9;
+}
+.cx-qf-dcr.active,
+.cx-qf-dcr:hover {
+  background: #ede9fe;
+  border-color: #8b5cf6;
+  color: #4c1d95;
+}
+
+@media (max-width: 1279.98px) {
+  .cx-topbar-insight {
+    display: none !important;
+  }
+}
+
+/* 4. Non-duplicated Row Density Toggle on Left Rail */
+.cx-ic-density {
+  background: #eef2ff !important;
+  border: 1px solid #e0e7ff !important;
+}
+#cxDensityToggleBtn.is-comfy .cx-ic-density {
+  background: #ffffff !important;
+  border-color: #a5b4fc !important;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.16);
+}
+#cxDensityToggleBtn.is-comfy .cx-rail-lbl {
+  color: #4338ca !important;
+}
+
+body.cx-density-comfy table.cx-grouped-table tbody tr td {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+  line-height: 1.42 !important;
+}
+
+@media (max-width: 767.98px) {
+  #cxDensityToggleBtn {
+    display: none !important;
+  }
+}
+
+/* 5. HARD Single-Line Hospital Ellipsis Fix (prevents 2-line wrap in Chrome/Safari!) */
+table.cx-grouped-table td.cx-td-hosp {
+  width: 24% !important;
+  max-width: 265px !important;
+  white-space: nowrap !important;
+}
+.cx-hosp-cell-inner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+  max-width: 255px !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+}
+.cx-hosp-ellipsis {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex: 0 1 auto !important;
+  max-width: 230px !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+.cx-hosp-ellipsis > span {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.cx-hosp-cell-inner > span:not(.cx-hosp-ellipsis) {
+  flex: 0 0 auto !important;
+}
+
+@media (max-width: 1199.98px) {
+  table.cx-grouped-table td.cx-td-hosp {
+    max-width: 220px !important;
+  }
+  .cx-hosp-cell-inner {
+    max-width: 210px !important;
+  }
+  .cx-hosp-ellipsis {
+    max-width: 185px !important;
+  }
+}
