@@ -6012,3 +6012,119 @@ table.cx-grouped-table td.cx-td-hosp {
     max-width: 185px !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.9 LOGO PROPORTION & ZERO-DUPLICATE HEADER/TOPBAR POLISH
+   - Upgrades logo mark 34x34 -> 44x44px (30x30 SVG), dead-center over 80px rail
+   - Comfortable 58px header height matching visual weight of logo & left rail
+   - Removes duplicate in-page Refresh buttons (single global Sync in header)
+   - Subtle spin feedback & Last Synced timestamp beside header date
+   ============================================================================ */
+
+.cx-hdr {
+  min-height: 58px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+@media (min-width: 768px) {
+  /* 80px left rail center = 40px -> 18px left padding + 22px (half of 44px logo) = 40px */
+  .cx-hdr {
+    padding-left: 18px !important;
+  }
+}
+
+.cx-logo-mark {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 54%, #dcfce7 100%) !important;
+  border: 1.5px solid #93c5fd !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+.cx-logo-mark svg {
+  width: 30px !important;
+  height: 30px !important;
+  display: block !important;
+}
+
+.cx-hdr-left {
+  gap: 12px !important;
+}
+
+.cx-brand-title {
+  font-size: 1.06rem !important;
+  letter-spacing: -0.3px !important;
+}
+
+/* Mobile / narrow header keeps logo crisp & proportional */
+@media (max-width: 767.98px) {
+  .cx-hdr {
+    min-height: 54px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .cx-logo-mark {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+  }
+  .cx-logo-mark svg {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .cx-hdr-left {
+    gap: 8px !important;
+  }
+}
+
+/* Sync button spin feedback & calm timestamp */
+.cx-hdr-sync-btn {
+  height: 32px !important;
+  padding: 0 11px !important;
+  border-radius: 10px !important;
+  gap: 6px !important;
+}
+.cx-hdr-sync-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+.cx-hdr-sync-btn.is-syncing i {
+  animation: cxSyncSpin 0.7s linear infinite;
+}
+@keyframes cxSyncSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.cx-hdr-chip.cx-chip-date {
+  height: 32px !important;
+  padding: 0 11px !important;
+  color: #475569 !important;
+}
+.cx-hdr-sync-time {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+  margin-left: 2px;
+}
+
+/* Compact icon-only Sync on narrow screens (< 1200px) */
+@media (max-width: 1199.98px) {
+  .cx-hdr-sync-btn {
+    width: 32px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+}
+
+/* Hide redundant in-page Refresh icon buttons (single global Sync lives in header) */
+#btnRefreshVisits,
+#btnRefreshDoctors,
+.cx-page-topbar button.btn-premium-icon[onclick*="initVisitPage(true)"],
+.cx-page-topbar button.btn-premium-icon[onclick*="forceReloadDoctors"],
+.cx-page-topbar button.btn-premium-icon[title*="Refresh"] {
+  display: none !important;
+}
