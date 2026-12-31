@@ -8302,3 +8302,322 @@ table.cx-grouped-table thead th.cx-th-static {
 #doctorListView .cx-doc-th-cell {
   max-width: 196px;
 }
+
+
+/* ============================================================================
+   ✨ v7.20 PHARMAPULSE SOFT-PASTEL COMPACT LOGIN THEME
+   - Replaces heavy dark-navy backdrop & oversized 420x600px card with a calm,
+     airy pastel backdrop & sleek 376px compact card matching v7.19 workspace
+   - Soft pastel medical logo badge + two-tone PharmaPulse wordmark
+   - 42px rounded inputs, show/hide password eye toggle, clean Chrome autofill
+   - Pill-shaped soft-blue Log In button (42px) + cohesive pastel alert banner
+   ============================================================================ */
+
+.login-wrapper {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow-y: auto !important;
+  background-color: #eef3fa !important;
+  background-image:
+    radial-gradient(680px circle at 14% 18%, rgba(59, 130, 246, 0.13) 0%, rgba(59, 130, 246, 0) 62%),
+    radial-gradient(620px circle at 88% 82%, rgba(16, 185, 129, 0.10) 0%, rgba(16, 185, 129, 0) 58%),
+    radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    linear-gradient(180deg, #edf2f9 0%, #f5f8fd 55%, #eef3fa 100%) !important;
+  background-size: 100% 100%, 100% 100%, 24px 24px, 100% 100% !important;
+  z-index: 9999 !important;
+}
+
+.login-stage {
+  width: 100%;
+  max-width: 376px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto;
+}
+
+.login-card {
+  width: 100% !important;
+  max-width: 376px !important;
+  padding: 1.95rem 1.85rem 1.45rem 1.85rem !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid #d8e2f0 !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 20px 44px -20px rgba(15, 23, 42, 0.16),
+    0 4px 14px rgba(37, 99, 235, 0.06) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+/* Soft Pastel Logo Mark (scaled harmoniously from header .cx-logo-mark) */
+.login-brand-icon {
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 16px !important;
+  margin: 0 auto 0.95rem auto !important;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 54%, #dcfce7 100%) !important;
+  border: 1.5px solid #93c5fd !important;
+  color: #0284c7 !important;
+  box-shadow:
+    0 6px 16px -4px rgba(37, 99, 235, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+.login-brand-icon svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.login-title {
+  font-size: 1.44rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.4px !important;
+  color: #0f172a !important;
+  line-height: 1.15 !important;
+}
+
+.login-title .login-title-accent {
+  color: #2563eb !important;
+}
+
+.login-subtitle {
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  color: #64748b !important;
+  margin-top: 0.25rem !important;
+  margin-bottom: 1.4rem !important;
+}
+
+.login-label {
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin-bottom: 0.35rem !important;
+}
+
+/* Compact 42px rounded input group */
+.login-input-group {
+  min-height: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  border: 1px solid #d0dbe8 !important;
+  background-color: #ffffff !important;
+  overflow: hidden !important;
+  flex-wrap: nowrap !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.login-input-group:focus-within {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+.login-input-icon {
+  background: transparent !important;
+  border: none !important;
+  color: #94a3b8 !important;
+  padding: 0 0.25rem 0 0.85rem !important;
+  font-size: 0.84rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.login-input {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 0.65rem 0 0.45rem !important;
+  font-size: 0.88rem !important;
+  font-weight: 500 !important;
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.login-input::placeholder {
+  color: #94a3b8 !important;
+  font-weight: 400 !important;
+}
+
+/* Clean Chrome / Safari autofill background (no harsh bluish block) */
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 40px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.login-pw-toggle {
+  width: 38px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.login-pw-toggle:hover {
+  color: #2563eb;
+  background: #f0f9ff;
+}
+
+/* Pill-shaped Soft Blue Submit Button (matches + Visit / Apply) */
+.btn-login-submit {
+  height: 42px !important;
+  min-height: 42px !important;
+  margin-top: 0.35rem !important;
+  margin-bottom: 1.15rem !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  font-size: 0.89rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-shadow:
+    0 3px 10px rgba(37, 99, 235, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+  transition: all 0.16s ease !important;
+}
+
+.btn-login-submit:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #1d4ed8 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28) !important;
+}
+
+.btn-login-submit:active {
+  transform: translateY(0) scale(0.98) !important;
+}
+
+.btn-login-submit i {
+  font-size: 0.84rem;
+  transition: transform 0.16s ease;
+}
+
+.btn-login-submit:hover:not(:disabled) i {
+  transform: translateX(2px);
+}
+
+/* Inline Alert Banner inside Login Card (zero raw emojis) */
+.login-alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.38;
+  border: 1px solid transparent;
+}
+
+.login-alert-banner i {
+  margin-top: 2px;
+  font-size: 0.86rem;
+  flex-shrink: 0;
+}
+
+.login-alert-banner.is-danger {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #be123c;
+}
+
+.login-alert-banner.is-warning {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.login-alert-banner.is-info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+/* Compact Footer Links */
+.login-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e2eaf6;
+}
+
+.login-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  text-decoration: none !important;
+  padding: 2px 4px !important;
+  border-radius: 6px;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.login-footer-link:hover {
+  color: #2563eb !important;
+  background: #f0f9ff;
+}
+
+.login-footer-sep {
+  width: 1px;
+  height: 12px;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+/* Subtle Caption below Card */
+.login-meta-caption {
+  margin-top: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: #94a3b8;
+  letter-spacing: 0.1px;
+}
+
+.login-meta-dot {
+  color: #cbd5e1;
+  font-weight: 800;
+}
+
+/* Mobile & narrow phones */
+@media (max-width: 440px) {
+  .login-card {
+    padding: 1.6rem 1.35rem 1.25rem 1.35rem !important;
+    border-radius: 18px !important;
+  }
+  .login-footer-row {
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
