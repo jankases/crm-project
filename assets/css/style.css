@@ -6450,3 +6450,213 @@ table.cx-grouped-table td.cx-td-hosp {
     min-height: 42px !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.11 TITLE CASE HEADERS + HOVER/ACTIVE SORT ICON + OPTION A EVIDENCE ICONS
+   - Softens table headers from ALL CAPS -> calm Title Case matching KPIs & Pills
+   - Hides inactive ↕ sort indicator at rest; smoothly reveals on hover/focus or active sort
+   - Frameless, right-aligned, crisp-contrast evidence icons inside Doctor column
+     with soft pastel hover halos, localized tooltips & multi-item counts
+   - Adds ultra-subtle footer icon legend on desktop (>= 1200px) for instant clarity
+   ============================================================================ */
+
+/* --- 1. TITLE CASE TABLE HEADERS (Grouped & Standard Tables) --- */
+.table thead th,
+.table-custom-header,
+table.cx-grouped-table thead th,
+table.cx-grouped-table thead tr.cx-hdr-single th {
+  text-transform: none !important;
+  letter-spacing: 0.06px !important;
+  font-size: 0.785rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+}
+
+.cx-th-sort-btn {
+  text-transform: none !important;
+  letter-spacing: 0.06px !important;
+  font-size: 0.785rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  gap: 4px !important;
+}
+
+.cx-th-sort-btn:hover {
+  color: #0f172a !important;
+  background: rgba(148, 163, 184, 0.14) !important;
+}
+
+table.cx-grouped-table thead th.cx-th-sorted .cx-th-sort-btn {
+  color: #1d4ed8 !important;
+}
+
+/* --- 2. HIDE INACTIVE ↕ SORT ARROW (REVEAL ON HOVER / FOCUS / ACTIVE) --- */
+table.cx-grouped-table thead th .cx-sort-ico:not(.cx-sort-active) {
+  opacity: 0 !important;
+  width: 0 !important;
+  margin-left: -4px !important;
+  overflow: hidden !important;
+  transform: translateY(1px);
+  transition: opacity 0.15s ease, width 0.15s ease, margin-left 0.15s ease, transform 0.15s ease;
+}
+
+table.cx-grouped-table thead th:hover .cx-sort-ico:not(.cx-sort-active),
+table.cx-grouped-table thead .cx-th-sort-btn:focus-visible .cx-sort-ico:not(.cx-sort-active) {
+  opacity: 0.68 !important;
+  width: 11px !important;
+  margin-left: 0 !important;
+  transform: translateY(0);
+}
+
+table.cx-grouped-table thead th .cx-sort-ico.cx-sort-active {
+  opacity: 1 !important;
+  width: 11px !important;
+  margin-left: 0 !important;
+  color: #2563eb !important;
+  font-size: 0.7rem !important;
+}
+
+/* Soften resting filter caret so header breathes cleanly */
+.cx-th-flt-btn {
+  color: #94a3b8 !important;
+  opacity: 0.72;
+}
+table.cx-grouped-table thead th:hover .cx-th-flt-btn {
+  opacity: 1;
+  color: #475569 !important;
+}
+.cx-th-flt-btn:hover {
+  color: #1d4ed8 !important;
+  background: #dbeafe !important;
+  opacity: 1 !important;
+}
+.cx-th-flt-btn.cx-flt-active {
+  opacity: 1 !important;
+  color: #b45309 !important;
+  background: #fef3c7 !important;
+  border-color: #fcd34d !important;
+}
+
+/* --- 3. OPTION A: RIGHT-ALIGNED, FRAMELESS, THEME-MATCHED EVIDENCE ICONS --- */
+table.cx-grouped-table td.cx-td-doc,
+td.cx-td-doc {
+  min-width: 215px;
+  max-width: 270px;
+}
+
+.cx-doc-cell-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cx-doc-name-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block !important;
+}
+
+.cx-ev-strip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.cx-ev-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: transparent;
+  border: none;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: help;
+  transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+.cx-ev-ico:hover {
+  transform: scale(1.1);
+}
+
+.cx-ev-cnt {
+  font-size: 0.62rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.92;
+}
+
+/* Crisp readable domain colors matched to PharmaPulse soft-pastel palette */
+.cx-ev-coach { color: #0284c7; }
+.cx-ev-ico.cx-ev-coach:hover { background: #e0f2fe; }
+
+.cx-ev-att { color: #64748b; }
+.cx-ev-ico.cx-ev-att:hover { background: #eef2f6; }
+
+.cx-ev-sig { color: #059669; }
+.cx-ev-ico.cx-ev-sig:hover { background: #dcfce7; }
+
+.cx-ev-smp { color: #d97706; }
+.cx-ev-ico.cx-ev-smp:hover { background: #fef3c7; }
+
+/* Keep iPad touch spacing balanced */
+@media (max-width: 1199.98px) {
+  table.cx-grouped-table td.cx-td-doc,
+  td.cx-td-doc {
+    min-width: 185px;
+  }
+  .cx-ev-ico {
+    min-width: 22px;
+    height: 22px;
+    font-size: 0.82rem;
+  }
+  .cx-ev-strip {
+    gap: 2px;
+  }
+}
+
+/* --- 4. SUBTLE CENTERED FOOTER ICON LEGEND (VISIT LOGS, DESKTOP >= 1200px) --- */
+.cx-ev-legend {
+  align-items: center;
+  gap: 8px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #f1f5fa;
+  border: 1px solid #e2e8f0;
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.cx-ev-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: default;
+}
+
+.cx-ev-leg-item i {
+  font-size: 0.72rem;
+}
+
+.cx-ev-leg-sep {
+  color: #cbd5e1;
+  font-weight: 800;
+  user-select: none;
+}
