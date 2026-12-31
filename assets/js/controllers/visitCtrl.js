@@ -1289,6 +1289,7 @@ window.handleSaveTot = async function(e) {
     window.globalUsersList = window.VisitManagerCache.users || [];
     window.globalTeamList = window.VisitManagerCache.teams || window.globalTeamList || [];
     window.globalBuList = window.VisitManagerCache.bus || window.globalBuList || [];
+    if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
 
     var openFormEl = document.getElementById('visitFormView');
     var openVisitIdEl = document.getElementById('visitId');
@@ -1760,7 +1761,7 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
         }
         var allBus = window.globalBuList || [];
         if (allBus.length === 0) {
-            try { var { data: buData } = await sb.from('BU').select('*'); allBus = buData || []; window.globalBuList = allBus; } catch(e){}
+            try { var { data: buData } = await sb.from('BU').select('*'); allBus = buData || []; window.globalBuList = allBus; if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip(); } catch(e){}
         }
         var usersSource = window.globalUsersList || [];
         if (usersSource.length === 0) {
@@ -5230,6 +5231,7 @@ window.renderVisitFilters = function() {
         if (typeof window.initVisitDatePickers === 'function') window.initVisitDatePickers();
         if (typeof window.bindDoctorChangeForHistory === 'function') window.bindDoctorChangeForHistory();
         if (typeof setLanguage === 'function' && typeof currentLang !== 'undefined') setLanguage(currentLang);
+        if (typeof window.syncCxTopbarActionButtons === 'function') window.syncCxTopbarActionButtons();
 
     } catch(err) {
         console.error("Init Visits Failed:", err);
@@ -6708,6 +6710,36 @@ window.clearVisitFilters = function(e) {
     }, 50);
 };
 
+// ✨ v7.11 Subtle Footer Icon Legend for Visit Logs (zero clutter on rows)
+window.renderCxVisitEvidenceLegend = function() {
+    var footer = document.getElementById('visitPaginationContainer');
+    if (!footer) return;
+    var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+    var isEN = (appLang === 'en');
+    var leg = document.getElementById('cxVisitEvLegend');
+    if (!leg) {
+        leg = document.createElement('div');
+        leg.id = 'cxVisitEvLegend';
+        leg.className = 'cx-ev-legend d-none d-xl-inline-flex';
+        var navEl = footer.querySelector('nav');
+        if (navEl) footer.insertBefore(leg, navEl);
+        else footer.appendChild(leg);
+    }
+    var cfg = window.globalVisitConfigs || {};
+    var parts = [];
+    parts.push('<span class="cx-ev-leg-item" title="' + (isEN ? 'Coaching / Joint Visit' : 'ออกเยี่ยมร่วม / Coaching') + '"><i class="fa-solid fa-clipboard-user cx-ev-coach"></i><span>' + (isEN ? 'Coaching' : 'ร่วมเยี่ยม') + '</span></span>');
+    if (cfg.att !== false) {
+        parts.push('<span class="cx-ev-leg-item" title="' + (isEN ? 'Attachments' : 'ไฟล์แนบ') + '"><i class="fa-solid fa-paperclip cx-ev-att"></i><span>' + (isEN ? 'Files' : 'ไฟล์แนบ') + '</span></span>');
+    }
+    if (cfg.sig !== false) {
+        parts.push('<span class="cx-ev-leg-item" title="' + (isEN ? 'Doctor Signed' : 'แพทย์เซ็นรับรองแล้ว') + '"><i class="fa-solid fa-signature cx-ev-sig"></i><span>' + (isEN ? 'Signed' : 'เซ็นแล้ว') + '</span></span>');
+    }
+    if (cfg.samples !== false) {
+        parts.push('<span class="cx-ev-leg-item" title="' + (isEN ? 'Samples Given' : 'มอบตัวอย่าง') + '"><i class="fa-solid fa-gifts cx-ev-smp"></i><span>' + (isEN ? 'Samples' : 'ตัวอย่าง') + '</span></span>');
+    }
+    leg.innerHTML = parts.join('<span class="cx-ev-leg-sep" aria-hidden="true">&middot;</span>');
+};
+
 // 🎯 3. ฟังก์ชันวาดตาราง
 window.renderVisitTableServerSide = function() {
     var tbody = document.getElementById('visitTableBody');
@@ -6816,25 +6848,45 @@ window.renderVisitTableServerSide = function() {
      
         var evidenceBadges = '';
         if (v.Is_Coaching) {
-          evidenceBadges += ' <span class="badge badge-soft-info ms-1"><i class="fa-solid fa-clipboard-user text-info"></i></span>';
+          var coachTitle = (appLang === 'en') ? 'Coaching / Joint Visit' : 'ออกเยี่ยมร่วม / Coaching';
+          evidenceBadges += '<span class="cx-ev-ico cx-ev-coach" title="' + coachTitle + '" aria-label="' + coachTitle + '"><i class="fa-solid fa-clipboard-user"></i></span>';
         }
 
-        if (window.globalVisitConfigs && window.globalVisitConfigs.att !== false && v.Attachments && v.Attachments !== '[]' && v.Attachments !== '') {
-          evidenceBadges += ' <span class="badge badge-soft-secondary ms-1"><i class="fa-solid fa-paperclip text-secondary"></i></span>';
+        var rawAttStr = (v.Attachments == null) ? '' : (typeof v.Attachments === 'string' ? v.Attachments.trim() : '');
+        var attCount = 0;
+        if (window.globalVisitConfigs && window.globalVisitConfigs.att !== false && v.Attachments && rawAttStr !== '' && rawAttStr !== '[]' && rawAttStr !== 'null') {
+          try {
+            var parsedAtt = (typeof v.Attachments === 'string') ? JSON.parse(rawAttStr) : v.Attachments;
+            attCount = Array.isArray(parsedAtt) ? parsedAtt.length : 1;
+          } catch (eAtt) { attCount = 1; }
+        }
+        if (attCount > 0) {
+          var attUnit = (attCount > 1) ? ' files' : ' file';
+          var attTitle = (appLang === 'en')
+            ? ('Attachments (' + attCount + attUnit + ')')
+            : ('ไฟล์แนบ (' + attCount + ' ไฟล์)');
+          evidenceBadges += '<span class="cx-ev-ico cx-ev-att" title="' + attTitle + '" aria-label="' + attTitle + '"><i class="fa-solid fa-paperclip"></i>' + (attCount > 1 ? '<span class="cx-ev-cnt">' + attCount + '</span>' : '') + '</span>';
         }
 
-        if (window.globalVisitConfigs && window.globalVisitConfigs.sig !== false && v.Doctor_Signature) {
-          evidenceBadges += ' <span class="badge badge-soft-success ms-1"><i class="fa-solid fa-signature text-success"></i></span>';
+        if (window.globalVisitConfigs && window.globalVisitConfigs.sig !== false && v.Doctor_Signature && String(v.Doctor_Signature).trim() !== '' && String(v.Doctor_Signature).trim() !== 'null') {
+          var sigTitle = (appLang === 'en') ? 'Doctor Signed' : 'แพทย์เซ็นรับรองแล้ว';
+          evidenceBadges += '<span class="cx-ev-ico cx-ev-sig" title="' + sigTitle + '" aria-label="' + sigTitle + '"><i class="fa-solid fa-signature"></i></span>';
         }
 
         var sampleItems = (window._visitSampleIndex) ? (window._visitSampleIndex[cleanVid] || window._visitSampleIndex[rawVid] || []) : [];
         if (window.globalVisitConfigs && window.globalVisitConfigs.samples !== false && sampleItems && sampleItems.length > 0) {
-          evidenceBadges += ' <span class="badge badge-soft-warning ms-1"><i class="fa-solid fa-gifts text-warning"></i></span>';
+          var smpQtyTotal = sampleItems.reduce(function(acc, s) { return acc + (parseInt(s.Quantity, 10) || 1); }, 0);
+          var smpUnit = (sampleItems.length > 1) ? ' items, ' : ' item, ';
+          var smpTitle = (appLang === 'en')
+            ? ('Samples (' + sampleItems.length + smpUnit + smpQtyTotal + ' pcs)')
+            : ('มอบตัวอย่าง (' + sampleItems.length + ' รายการ, ' + smpQtyTotal + ' ชิ้น)');
+          evidenceBadges += '<span class="cx-ev-ico cx-ev-smp" title="' + smpTitle + '" aria-label="' + smpTitle + '"><i class="fa-solid fa-gifts"></i>' + (sampleItems.length > 1 ? '<span class="cx-ev-cnt">' + sampleItems.length + '</span>' : '') + '</span>';
         }
 
+        var docTitleAttr = String(docNameShow || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
         htmlBuffer += '<tr onclick="window.openEditVisitView(\'' + v.Visit_ID + '\')" style="cursor: pointer;">' +
           '<td class="text-center fw-bold"><a href="#" class="table-visit-link" onclick="event.stopPropagation(); window.openEditVisitView(\'' + v.Visit_ID + '\'); return false;">' + dateShow + '</a></td>' +
-          '<td class="text-start ps-3"><span class="table-doc-name">' + highlightedDoc + '</span>' + evidenceBadges + '</td>' +
+          '<td class="text-start ps-3 cx-td-doc"><div class="cx-doc-cell-inner"><span class="table-doc-name cx-doc-name-text" title="' + docTitleAttr + '">' + highlightedDoc + '</span>' + (evidenceBadges ? '<span class="cx-ev-strip">' + evidenceBadges + '</span>' : '') + '</div></td>' +
           '<td class="cx-td-hosp"><div class="cx-hosp-cell-inner"><span class="table-hosp-text cx-hosp-ellipsis" title="' + String(hospNameShow || '').replace(/"/g, '&quot;') + '"><i class="fa-solid fa-hospital"></i><span>' + highlightedHosp + '</span></span>' + distanceBadge + '</div></td>' +
           '<td>' + prodBadges + '</td>' +
           '<td><small class="text-secondary">' + highlightedPurpose + '</small></td>' +
@@ -6847,6 +6899,12 @@ window.renderVisitTableServerSide = function() {
     
     if (typeof window.renderPaginationControls === 'function') {
         window.renderPaginationControls(totalPages);
+    }
+    if (typeof window.renderCxVisitEvidenceLegend === 'function') {
+        window.renderCxVisitEvidenceLegend();
+    }
+    if (typeof window.syncCxTopbarActionButtons === 'function') {
+        window.syncCxTopbarActionButtons();
     }
 
     var searchInput = document.getElementById('smartSearchInput');
