@@ -7644,3 +7644,233 @@ table.cx-grouped-table thead th[data-cx-col="products"] .cx-th-inline {
     font-size: 1.02rem !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.17 DOCTORS PAGE v7.16 HARMONY + SUPERVISOR SALES REP SUB-LINE
+   - Soft-pastel toolbar & pill Clear button for Doctors page
+   - Left-aligned Doctor (TH) matching Doctor (EN) + wider Status col for DCR Pending
+   - Clean frameless FA status pills matching Visit Logs (zero raw emojis)
+   - Quiet Sales Rep + Area sub-line under Doctor name in Visit Logs (Supervisors only)
+   ============================================================================ */
+
+/* --- 1. DOCTORS INTEGRATED TOOLBAR (MATCHES v7.16 SOFT-PASTEL SYSTEM) --- */
+#doctorListZone .cx-integrated-toolbar,
+#doctorFilterZoneGroup.cx-integrated-toolbar {
+  background: #f8fbff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  padding: 8px 12px !important;
+}
+
+#doctorFilterZoneGroup.cx-integrated-toolbar .input-group,
+#doctorFilterZoneGroup.cx-integrated-toolbar .ts-control {
+  border-color: #d7e2ef !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  font-size: 0.82rem !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025) !important;
+}
+
+#doctorFilterZoneGroup.cx-integrated-toolbar .input-group:focus-within,
+#doctorFilterZoneGroup.cx-integrated-toolbar .ts-wrapper.focus .ts-control {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+/* Soft blue tonal chips inside Specialty / Type multi-selects */
+#doctorFilterZoneGroup.cx-integrated-toolbar .ts-wrapper.multi .ts-control > .item {
+  background: #e8f1ff !important;
+  border: 1px solid #c7dcff !important;
+  color: #1e40af !important;
+  border-radius: 999px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  padding: 1px 8px !important;
+  margin: 2px 3px 2px 0 !important;
+}
+
+/* Pill-shaped Clear filter button matching Advanced Filters 'Clear all' */
+#doctorFilterZoneGroup .cx-btn-clear-flt,
+.cx-btn-clear-flt {
+  border-radius: 999px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #475569 !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  padding: 0 14px !important;
+  gap: 5px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+#doctorFilterZoneGroup .cx-btn-clear-flt:hover,
+.cx-btn-clear-flt:hover {
+  background: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+
+/* --- 2. DOCTORS TABLE ALIGNMENT & STATUS + DCR PENDING PILLS --- */
+#doctorListView table.cx-grouped-table thead th[data-cx-col="doctor_th"] {
+  text-align: left !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="doctor_th"] .cx-th-inline {
+  justify-content: flex-start !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="status"] {
+  width: 196px !important;
+  min-width: 176px !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="specialty"] {
+  width: 14% !important;
+}
+#doctorListView table.cx-grouped-table thead th[data-cx-col="hospital"] {
+  width: 26% !important;
+}
+
+.cx-doc-en-link {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 250px;
+}
+
+.cx-doc-th-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 230px;
+  color: #334155 !important;
+}
+
+.cx-doc-status-stack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+table.cx-grouped-table .badge.cx-doc-dcr-pill {
+  background: #fef6df !important;
+  color: #9a5b08 !important;
+  border: 1px solid #fde293 !important;
+  border-radius: 999px !important;
+  cursor: help !important;
+  min-width: 0 !important;
+  padding: 3.5px 8px !important;
+}
+
+#doctorListView .cx-doc-status-stack .cx-tbl-status-pill {
+  min-width: 72px !important;
+}
+
+/* Balanced Doctors topbar KPI + Insight + Action pill row */
+#doctorListView .kpi-card-elevated {
+  min-width: 118px !important;
+}
+
+/* Keep Doctor Profile Visit History table status pills crisp */
+#doctorProfileView .badge.cx-tbl-status-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 3.5px 9px !important;
+  border-radius: 999px !important;
+  min-width: 82px !important;
+}
+
+/* --- 3. VISIT LOGS: QUIET SALES REP SUB-LINE FOR SUPERVISORS --- */
+.cx-doc-cell-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.cx-doc-rep-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+  font-size: 0.685rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: #64748b;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.cx-doc-rep-sub > i {
+  font-size: 0.62rem;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.cx-doc-rep-sub.is-me > i,
+.cx-doc-rep-sub.is-me .cx-rep-name {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.cx-rep-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.cx-rep-sep {
+  color: #cbd5e1;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.cx-rep-area {
+  color: #94a3b8;
+  font-size: 0.65rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.cx-rep-me-tag {
+  flex: 0 0 auto;
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: #e0edff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+}
+
+body.cx-density-comfy .cx-doc-rep-sub {
+  margin-top: 3px;
+  font-size: 0.71rem;
+  line-height: 1.25;
+}
+
+@media (max-width: 1199.98px) {
+  .cx-doc-en-link,
+  .cx-doc-th-cell {
+    max-width: 185px;
+  }
+  .cx-doc-status-stack {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  #doctorListView table.cx-grouped-table thead th[data-cx-col="status"] {
+    width: auto !important;
+    min-width: 140px !important;
+  }
+}
