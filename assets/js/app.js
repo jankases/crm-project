@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.19';
+window.APP_VER = '7.20';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -589,22 +589,21 @@ async function checkSession() {
         if (loginScreen) {
             loginScreen.classList.remove('d-none');
             loginScreen.classList.add('d-flex');
-            loginScreen.style.display = 'block';
-            
+            loginScreen.style.display = 'flex';
+
             const expireReason = sessionStorage.getItem('session_expired_reason');
             const alertBanner = document.getElementById('loginAlertBanner');
-            
+
             if (expireReason === 'idle_timeout' && alertBanner) {
                 const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-                const msgText = appLang === 'en' 
-                    ? '⏳ Session expired due to 30 mins of inactivity. Please log in again.' 
-                    : '⏳ หมดเวลาการเชื่อมต่อเนื่องจากไม่มีการใช้งานระบบเกิน 30 นาที กรุณาเข้าสู่ระบบใหม่อีกครั้ง';
-                
-                alertBanner.className = 'alert alert-warning border-0 shadow-xs text-start mb-4 py-2.5 px-3 fade-in-up';
-                alertBanner.style.borderRadius = '14px';
-                alertBanner.style.fontSize = '0.85rem';
-                alertBanner.innerHTML = `<div class="d-flex align-items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-warning fs-5"></i><span>${msgText}</span></div>`;
-                
+                const msgText = appLang === 'en'
+                    ? 'Session expired due to 30 mins of inactivity. Please log in again.'
+                    : 'หมดเวลาการเชื่อมต่อเนื่องจากไม่มีการใช้งานระบบเกิน 30 นาที กรุณาเข้าสู่ระบบใหม่อีกครั้ง';
+
+                alertBanner.className = 'login-alert-banner is-warning text-start mb-3 fade-in-up';
+                alertBanner.removeAttribute('style');
+                alertBanner.innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i><span>${msgText}</span>`;
+
                 sessionStorage.removeItem('session_expired_reason');
             }
         }
@@ -1093,7 +1092,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.19';
+        var ver = window.APP_VER || '7.20';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
