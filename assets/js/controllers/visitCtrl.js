@@ -916,10 +916,109 @@ window.updateStatCards = function(totalOrArray, pendingCount, submittedCount) {
 // ==========================================
 // ⛱️ 7. TOT MODAL (TIME OFF TERRITORY)
 // ==========================================
+// ✨ v7.22 PharmaPulse Soft-Pastel TOT Modal Polish (Status icon/tint + clean emojis + live sync)
+window.syncTotStatusVisual = function() {
+  var sel = document.getElementById('totStatus');
+  if (!sel) return;
+
+  // Strip raw emojis from <option> labels while keeping exact DB values intact
+  Array.prototype.forEach.call(sel.options, function(opt) {
+    var rawTxt = String(opt.textContent || '');
+    var cleanTxt = rawTxt.replace(/[\u2705\u23F3\u274C\u26AA\u{1F7E2}\u{1F7E1}\u{1F534}\uFE0F]/gu, '').trim();
+    if (cleanTxt && cleanTxt !== rawTxt) opt.textContent = cleanTxt;
+  });
+
+  // Wrap <select id="totStatus"> once in .cx-tot-status-wrap for crisp FA icon prefix
+  var wrap = sel.parentElement;
+  if (!wrap || !wrap.classList.contains('cx-tot-status-wrap')) {
+    wrap = document.createElement('div');
+    wrap.className = 'cx-tot-status-wrap';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+  }
+  var ico = wrap.querySelector('.cx-tot-status-ico');
+  if (!ico) {
+    ico = document.createElement('i');
+    ico.className = 'fa-solid fa-circle-check cx-tot-status-ico';
+    ico.setAttribute('aria-hidden', 'true');
+    wrap.insertBefore(ico, sel);
+  }
+
+  var valLow = String(sel.value || 'Approved').trim().toLowerCase();
+  wrap.classList.remove('is-approved', 'is-pending', 'is-rejected');
+  if (valLow.indexOf('pend') !== -1 || valLow.indexOf('wait') !== -1) {
+    wrap.classList.add('is-pending');
+    ico.className = 'fa-solid fa-hourglass-half cx-tot-status-ico';
+  } else if (valLow.indexOf('rej') !== -1 || valLow.indexOf('cancel') !== -1 || valLow.indexOf('deny') !== -1) {
+    wrap.classList.add('is-rejected');
+    ico.className = 'fa-solid fa-circle-xmark cx-tot-status-ico';
+  } else {
+    wrap.classList.add('is-approved');
+    ico.className = 'fa-solid fa-circle-check cx-tot-status-ico';
+  }
+
+  if (!sel.dataset.cxTotBound) {
+    sel.addEventListener('change', window.syncTotStatusVisual);
+    sel.dataset.cxTotBound = '1';
+  }
+};
+
+window.polishTotModalUI = function() {
+  var modal = document.getElementById('totModal');
+  if (!modal) return;
+  var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  var isEN = (appLang === 'en');
+
+  // Ensure crisp left-alignment on time inputs even if HTML carries text-center
+  ['totStartTime', 'totEndTime'].forEach(function(tid) {
+    var el = document.getElementById(tid);
+    if (el) el.classList.remove('text-center');
+  });
+
+  // Clean close button aria/tooltip
+  var closeBtn = modal.querySelector('.cx-tot-modal-header .btn-close, .modal-header .btn-close');
+  if (closeBtn) {
+    closeBtn.setAttribute('aria-label', isEN ? 'Close' : 'ปิด');
+    closeBtn.setAttribute('title', isEN ? 'Close' : 'ปิด');
+  }
+
+  // Keep subtitle synced neatly across EN / TH
+  var subEl = modal.querySelector('.cx-tot-modal-subtitle');
+  if (subEl) {
+    subEl.removeAttribute('data-i18n');
+    subEl.textContent = isEN ? 'Time Off Territory & Leave Management' : 'บันทึกเวลาออกนอกพื้นที่และวันลา';
+  }
+
+  // Ensure footer button labels stay crisp & pill-styled
+  var saveBtn = document.getElementById('saveTotBtn');
+  if (saveBtn && !saveBtn.disabled) {
+    saveBtn.classList.add('cx-tot-btn-save');
+    saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>' + (isEN ? 'Save' : 'บันทึก') + '</span>';
+  }
+  var delBtn = document.getElementById('btnDeleteTot');
+  if (delBtn) {
+    delBtn.classList.add('cx-tot-btn-delete');
+    delBtn.innerHTML = '<i class="fa-regular fa-trash-can"></i><span>' + (isEN ? 'Delete' : 'ลบ') + '</span>';
+  }
+  var cancelBtn = modal.querySelector('.cx-tot-modal-footer button[data-bs-dismiss="modal"], .modal-footer button[data-bs-dismiss="modal"]');
+  if (cancelBtn) {
+    cancelBtn.classList.add('cx-tot-btn-cancel');
+    cancelBtn.textContent = isEN ? 'Cancel' : 'ยกเลิก';
+  }
+
+  window.syncTotStatusVisual();
+};
+
 window.initTotModal = function() {
-  if (!window.totModalInstance) {
-      var el = document.getElementById('totModal');
-      if (el) window.totModalInstance = new bootstrap.Modal(el, { backdrop: 'static' });
+  var el = document.getElementById('totModal');
+  if (!window.totModalInstance && el) {
+      window.totModalInstance = new bootstrap.Modal(el, { backdrop: 'static' });
+  }
+  if (el && !el.dataset.cxTotShownBound) {
+      el.addEventListener('show.bs.modal', function() {
+          if (typeof window.polishTotModalUI === 'function') window.polishTotModalUI();
+      });
+      el.dataset.cxTotShownBound = '1';
   }
 };
 
@@ -927,7 +1026,8 @@ window.openAddTotModal = function() {
   var elId = document.getElementById('totId'); if(elId) elId.value = '';
   
   // 🌟 กำหนดวันที่ปัจจุบัน และสั่งตั้งค่าผ่าน Flatpickr เพื่อแสดงผลเป็น DD/MM/YYYY
-  var todayStr = new Date().toISOString().split('T')[0];
+  var _nowLocal = new Date();
+  var todayStr = _nowLocal.getFullYear() + '-' + String(_nowLocal.getMonth() + 1).padStart(2, '0') + '-' + String(_nowLocal.getDate()).padStart(2, '0');
   var elSd = document.getElementById('totStartDate'); if(elSd) elSd.value = todayStr;
   var elEd = document.getElementById('totEndDate'); if(elEd) elEd.value = todayStr;
   
@@ -949,6 +1049,7 @@ window.openAddTotModal = function() {
   if(titleEl) titleEl.innerHTML = '<span data-i18n="title_add_tot">' + (appLang === 'en' ? 'Add TOT' : 'บันทึกวันลา / TOT') + '</span>';
 
   window.initTotModal();
+  if (typeof window.polishTotModalUI === 'function') window.polishTotModalUI();
   if(window.totModalInstance) window.totModalInstance.show();
 };
 
@@ -995,6 +1096,7 @@ window.openEditTotModal = function(id) {
   if(titleEl) titleEl.innerHTML = '<span data-i18n="title_edit_tot">' + (appLang === 'en' ? 'Edit TOT' : 'แก้ไขบันทึก TOT') + '</span>';
   
   window.initTotModal();
+  if (typeof window.polishTotModalUI === 'function') window.polishTotModalUI();
   if(window.totModalInstance) window.totModalInstance.show();
 };
 
@@ -1022,7 +1124,8 @@ window.populateTotTypes = function() {
 window.handleSaveTot = async function(e) {
   e.preventDefault();
   var btn = document.getElementById('saveTotBtn');
-  if(btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'; }
+  var _totLangStart = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  if(btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>' + (_totLangStart === 'en' ? 'Saving...' : 'กำลังบันทึก...') + '</span>'; }
 
   var idEl = document.getElementById('totId'); var id = idEl ? idEl.value : '';
   var crmUser = null; try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch(err){}
@@ -5332,6 +5435,9 @@ window.updateLangUI = function() {
     }
     if (typeof window.polishAdvFilterPanelUI === 'function') {
         window.polishAdvFilterPanelUI();
+    }
+    if (typeof window.polishTotModalUI === 'function') {
+        window.polishTotModalUI();
     }
 };
 
