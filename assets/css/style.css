@@ -4823,3 +4823,563 @@ html, body {
     max-height: calc(100dvh - 16px) !important;
   }
 }
+
+
+/* ============================================================================
+   🎨 v7.6 CX SMART PLANNER THEME + 2-TIER GROUPED TABLE HEADER + EXCEL POPOVER
+   - Fixes sticky thead clipping row #1 (border-collapse: separate; border-spacing: 0)
+   - High-contrast 2-tier colored group banners (Slate / Royal Blue / Emerald)
+   - Crisp vertical column borders, zebra striping, breathable desktop & iPad rows
+   - Floating Excel-style column filter popover (never clipped by table container)
+   ============================================================================ */
+
+/* Sharper CX Smart Planner visual hierarchy */
+.kpi-card-elevated {
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+}
+.kpi-card-elevated.kpi-border-red {
+  border-left: 4px solid #dc2626 !important;
+}
+
+.cx-rail-btn.active {
+  background: linear-gradient(135deg, #0b3578 0%, #1482fa 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(20, 130, 250, 0.28) !important;
+}
+
+#visitListZone.cx-unified-card,
+#doctorListView .cx-unified-card {
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Table wrapper & scroll-padding so row #1 is never clipped under 2-tier sticky header */
+.cx-grouped-table-wrap {
+  scroll-padding-top: 66px !important;
+  border-top: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+}
+
+/* Separate border model fixes Chrome/Safari sticky thead slicing row #1 */
+table.cx-grouped-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Reset legacy pale header overrides inside grouped tables */
+table.cx-grouped-table thead th {
+  position: sticky !important;
+  text-transform: none !important;
+  letter-spacing: 0.15px !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+/* --- TIER 1: GROUP BANNER ROW (top: 0, fixed 28px height) --- */
+table.cx-grouped-table thead tr.cx-hdr-group-row th {
+  top: 0 !important;
+  z-index: 12 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  padding: 0 10px !important;
+  line-height: 28px !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.55px !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+table.cx-grouped-table thead tr.cx-hdr-group-row th:last-child {
+  border-right: none !important;
+}
+
+table.cx-grouped-table thead th.cx-grp-slate {
+  background: #2f4056 !important;
+}
+table.cx-grouped-table thead th.cx-grp-blue {
+  background: #0f4c9c !important;
+}
+table.cx-grouped-table thead th.cx-grp-green {
+  background: #146c43 !important;
+}
+
+/* --- TIER 2: COLUMN HEADER ROW (top: 28px, crisp contrasting tint + filter button) --- */
+table.cx-grouped-table thead tr.cx-hdr-col-row th {
+  top: 28px !important;
+  z-index: 11 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 4px 8px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  vertical-align: middle !important;
+  border-top: none !important;
+  border-bottom: 2px solid #0f172a !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+table.cx-grouped-table thead tr.cx-hdr-col-row th:last-child {
+  border-right: none !important;
+}
+
+table.cx-grouped-table thead th.cx-th-slate {
+  background: #3d516b !important;
+  border-bottom-color: #243244 !important;
+}
+table.cx-grouped-table thead th.cx-th-blue {
+  background: #1a5cb5 !important;
+  border-bottom-color: #0b3975 !important;
+}
+table.cx-grouped-table thead th.cx-th-green {
+  background: #1a8152 !important;
+  border-bottom-color: #0f5233 !important;
+}
+
+.cx-th-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cx-th-sort-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 2px 2px;
+  margin: 0;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+th.text-center .cx-th-sort-btn {
+  justify-content: center;
+}
+th.text-start .cx-th-sort-btn {
+  justify-content: flex-start;
+}
+.cx-th-sort-btn:hover {
+  color: #fde68a;
+}
+
+.cx-sort-ico {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.55);
+  flex-shrink: 0;
+}
+.cx-sort-ico.cx-sort-active {
+  color: #fde047 !important;
+}
+
+/* Excel-style [▾] Filter Trigger inside header */
+.cx-th-flt-btn {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.7rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  position: relative;
+}
+.cx-th-flt-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+.cx-th-flt-btn.cx-flt-active {
+  background: #f59e0b !important;
+  border-color: #fef08a !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+}
+
+/* --- BODY CELLS: Spacious, Vertical Grid Lines, Zebra Striping --- */
+table.cx-grouped-table tbody tr td {
+  padding: 7px 10px !important;
+  line-height: 1.32 !important;
+  font-size: 0.855rem !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-right: 1px solid #edf2f7 !important;
+  vertical-align: middle !important;
+  background-color: #ffffff;
+}
+table.cx-grouped-table tbody tr td:last-child {
+  border-right: none !important;
+}
+table.cx-grouped-table tbody tr:nth-child(even) td {
+  background-color: #f8fafd;
+}
+table.cx-grouped-table tbody tr:hover td {
+  background-color: #eaf3ff !important;
+}
+
+/* Make badges & status pills pop cleanly like CX Smart Planner */
+table.cx-grouped-table .badge[class*="badge-soft-"] {
+  padding: 3px 8px !important;
+  font-size: 0.73rem !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+}
+table.cx-grouped-table .badge-soft-success {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border: 1px solid #86efac !important;
+}
+table.cx-grouped-table .badge-soft-pending {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #fcd34d !important;
+}
+table.cx-grouped-table .badge-soft-danger {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fca5a5 !important;
+}
+table.cx-grouped-table .badge-soft-product {
+  background: #e0edff !important;
+  color: #1e40af !important;
+  border: 1px solid #93c5fd !important;
+}
+
+/* --- ACTIVE COLUMN FILTER CHIP BAR --- */
+.cx-col-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 12px;
+  background: #fffbeb;
+  border-top: 1px solid #fde68a;
+  border-bottom: 1px solid #fde68a;
+  font-size: 0.76rem;
+}
+.cx-col-chip-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cx-col-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid #f59e0b;
+  color: #1e293b;
+  border-radius: 999px;
+  padding: 2px 6px 2px 9px;
+  font-size: 0.73rem;
+  line-height: 1.2;
+}
+.cx-col-chip i {
+  color: #d97706;
+  font-size: 0.66rem;
+}
+.cx-col-chip-val {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cx-col-chip-x {
+  background: #fef3c7;
+  border: none;
+  color: #92400e;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.cx-col-chip-x:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+.cx-col-chip-clearall {
+  background: transparent;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  border-radius: 7px;
+  padding: 2px 9px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cx-col-chip-clearall:hover {
+  background: #fef2f2;
+}
+
+/* --- FLOATING EXCEL-STYLE COLUMN FILTER POPOVER --- */
+.cx-col-filter-popover {
+  position: fixed;
+  z-index: 10850;
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px -8px rgba(15, 23, 42, 0.28), 0 4px 12px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: min(460px, calc(100dvh - 24px));
+  font-size: 0.82rem;
+}
+
+.cx-pop-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #cbd5e1;
+}
+.cx-pop-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 800;
+  color: #0f172a;
+  font-size: 0.83rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cx-pop-close {
+  background: transparent;
+  border: none;
+  color: #475569;
+  font-size: 1.25rem;
+  line-height: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cx-pop-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.cx-pop-sort {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 8px 12px 6px 12px;
+}
+.cx-pop-sort-btn {
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 6px;
+}
+.cx-pop-sort-btn:hover {
+  background: #e2e8f0;
+}
+.cx-pop-sort-btn.active {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.cx-pop-search-wrap {
+  padding: 4px 12px 6px 12px;
+}
+.cx-pop-search {
+  border-radius: 7px !important;
+  border-color: #cbd5e1 !important;
+  font-size: 0.8rem !important;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+.cx-pop-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px 6px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.cx-pop-mini-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cx-pop-mini-btn:hover {
+  background: #eff6ff;
+  border-color: #60a5fa;
+  color: #1d4ed8;
+}
+.cx-pop-sel-count {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.cx-pop-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 90px;
+  max-height: 225px;
+  padding: 6px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+.cx-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin: 0;
+  user-select: none;
+}
+.cx-pop-item:hover {
+  background: #eff6ff;
+}
+.cx-pop-chk {
+  margin: 0 !important;
+  flex-shrink: 0;
+  width: 15px !important;
+  height: 15px !important;
+  cursor: pointer;
+}
+.cx-pop-item-lbl {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1e293b;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.cx-pop-cnt {
+  flex: 0 0 auto;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.cx-pop-empty {
+  padding: 20px 10px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.cx-pop-ftr {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-top: 1px solid #cbd5e1;
+}
+.cx-pop-btn-clear {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cx-pop-btn-clear:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+.cx-pop-btn-apply {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 7px;
+  border: none;
+  background: #1453b8;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cx-pop-btn-apply:hover {
+  background: #0f3f8f;
+}
+
+/* iPad & Touch-friendly sizing (<= 1199.98px) */
+@media (max-width: 1199.98px) {
+  .cx-th-flt-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+  }
+  table.cx-grouped-table tbody tr td {
+    padding: 9px 10px !important;
+    line-height: 1.35 !important;
+  }
+  .cx-pop-item {
+    padding: 8px 8px;
+  }
+  .cx-pop-chk {
+    width: 18px !important;
+    height: 18px !important;
+  }
+}
