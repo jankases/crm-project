@@ -6798,3 +6798,519 @@ td.cx-td-doc {
     flex-basis: 26px;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.13 CLEAN HOSPITAL TEXT + SOFT-PASTEL ADVANCED FILTERS REDESIGN
+   - Removes repetitive blue hospital icon gap inside Visit Logs & Doctors tables
+   - Transforms flat grey Advanced Filters button into soft-pastel tonal pill + count badge
+   - Redesigns #visitFilterZoneGroup to match Excel Popover & v7.10-v7.12 pastel system
+   - Fixes clipped Purpose emoji / checkbox overlap with crisp FA icons & balanced flexbox
+   - Soft teal Coaching toggle row & pill-shaped Clear all / Cancel / Apply footer buttons
+   ============================================================================ */
+
+/* --- 1. HOSPITAL CELL: EXTRA ROOM NOW THAT REPETITIVE ICON IS REMOVED --- */
+table.cx-grouped-table td.cx-td-hosp {
+  max-width: 290px !important;
+}
+.cx-hosp-cell-inner {
+  max-width: 280px !important;
+  gap: 5px !important;
+}
+.cx-hosp-ellipsis {
+  gap: 0 !important;
+  max-width: 256px !important;
+}
+@media (max-width: 1199.98px) {
+  table.cx-grouped-table td.cx-td-hosp {
+    max-width: 235px !important;
+  }
+  .cx-hosp-cell-inner {
+    max-width: 225px !important;
+  }
+  .cx-hosp-ellipsis {
+    max-width: 205px !important;
+  }
+}
+
+/* --- 2. ADVANCED FILTERS TRIGGER BUTTON (NO MUDDY GREY!) --- */
+#btnAdvFilterDropdown {
+  height: 35px !important;
+  min-height: 35px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  white-space: nowrap !important;
+  transition: all 0.16s ease !important;
+}
+
+#btnAdvFilterDropdown i {
+  color: #2563eb !important;
+  font-size: 0.78rem !important;
+  margin-right: 0 !important;
+}
+
+#btnAdvFilterDropdown:hover {
+  background: #f0f9ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+
+/* Open or Active state -> soft sky/blue tonal pill instead of flat Bootstrap grey */
+#btnAdvFilterDropdown.show,
+#btnAdvFilterDropdown[aria-expanded="true"],
+#btnAdvFilterDropdown:focus-visible {
+  background: #eff6ff !important;
+  border-color: #60a5fa !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+#btnAdvFilterDropdown.has-active-filters {
+  background: #e0edff !important;
+  border-color: #93c5fd !important;
+  color: #1e40af !important;
+}
+
+.cx-adv-cnt-badge {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+}
+
+/* --- 3. ADVANCED FILTERS PANEL SHELL (#visitFilterZoneGroup) --- */
+#visitFilterZoneGroup,
+.dropdown-menu[aria-labelledby="btnAdvFilterDropdown"] {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  box-shadow: 0 20px 46px -12px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+  overflow: visible !important; /* Keeps Status TomSelect dropdown unclipped */
+  margin-top: 8px !important;
+}
+
+/* Panel Header (soft tint band matching Excel Popover) */
+#visitFilterZoneGroup > div:first-child {
+  background: #f8fbff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-radius: 15px 15px 0 0 !important;
+  padding: 11px 18px !important;
+}
+
+#visitFilterZoneGroup > div:first-child .btn-close {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background-size: 11px !important;
+  opacity: 0.55 !important;
+}
+#visitFilterZoneGroup > div:first-child .btn-close:hover {
+  background-color: #e2e8f0 !important;
+  opacity: 1 !important;
+}
+
+/* Selected Count Pill (#lblSelectedCount) */
+#lblSelectedCount {
+  border-radius: 999px !important;
+  font-size: 0.69rem !important;
+  font-weight: 800 !important;
+  padding: 3px 10px !important;
+  line-height: 1.2 !important;
+  border: 1px solid #bfdbfe !important;
+  background: #e0edff !important;
+  color: #1d4ed8 !important;
+  transition: all 0.15s ease !important;
+}
+#lblSelectedCount.is-idle {
+  background: #f1f5fa !important;
+  border-color: #d7e2ef !important;
+  color: #64748b !important;
+}
+#lblSelectedCount.is-active {
+  background: #e0edff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+
+/* Panel Body */
+#visitFilterZoneGroup > div:nth-child(2) {
+  padding: 14px 18px !important;
+  background: #ffffff !important;
+}
+
+#visitFilterZoneGroup label {
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin-bottom: 5px !important;
+  letter-spacing: 0.04px;
+}
+
+/* All | Clear mini soft pill links above Employee & Area trees */
+#visitFilterZoneGroup a[onclick*="toggleAllCheckboxes"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 21px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  font-size: 0.69rem !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8fafd !important;
+  color: #475569 !important;
+  margin-left: 3px !important;
+  transition: all 0.14s ease !important;
+}
+#visitFilterZoneGroup a[onclick*=", true)"] {
+  color: #1d4ed8 !important;
+  background: #eff6ff !important;
+  border-color: #dbeafe !important;
+}
+#visitFilterZoneGroup a[onclick*=", true)"]:hover {
+  background: #dbeafe !important;
+  border-color: #93c5fd !important;
+}
+#visitFilterZoneGroup a[onclick*=", false)"]:hover {
+  background: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #b91c1c !important;
+}
+
+/* Status TomSelect inside panel */
+#visitFilterZoneGroup .ts-control {
+  background: #ffffff !important;
+  border: 1px solid #d0dbe8 !important;
+  border-radius: 10px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  font-size: 0.82rem !important;
+  color: #1e293b !important;
+  padding: 0 28px 0 11px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+#visitFilterZoneGroup .ts-wrapper.focus .ts-control {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+#visitFilterZoneGroup .ts-dropdown {
+  border-radius: 12px !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.18) !important;
+  padding: 4px !important;
+}
+#visitFilterZoneGroup .ts-dropdown .option {
+  border-radius: 8px !important;
+  padding: 7px 10px !important;
+  font-size: 0.82rem !important;
+}
+#visitFilterZoneGroup .ts-dropdown .option.active,
+#visitFilterZoneGroup .ts-dropdown .option:hover {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+}
+
+.cx-st-ico {
+  font-size: 0.78rem;
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.cx-st-ico.is-all       { color: #94a3b8; }
+.cx-st-ico.is-pending   { color: #d97706; }
+.cx-st-ico.is-submitted { color: #059669; }
+
+/* --- 4. BALANCED TREE FILTER BOXES (PURPOSE, EMPLOYEE, AREA) --- */
+#visitFilterZoneGroup #containerFilterPurpose,
+#visitFilterZoneGroup #containerFilterRep,
+#visitFilterZoneGroup #containerFilterTer {
+  background: #f8fbff !important;
+  border: 1px solid #d7e2ef !important;
+  border-radius: 12px !important;
+  padding: 6px !important;
+  margin-top: 6px !important;
+  box-shadow: none !important;
+  max-height: 204px !important;
+  min-height: 168px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+#visitFilterZoneGroup #containerFilterPurpose {
+  min-height: 128px !important;
+  max-height: 172px !important;
+}
+
+/* Tree Search Inputs with crisp inline SVG magnifying glass */
+#visitFilterZoneGroup input.cx-tree-search-input,
+#visitFilterZoneGroup input[oninput*="filterCheckboxList"] {
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 9px !important;
+  border: 1px solid #d7e2ef !important;
+  background-color: #f8fafd !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: 10px center !important;
+  background-size: 13px 13px !important;
+  padding: 0 10px 0 30px !important;
+  font-size: 0.79rem !important;
+  color: #1e293b !important;
+  box-shadow: none !important;
+}
+#visitFilterZoneGroup input.cx-tree-search-input:focus,
+#visitFilterZoneGroup input[oninput*="filterCheckboxList"]:focus {
+  background-color: #ffffff !important;
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+/* Fix tree row alignment — eliminates clipped emoji & checkbox overlap */
+#visitFilterZoneGroup .tree-list ul {
+  padding-left: 1.05rem !important;
+  margin-left: 0.65rem !important;
+  margin-top: 2px !important;
+  border-left: 1px dashed #cbd5e1 !important;
+}
+
+#visitFilterZoneGroup .tree-item-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 30px !important;
+  padding: 3px 6px !important;
+  border-radius: 8px !important;
+  transition: background-color 0.14s ease !important;
+}
+#visitFilterZoneGroup .tree-item-row:hover {
+  background-color: #eff6ff !important;
+}
+
+#visitFilterZoneGroup .tree-toggle-icon {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  font-size: 0.68rem !important;
+  border-radius: 6px !important;
+  color: #64748b !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#visitFilterZoneGroup .tree-toggle-icon:not(.empty):hover {
+  background: #dbeafe !important;
+  color: #1d4ed8 !important;
+}
+#visitFilterZoneGroup .tree-toggle-icon.empty {
+  width: 14px !important;
+  min-width: 14px !important;
+}
+
+#visitFilterZoneGroup .tree-item-row .form-check-input {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  margin: 0 !important;
+  border-radius: 5px !important;
+  border: 1.5px solid #94a3b8 !important;
+  flex-shrink: 0 !important;
+  position: static !important;
+  float: none !important;
+}
+#visitFilterZoneGroup .tree-item-row .form-check-input:checked,
+#visitFilterZoneGroup .tree-item-row .form-check-input:indeterminate {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+#visitFilterZoneGroup .tree-item-row .form-check-label.cx-tree-lbl {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 0.79rem !important;
+  font-weight: 500 !important;
+  color: #1e293b !important;
+  line-height: 1.25 !important;
+  overflow: hidden !important;
+}
+#visitFilterZoneGroup .cx-tree-txt {
+  display: block !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Pastel-harmonized FontAwesome icons inside filter tree */
+.cx-tree-ic {
+  font-size: 0.76rem;
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.cx-tic-rose    { color: #e11d48; }
+.cx-tic-blue    { color: #2563eb; }
+.cx-tic-sky     { color: #0284c7; }
+.cx-tic-teal    { color: #0d9488; }
+.cx-tic-amber   { color: #d97706; }
+.cx-tic-violet  { color: #7c3aed; }
+.cx-tic-indigo  { color: #4f46e5; }
+.cx-tic-emerald { color: #059669; }
+.cx-tic-slate   { color: #64748b; }
+
+/* --- 5. SOFT COACHING TOGGLE CARD --- */
+#visitFilterZoneGroup .cx-adv-coach-row,
+#visitFilterZoneGroup .form-switch {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  padding: 8px 12px !important;
+  margin-top: 10px !important;
+  border-radius: 11px !important;
+  background: #f8fbff !important;
+  border: 1px solid #d7e2ef !important;
+  min-height: 40px !important;
+  transition: all 0.16s ease !important;
+}
+#visitFilterZoneGroup .cx-adv-coach-row:has(#filterVisitCoaching:checked),
+#visitFilterZoneGroup .form-switch:has(#filterVisitCoaching:checked) {
+  background: #ecfeff !important;
+  border-color: #67e8f9 !important;
+}
+
+#visitFilterZoneGroup .form-switch .form-check-input {
+  width: 38px !important;
+  height: 21px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+  position: static !important;
+  float: none !important;
+  background-color: #cbd5e1 !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+#visitFilterZoneGroup .form-switch .form-check-input:checked {
+  background-color: #0ea5e9 !important;
+  border-color: #0284c7 !important;
+}
+#visitFilterZoneGroup .form-switch .form-check-label {
+  font-size: 0.79rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+/* --- 6. PANEL FOOTER: SOFT-PILL CLEAR ALL / CANCEL / APPLY --- */
+#visitFilterZoneGroup > div:last-child {
+  background: #f8fbff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  border-radius: 0 0 15px 15px !important;
+  padding: 10px 18px !important;
+}
+
+#visitFilterZoneGroup button[onclick*="clearVisitFilters"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 34px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  transition: all 0.15s ease !important;
+}
+#visitFilterZoneGroup button[onclick*="clearVisitFilters"]:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+
+#visitFilterZoneGroup button[onclick*="btnAdvFilterDropdown"] {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+#visitFilterZoneGroup button[onclick*="btnAdvFilterDropdown"]:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+#btnApplyAdvancedFilters {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 20px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+#btnApplyAdvancedFilters:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28) !important;
+}
+
+/* iPad & Touch-friendly targets inside Advanced Filters (<= 1199.98px) */
+@media (max-width: 1199.98px) {
+  #btnAdvFilterDropdown {
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+  #visitFilterZoneGroup .tree-item-row {
+    min-height: 36px !important;
+  }
+  #visitFilterZoneGroup .tree-item-row .form-check-input {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+  }
+  #visitFilterZoneGroup .tree-toggle-icon {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+  }
+}
