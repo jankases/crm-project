@@ -1,7 +1,7 @@
 // =========================================
 // 🌐 GLOBAL APP VERSION (Cache Control)
 // =========================================
-window.APP_VER = '7.12';
+window.APP_VER = '7.13';
 
 // =========================================
 // CRM System - Language Dictionary & Functions
@@ -1067,7 +1067,7 @@ window.syncCxRailNetStatus = function() {
         dot.classList.toggle('is-offline', !isOn);
     }
     if (full) {
-        var ver = window.APP_VER || '7.12';
+        var ver = window.APP_VER || '7.13';
         full.textContent = (isOn ? 'Online' : 'Offline') + ' · v' + ver;
     }
 };
