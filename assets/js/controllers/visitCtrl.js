@@ -4830,19 +4830,28 @@ window.renderCalendarView = function() {
         }
 
         var timePrefix = v.Start_Time ? v.Start_Time.substring(0, 5) + ' ' : '';
-        var coachingIcon = v.Is_Coaching ? '🧑‍🏫 ' : '';
-        var baseTitle = repNamePrefix + timePrefix + coachingIcon + docName + (hospName && hospName !== '-' ? ' (' + hospName + ')' : '');
+        var shortTitle = repNamePrefix + timePrefix + docName;
+        var baseTitle = shortTitle + (hospName && hospName !== '-' ? ' (' + hospName + ')' : '');
         var fullTooltipText = baseTitle + '\n' + (appLang === 'en' ? 'Purpose: ' : 'วัตถุประสงค์: ') + purposeShow;
-        if(v.Is_Coaching) fullTooltipText += (appLang === 'en' ? '\n(Joint Visit / Coaching)' : '\n(ออกเยี่ยมร่วม / โค้ชชิ่ง)');
+        if (v.Is_Coaching) fullTooltipText += (appLang === 'en' ? '\n(Joint Visit / Coaching)' : '\n(ออกเยี่ยมร่วม / โค้ชชิ่ง)');
 
         var isPending = (v.Status === 'Pending');
         var isPendingUnlock = (window.globalPendingUnlockVisits || []).indexOf(v.Visit_ID) !== -1;
-        var bgColor = isPendingUnlock ? '#64748b' : (isPending ? '#f59e0b' : '#10b981');
-        
+        var evKind = isPendingUnlock ? 'unlock' : (isPending ? 'pending' : 'submitted');
+        var bgColor = isPendingUnlock ? '#f1f5f9' : (isPending ? '#fffbeb' : '#ecfdf5');
+        var bdColor = isPendingUnlock ? '#cbd5e1' : (isPending ? '#fde68a' : '#a7f3d0');
+        var txColor = isPendingUnlock ? '#334155' : (isPending ? '#92400e' : '#065f46');
+
         return {
-            id: v.Visit_ID, title: baseTitle, start: dateOnly, allDay: true, backgroundColor: bgColor, borderColor: bgColor, textColor: '#ffffff', display: 'block', 
-            order: 3, // 🎯 ลำดับที่ 3 (อยู่ล่างสุด)
-            extendedProps: { status: v.Status, isHoliday: false, fullTooltip: fullTooltipText }
+            id: v.Visit_ID, title: shortTitle, start: dateOnly, allDay: true,
+            backgroundColor: bgColor, borderColor: bdColor, textColor: txColor, display: 'block',
+            classNames: ['cx-cal-ev', 'is-' + evKind],
+            order: 3, // ลำดับที่ 3 (อยู่ล่างสุด)
+            extendedProps: {
+                status: v.Status, isHoliday: false, isCoaching: !!v.Is_Coaching,
+                evKind: evKind, shortTitle: shortTitle, fullLineTitle: baseTitle,
+                fullTooltip: fullTooltipText
+            }
         };
     });
 
@@ -4865,16 +4874,17 @@ window.renderCalendarView = function() {
                 var hTitle = appLang === 'en' ? (h.Value2 || h.Value1 || 'Holiday') : (h.Value1 || h.Value2 || 'วันหยุด');
 
                 return {
-                    id: 'hol_' + h.Index_ID, 
-                    title: '🌴 ' + hTitle, 
-                    start: hDate, 
-                    allDay: true, 
-                    backgroundColor: '#fef2f2', 
-                    borderColor: '#fca5a5',     
-                    textColor: '#dc2626',        
+                    id: 'hol_' + h.Index_ID,
+                    title: hTitle,
+                    start: hDate,
+                    allDay: true,
+                    backgroundColor: '#fef2f2',
+                    borderColor: '#fecaca',
+                    textColor: '#b91c1c',
                     display: 'block',
-                    order: 1, // 🎯 ลำดับที่ 1 (ขึ้นบนสุด)
-                    extendedProps: { status: 'Holiday', isHoliday: true, fullTooltip: '🌴 ' + hTitle }
+                    classNames: ['cx-cal-ev', 'is-holiday'],
+                    order: 1, // ลำดับที่ 1 (ขึ้นบนสุด)
+                    extendedProps: { status: 'Holiday', isHoliday: true, evKind: 'holiday', shortTitle: hTitle, fullLineTitle: hTitle, fullTooltip: (appLang === 'en' ? 'Holiday: ' : 'วันหยุด: ') + hTitle }
                 };
             });
         }
@@ -4892,16 +4902,17 @@ window.renderCalendarView = function() {
                 var cTitle = appLang === 'en' ? (c.Value2 || c.Value1 || 'Company Event') : (c.Value1 || c.Value2 || 'กิจกรรมบริษัท');
 
                 return {
-                    id: 'ce_' + c.Index_ID, 
-                    title: '🏢 ' + cTitle, 
-                    start: cDate, 
-                    allDay: true, 
-                    backgroundColor: '#8b5cf6', 
-                    borderColor: '#8b5cf6', 
-                    textColor: '#ffffff', 
+                    id: 'ce_' + c.Index_ID,
+                    title: cTitle,
+                    start: cDate,
+                    allDay: true,
+                    backgroundColor: '#f5f3ff',
+                    borderColor: '#ddd6fe',
+                    textColor: '#6d28d9',
                     display: 'block',
-                    order: 1, // 🎯 ลำดับที่ 1 (ขึ้นบนสุด)
-                    extendedProps: { status: 'Company Event', isHoliday: true, fullTooltip: '🏢 ' + cTitle }
+                    classNames: ['cx-cal-ev', 'is-company'],
+                    order: 1, // ลำดับที่ 1 (ขึ้นบนสุด)
+                    extendedProps: { status: 'Company Event', isHoliday: true, evKind: 'company', shortTitle: cTitle, fullLineTitle: cTitle, fullTooltip: (appLang === 'en' ? 'Company Event: ' : 'กิจกรรมบริษัท: ') + cTitle }
                 };
             });
         }
@@ -4937,9 +4948,14 @@ window.renderCalendarView = function() {
             var tIdx = window.VisitManagerCache.indexes.find(function(idx) { return idx.Value === t.TOT_Type; });
             if (tIdx && tIdx.Value1) displayType = tIdx.Value1;
         }
-        var baseTitle = repNamePrefix + timePrefix + '⛱️ ' + displayType;
-        var fullTooltipText = baseTitle + (t.Remark ? '\n' + (appLang === 'en' ? 'Remark: ' : 'หมายเหตุ: ') + t.Remark : '');
-        var bgColor = t.Status === 'Approved' ? '#0ea5e9' : '#94a3b8'; 
+        var baseTitle = repNamePrefix + timePrefix + displayType;
+        var totStatusTxt = t.Status === 'Approved' ? (appLang === 'en' ? 'Approved' : 'อนุมัติแล้ว') : (appLang === 'en' ? 'Pending' : 'รออนุมัติ');
+        var fullTooltipText = 'TOT (' + totStatusTxt + '): ' + baseTitle + (t.Remark ? '\n' + (appLang === 'en' ? 'Remark: ' : 'หมายเหตุ: ') + t.Remark : '');
+        var isTotAppr = (t.Status === 'Approved');
+        var totKind = isTotAppr ? 'tot-approved' : 'tot-pending';
+        var bgColor = isTotAppr ? '#f0f9ff' : '#f1f5f9';
+        var bdColor = isTotAppr ? '#bae6fd' : '#cbd5e1';
+        var txColor = isTotAppr ? '#0369a1' : '#475569';
 
         var startDate = '';
         if (t.Start_Date) {
@@ -4954,9 +4970,11 @@ window.renderCalendarView = function() {
         }
 
         var ev = {
-            id: 'tot_' + t.TOT_ID, title: baseTitle, start: startDate, allDay: true, backgroundColor: bgColor, borderColor: bgColor, textColor: '#ffffff', display: 'block',
-            order: 2, // 🎯 ลำดับที่ 2 (อยู่ตรงกลาง)
-            extendedProps: { isTot: true, totId: t.TOT_ID, fullTooltip: fullTooltipText }
+            id: 'tot_' + t.TOT_ID, title: baseTitle, start: startDate, allDay: true,
+            backgroundColor: bgColor, borderColor: bdColor, textColor: txColor, display: 'block',
+            classNames: ['cx-cal-ev', 'is-' + totKind],
+            order: 2, // ลำดับที่ 2 (อยู่ตรงกลาง)
+            extendedProps: { isTot: true, totId: t.TOT_ID, evKind: totKind, shortTitle: baseTitle, fullLineTitle: baseTitle, fullTooltip: fullTooltipText }
         };
         if (endDateStr) ev.end = endDateStr;
         return ev;
@@ -4968,6 +4986,33 @@ window.renderCalendarView = function() {
         today: 'Today', month: 'Month', week: 'Week', day: 'Day'
     } : {
         today: 'วันนี้', month: 'เดือน', week: 'สัปดาห์', day: 'วัน'
+    };
+    var _calMaxEv = (window.innerWidth < 768) ? 2 : 3;
+    var _escFc = function(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    };
+    var _renderFcEventContent = function(arg) {
+        var ep = arg.event.extendedProps || {};
+        var kind = ep.evKind || 'submitted';
+        var icoHtml = '';
+        if (kind === 'holiday') {
+            icoHtml = '<i class="fa-regular fa-calendar-xmark cx-fc-ev-ico"></i>';
+        } else if (kind === 'company') {
+            icoHtml = '<i class="fa-solid fa-building cx-fc-ev-ico"></i>';
+        } else if (kind === 'tot-approved' || kind === 'tot-pending') {
+            icoHtml = '<i class="fa-solid fa-umbrella-beach cx-fc-ev-ico"></i>';
+        } else if (ep.isCoaching) {
+            icoHtml = '<i class="fa-solid fa-clipboard-user cx-fc-ev-ico"></i>';
+        } else {
+            icoHtml = '<span class="cx-fc-ev-dot" aria-hidden="true"></span>';
+        }
+        var isMonthView = arg.view && arg.view.type === 'dayGridMonth';
+        var txt = isMonthView ? (ep.shortTitle || arg.event.title || '') : (ep.fullLineTitle || arg.event.title || '');
+        return { html: '<div class="cx-fc-ev-inner">' + icoHtml + '<span class="cx-fc-ev-txt">' + _escFc(txt) + '</span></div>' };
     };
 
     // 🌟 [ป้องกันปฏิทินแว๊บ/กระพริบ]: ถ้ามี Instance ปฏิทินอยู่แล้ว สั่งอัปเดตภาษา + เคลียร์และใส่อีเวนต์ใหม่
@@ -4982,7 +5027,8 @@ window.renderCalendarView = function() {
         });
 
         window.globalCalendarInstance.setOption('fixedWeekCount', false);
-        window.globalCalendarInstance.setOption('dayMaxEvents', true);
+        window.globalCalendarInstance.setOption('dayMaxEvents', _calMaxEv);
+        window.globalCalendarInstance.setOption('eventContent', _renderFcEventContent);
         window.globalCalendarInstance.removeAllEvents();
         window.globalCalendarInstance.addEventSource(allEvents);
         setTimeout(function() {
@@ -5011,11 +5057,12 @@ window.renderCalendarView = function() {
                 return isEN ? '+' + num + ' more' : '+อีก ' + num + ' รายการ';
             },
 
-            height: '100%', 
-            expandRows: true, 
+            height: '100%',
+            expandRows: true,
             fixedWeekCount: false,
-            dayMaxEvents: true, 
-            moreLinkClick: 'popover', 
+            dayMaxEvents: _calMaxEv,
+            moreLinkClick: 'popover',
+            eventContent: _renderFcEventContent,
             events: allEvents,
         eventDidMount: function(info) { info.el.setAttribute('title', info.event.extendedProps.fullTooltip || info.event.title); },
         eventClick: function(info) {
@@ -5036,7 +5083,7 @@ window.renderCalendarView = function() {
 
             var popoverHtml = `
               <div id="calQuickAddPopover" class="card shadow-lg border-0 p-2 position-fixed rounded-3" style="z-index: 1060; min-width: 180px;">
-                <div class="fw-bold text-secondary tiny mb-1 text-center border-bottom pb-1">📅 ${displayDate}</div>
+                <div class="cx-cal-pop-date"><i class="fa-regular fa-calendar me-1 text-primary"></i>${displayDate}</div>
                 <button class="btn btn-sm btn-light text-primary text-start fw-bold mb-1 rounded-2 py-2" onclick="document.getElementById('calQuickAddPopover').remove(); if(typeof window.openAddVisitView==='function') window.openAddVisitView('${info.dateStr}');">
                   <i class="fa-solid fa-plus me-2"></i>${isEN ? 'Add Visit' : 'บันทึกเยี่ยม'}
                 </button>
@@ -5082,7 +5129,7 @@ window.renderCalendarView = function() {
       if (!document.getElementById('calHeaderLegendDropdown')) {
         var legendDropdownHtml = `
           <div class="dropdown d-inline-block me-2" id="calHeaderLegendDropdown">
-            <button class="btn btn-sm btn-light border shadow-sm text-secondary fw-bold dropdown-toggle d-flex align-items-center gap-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="height: 34px; font-size: 0.85rem;">
+            <button class="btn btn-sm cx-cal-legend-btn dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="fa-solid fa-palette text-info"></i>
               <span id="txtLegendBtn">${isEN ? 'Legend' : 'สัญลักษณ์สี'}</span>
             </button>
@@ -5107,7 +5154,7 @@ window.renderCalendarView = function() {
             // สร้าง container ว่างๆ ไว้ก่อน แล้วให้ฟังก์ชันของเรามาเติมข้างใน
             var filterContainerHtml = `
               <div class="d-inline-block me-2" id="calRepFilterContainer">
-                <select class="form-select form-select-sm border-primary fw-bold bg-white shadow-xs premium-radius text-primary cursor-pointer" id="calRepFilterSelect" style="font-size: 0.85rem; height: 34px; min-width: 180px;" onchange="window.currentCalendarRepFilter = this.value; window.renderCalendarView();">
+                <select class="form-select form-select-sm cx-cal-rep-select cursor-pointer" id="calRepFilterSelect" onchange="window.currentCalendarRepFilter = this.value; window.renderCalendarView();">
                 </select>
               </div>
             `;
@@ -5132,8 +5179,14 @@ window.renderCalendarView = function() {
           var _calRefit = function(delayMs) {
               clearTimeout(window._calResizeTimer);
               window._calResizeTimer = setTimeout(function() {
-                  if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
-                      window.globalCalendarInstance.updateSize();
+                  if (window.globalCalendarInstance) {
+                      var _nextMax = (window.innerWidth < 768) ? 2 : 3;
+                      if (window.globalCalendarInstance.getOption('dayMaxEvents') !== _nextMax) {
+                          window.globalCalendarInstance.setOption('dayMaxEvents', _nextMax);
+                      }
+                      if (typeof window.globalCalendarInstance.updateSize === 'function') {
+                          window.globalCalendarInstance.updateSize();
+                      }
                   }
               }, delayMs);
           };
