@@ -905,6 +905,12 @@ window.updateStatCards = function(totalOrArray, pendingCount, submittedCount) {
     if (document.getElementById('statTotalVisits')) document.getElementById('statTotalVisits').innerText = total;
     if (document.getElementById('statPendingVisits')) document.getElementById('statPendingVisits').innerText = pending;
     if (document.getElementById('statSubmittedVisits')) document.getElementById('statSubmittedVisits').innerText = submitted;
+    if (typeof window.renderCxVisitTopbarInsight === 'function') {
+        window.renderCxVisitTopbarInsight(total, pending, submitted);
+    }
+    if (typeof window.updateCxHeaderScopeChip === 'function') {
+        window.updateCxHeaderScopeChip();
+    }
 };
 
 // ==========================================
@@ -1466,6 +1472,7 @@ window.clearDateFilterExternal = function(e) {
     
     // 🌟 2. เปิดโหมด Clearing เพื่อหยุดไม่ให้ Flatpickr รันตารางซ้ำซ้อน
     window._isClearingFilters = true;
+    window._cxVisitQuickRange = 'all';
 
     // 🌟 3. ล้างค่า Flatpickr (จะไม่โหลดตารางแล้วเพราะติด _isClearingFilters)
     if (window.fpStartInstance) window.fpStartInstance.clear();
@@ -6687,6 +6694,7 @@ window.clearVisitFilters = function(e) {
         c.indeterminate = false;
     });
 
+    window._cxVisitQuickRange = 'all';
     if (typeof window.updateStatCardActiveUI === 'function') window.updateStatCardActiveUI('');
     if (typeof window.clearCxColumnFilters === 'function') window.clearCxColumnFilters('visits', false);
     if (typeof window.saveVisitFilterState === 'function') window.saveVisitFilterState();
