@@ -11985,3 +11985,201 @@ table.cx-grouped-table thead th.cx-th-static {
 #deleteTargetConfirmModal .rounded-circle i {
   font-size: 1.3rem !important;
 }
+
+
+/* ============================================================================
+   ✨ v7.34 HCP TYPE + OPTION A PER-HOSPITAL POSITION (WORKPLACE CARDS & TABLE)
+   - Toolbar filter sizing for All HCP Types + All Specialties + All Roles
+   - 2-line pastel Workplace edit card (.cx-wp-edit-card: Hospital + Position)
+   - Per-hospital position subtitle badge on Profile view & main Doctors table
+   - Non-physician HCP Type soft-violet badge (Nurse, Pharmacist, Purchasing...)
+   ============================================================================ */
+
+/* --- 1. INTEGRATED TOOLBAR SIZING WITH 3 FILTER DROPDOWNS --- */
+.cx-toolbar-select.cx-sel-hcp {
+  flex: 0 1 168px;
+  min-width: 142px;
+}
+.cx-toolbar-select.cx-sel-spec {
+  flex: 0 1 200px;
+  min-width: 158px;
+}
+.cx-toolbar-select.cx-sel-type {
+  flex: 0 1 172px;
+  min-width: 144px;
+}
+
+@media (max-width: 991.98px) {
+  .cx-toolbar-select.cx-sel-hcp,
+  .cx-toolbar-select.cx-sel-spec,
+  .cx-toolbar-select.cx-sel-type {
+    flex: 1 1 140px;
+  }
+}
+
+/* --- 2. MAIN DOCTORS TABLE: HCP TYPE TAG & HOSPITAL POSITION SUBTITLE --- */
+.cx-doc-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.cx-hcp-inline-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  color: #6d28d9;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.badge.cx-badge-hcp-alt {
+  background: #f5f3ff !important;
+  border: 1px solid #ddd6fe !important;
+  color: #6d28d9 !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+}
+
+.cx-hosp-cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cx-hosp-pos-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 225px;
+  font-size: 0.665rem;
+  font-weight: 600;
+  color: #0284c7;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-hosp-pos-sub i {
+  font-size: 0.62rem;
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+.cx-hosp-pos-sub span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- 3. PROFILE VIEW WORKPLACE CARD WITH OPTIONAL POSITION BADGE --- */
+.cx-wp-view-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cx-wp-view-pos {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1.35;
+  max-width: 100%;
+}
+.cx-wp-view-pos i {
+  font-size: 0.68rem;
+  color: #0284c7;
+  flex-shrink: 0;
+}
+.cx-wp-view-pos span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- 4. ADD / EDIT WORKPLACE 2-LINE PASTEL CARD (.cx-wp-edit-card) --- */
+.cx-wp-edit-card {
+  background: #f8fbff;
+  border: 1px solid #dce5f2;
+  border-radius: 14px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cx-wp-edit-card.is-primary-card {
+  background: linear-gradient(135deg, #eff6ff 0%, #f7faff 100%);
+  border-color: #93c5fd;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.07);
+}
+
+.cx-wp-edit-ic {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  color: #2563eb;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.16s ease;
+}
+
+.cx-wp-edit-pos-row {
+  padding-left: 42px;
+}
+
+.cx-wp-pos-ic {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 7px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0284c7;
+  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#doctorAddView .cx-wp-edit-pos-row .ts-control,
+#doctorEditView .cx-wp-edit-pos-row .ts-control {
+  min-height: 33px !important;
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  border-radius: 9px !important;
+  font-size: 0.8rem !important;
+  background-color: #ffffff !important;
+  border-color: #d6e2f0 !important;
+}
+
+@media (max-width: 575.98px) {
+  .cx-wp-edit-pos-row {
+    padding-left: 0;
+  }
+}
