@@ -3377,6 +3377,119 @@ window.debouncedFilterVisits = function() {
 // ==========================================
 // 📝 10. FORM ACTIONS
 // ==========================================
+
+// ✨ v7.28 Visit Form Pastel Polish + Bottom-Right Cancel/Close Pill + Esc Shortcut
+window.syncVisitFooterCancelBtn = function() {
+  var bar = document.querySelector('#visitFormView .full-width-action-bar');
+  var saveBtn = document.getElementById('saveVisitBtn');
+  if (!bar || !saveBtn) return;
+
+  var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  var isEN = (appLang === 'en');
+  var sKey = saveBtn.dataset.stateKey || saveBtn.dataset.mode || 'save';
+  var isViewOnly = (sKey === 'read_only' || sKey === 'pending_unlock' || sKey === 'request_unlock' || !!saveBtn.disabled);
+  var cancelTxt = isViewOnly ? (isEN ? 'Close' : 'ปิด') : (isEN ? 'Cancel' : 'ยกเลิก');
+  var cancelTip = isViewOnly ? (isEN ? 'Close (Esc)' : 'ปิดหน้าต่าง (Esc)') : (isEN ? 'Cancel editing (Esc)' : 'ยกเลิกการแก้ไข (Esc)');
+
+  // Left-side subtle keyboard hint (fills empty left footer calmly on desktop)
+  var kbdHint = document.getElementById('cxVisitFormKbdHint');
+  if (!kbdHint) {
+    kbdHint = document.createElement('span');
+    kbdHint.id = 'cxVisitFormKbdHint';
+    kbdHint.className = 'cx-form-kbd-hint d-none d-lg-inline-flex';
+    bar.insertBefore(kbdHint, bar.firstChild);
+  }
+  kbdHint.innerHTML = '<kbd>Esc</kbd><span>' + cancelTxt + '</span>';
+
+  // Subtle vertical hairline divider before Cancel | Save cluster
+  var statusField = bar.querySelector('.cx-status-field');
+  if (statusField && !bar.querySelector('.cx-footer-divider')) {
+    var divEl = document.createElement('span');
+    divEl.className = 'cx-footer-divider';
+    divEl.setAttribute('aria-hidden', 'true');
+    statusField.parentNode.insertBefore(divEl, statusField.nextSibling);
+  }
+
+  // Inject Cancel / Close pill right beside Save button (no diagonal sweep to Back!)
+  var cancelBtn = document.getElementById('btnFooterCancelVisit');
+  if (!cancelBtn) {
+    cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.id = 'btnFooterCancelVisit';
+    cancelBtn.className = 'btn cx-visit-btn-cancel';
+    cancelBtn.setAttribute('onclick', 'if(typeof window.cancelVisitForm === "function") window.cancelVisitForm();');
+    saveBtn.parentNode.insertBefore(cancelBtn, saveBtn);
+  }
+  cancelBtn.setAttribute('title', cancelTip);
+  cancelBtn.setAttribute('aria-label', cancelTip);
+  var desiredLbl = '<span>' + cancelTxt + '</span>';
+  if (cancelBtn.dataset.cxCancelTxt !== cancelTxt) {
+    cancelBtn.innerHTML = desiredLbl;
+    cancelBtn.dataset.cxCancelTxt = cancelTxt;
+  }
+
+  // Ensure #saveVisitBtn carries matching pill class & state modifier
+  saveBtn.classList.remove('rounded-3');
+  saveBtn.classList.add('cx-visit-btn-save');
+  saveBtn.classList.toggle('is-warn-pill', sKey === 'request_unlock');
+  saveBtn.classList.toggle('is-locked-pill', sKey === 'read_only' || sKey === 'pending_unlock');
+};
+
+window.polishVisitFormUI = function() {
+  var formView = document.getElementById('visitFormView');
+  if (!formView) return;
+
+  // Harmonize top-left Back button as crisp capsule pill
+  var backBtn = formView.querySelector('.cx-visit-form-topbar button[onclick*="cancelVisitForm"]');
+  if (backBtn) {
+    backBtn.classList.add('cx-visit-back-pill');
+  }
+
+  // Harmonize History link button beside Doctor Name
+  var histBtn = formView.querySelector('a[onclick*="History"], button[onclick*="History"]');
+  if (histBtn) {
+    histBtn.classList.add('cx-visit-history-pill');
+  }
+
+  // Clean Coaching pill wrapper detection for crisp CSS targeting
+  var coachChk = document.getElementById('visitIsCoaching');
+  if (coachChk) {
+    var coachWrap = coachChk.closest('.form-switch, .bg-white, .border, .rounded-pill, div');
+    if (coachWrap && formView.contains(coachWrap)) {
+      coachWrap.classList.add('cx-visit-coach-pill');
+    }
+  }
+
+  // Tag icon tiles in Visit Information / Features & Evidences / Activity Details
+  formView.querySelectorAll('.cx-visit-form-grid h6, .cx-visit-form-grid .fw-bold.text-primary').forEach(function(hdr) {
+    if (hdr.querySelector('i.fa-stethoscope, i.fa-sliders, i.fa-list-check')) {
+      hdr.classList.add('cx-visit-sec-hdr');
+    }
+  });
+
+  // Sync Cancel/Close pill + footer divider + Esc hint + Save pill state
+  window.syncVisitFooterCancelBtn();
+
+  // Bind Esc key once (safe: skips when any modal, dropdown, popover, or calendar is open)
+  if (!window._cxVisitFormEscBound) {
+    window._cxVisitFormEscBound = true;
+    document.addEventListener('keydown', function(e) {
+      if (e.key !== 'Escape') return;
+      var fv = document.getElementById('visitFormView');
+      if (!fv || fv.classList.contains('d-none') || fv.style.display === 'none') return;
+      // Ignore if an overlay modal/dropdown/calendar/popover is currently active
+      if (document.querySelector('.modal.show, .flatpickr-calendar.open, .ts-dropdown[style*="block"], #calQuickAddPopover, .dropdown-menu.show')) return;
+      // Ignore if typing inside an open TomSelect input
+      var ae = document.activeElement;
+      if (ae && ae.closest && ae.closest('.ts-wrapper.dropdown-active')) return;
+      if (typeof window.cancelVisitForm === 'function') {
+        e.preventDefault();
+        window.cancelVisitForm();
+      }
+    });
+  }
+};
+
 window.toggleVisitFormEditable = function(isEditable) {
   var fields = ['visitDate', 'visitStartTime', 'visitEndTime', 'visitDetails', 'visitInsight', 'visitNextAction', 'visitStatus', 'visitIsCoaching'];
   var formView = document.getElementById('visitFormView');
@@ -3731,6 +3844,9 @@ window.toggleVisitFormEditable = function(isEditable) {
   if (typeof window.setFormComponentsReadOnly === 'function') {
     window.setFormComponentsReadOnly(isReadOnly);
   }
+  if (typeof window.polishVisitFormUI === 'function') {
+    window.polishVisitFormUI();
+  }
 };
 
 window.openAddVisitView = async function(presetDate) {
@@ -3843,6 +3959,7 @@ window.openAddVisitView = async function(presetDate) {
   }
 
   if (typeof window.switchVisitView === 'function') window.switchVisitView('visitFormView');
+  if (typeof window.polishVisitFormUI === 'function') window.polishVisitFormUI();
   
   if (typeof window.renderFormProductDropdown === 'function') window.renderFormProductDropdown();
 
@@ -4092,6 +4209,7 @@ window.handleSaveVisit = async function(e) {
       var saveText = (typeof window.getCurrentAppLang === 'function' && window.getCurrentAppLang() === 'th') ? 'บันทึก' : 'Save';
       btn.disabled = false; 
       btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-2"></i><span data-i18n="btn_save">' + saveText + '</span>';
+      if (typeof window.syncVisitFooterCancelBtn === 'function') window.syncVisitFooterCancelBtn();
     }
   }
 };
@@ -5390,7 +5508,7 @@ window.updateFeatureButtonIndicators = function(v) {
           var cTime = new Date(v.CheckIn_Time);
           cTimeStr = cTime.getHours().toString().padStart(2, '0') + ':' + cTime.getMinutes().toString().padStart(2, '0');
       }
-      gpsText.innerHTML = (isEN ? 'Checked-in' : 'เช็คอินแล้ว') + (cTimeStr ? ' (' + cTimeStr + ')' : '') + ' ✓';
+      gpsText.innerHTML = (isEN ? 'Checked-in' : 'เช็คอินแล้ว') + (cTimeStr ? ' (' + cTimeStr + ')' : '') + ' <i class="fa-solid fa-circle-check cx-feat-chk"></i>';
     } else {
       gpsBtn.classList.remove('has-data-gps');
       gpsText.innerText = isEN ? 'GPS Check-in' : 'GPS เช็คอิน';
@@ -5404,7 +5522,7 @@ window.updateFeatureButtonIndicators = function(v) {
   if (sigBtn && sigText) {
     if (hasSig) {
       sigBtn.classList.add('has-data-sig');
-      sigText.innerHTML = (isEN ? 'Signed' : 'เซ็นแล้ว') + ' ✓';
+      sigText.innerHTML = (isEN ? 'Signed' : 'เซ็นแล้ว') + ' <i class="fa-solid fa-circle-check cx-feat-chk"></i>';
     } else {
       sigBtn.classList.remove('has-data-sig');
       sigText.innerText = isEN ? 'Signature' : 'ลายเซ็นแพทย์';
@@ -5432,7 +5550,7 @@ window.updateFeatureButtonIndicators = function(v) {
     
     if (activeSamplesCount > 0) {
       samplesBtn.classList.add('has-data-samples');
-      samplesText.innerHTML = (isEN ? 'Samples' : 'สินค้าตัวอย่าง') + ' (' + activeSamplesCount + ') ✓';
+      samplesText.innerHTML = (isEN ? 'Samples' : 'สินค้าตัวอย่าง') + ' (' + activeSamplesCount + ') <i class="fa-solid fa-circle-check cx-feat-chk"></i>';
     } else {
       samplesBtn.classList.remove('has-data-samples');
       samplesText.innerText = isEN ? 'Samples' : 'สินค้าตัวอย่าง';
@@ -5446,7 +5564,7 @@ window.updateFeatureButtonIndicators = function(v) {
     var attachCount = window.currentAttachments ? window.currentAttachments.length : 0;
     if (attachCount > 0) {
       attachBtn.classList.add('has-data-attach');
-      attachText.innerHTML = (isEN ? 'Attachments' : 'ไฟล์แนบ') + ' (' + attachCount + ') ✓';
+      attachText.innerHTML = (isEN ? 'Attachments' : 'ไฟล์แนบ') + ' (' + attachCount + ') <i class="fa-solid fa-circle-check cx-feat-chk"></i>';
     } else {
       attachBtn.classList.remove('has-data-attach');
       attachText.innerText = isEN ? 'Attachments' : 'ไฟล์แนบ/รูปถ่าย';
@@ -5592,6 +5710,7 @@ window.updateLangUI = function() {
         if (typeof window.initUserInfo === 'function' && (!currentVisitId || currentVisitId === 'NEW')) {
             window.initUserInfo();
         }
+        if (typeof window.polishVisitFormUI === 'function') window.polishVisitFormUI();
     }
 
     // 6. โหลด Dropdowns และคืนค่า Draft/Purpose
