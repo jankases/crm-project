@@ -101,10 +101,23 @@ window._userIndex = {};
 window._purposeIndex = {}; 
 
 window.buildDataIndexes = function() {
-    window._docIndex = {};
-    // 🌟 [FIX] รวมทั้ง globalAllDoctors และ globalAssignedDoctors เพื่อให้ Index มีรายชื่อหมอครบถ้วนที่สุด
-    var allDocsToMap = (window.globalAllDoctors || []).concat(window.globalAssignedDoctors || []);
+    // Preserve any doctor objects cached from Doctor Profile / RPC searches so UUIDs never flash!
+    window._docIndex = Object.assign({}, window._docIndex || {});
+    try {
+        var snapRaw = sessionStorage.getItem('returnToDocSnapshot');
+        if (snapRaw) {
+            var snapDoc = JSON.parse(snapRaw);
+            if (snapDoc && snapDoc.Doc_ID) {
+                var snapKey = String(snapDoc.Doc_ID).trim();
+                window._docIndex[snapKey] = Object.assign({}, window._docIndex[snapKey] || {}, snapDoc);
+                window._docIndex[snapKey.toLowerCase()] = window._docIndex[snapKey];
+            }
+        }
+    } catch (eSnap) {}
+
+    var allDocsToMap = (window.globalAllDoctors || []).concat(window.globalAssignedDoctors || []).concat(window.globalDoctors || []);
     allDocsToMap.forEach(function(d) {
+        if (!d) return;
         var id = String(d.Doc_ID || d.doc_id || d.id || '').trim().toLowerCase();
         if (id) {
             window._docIndex[id] = d;
@@ -112,8 +125,14 @@ window.buildDataIndexes = function() {
         }
     });
 
+    // Build _prodIndex from full master list so historical/shared visit badges resolve cleanly
+    // even while globalProductsList is strictly filtered to user's active scoped products
     window._prodIndex = {};
-    (window.globalProductsList || []).forEach(function(p) {
+    var masterProdsForIdx = (window.VisitManagerCache && Array.isArray(window.VisitManagerCache.allProductsMaster) && window.VisitManagerCache.allProductsMaster.length > 0)
+        ? window.VisitManagerCache.allProductsMaster
+        : (window.globalProductsList || []);
+    masterProdsForIdx.forEach(function(p) {
+        if (!p) return;
         var id = String(p.Product_ID || p.id || p.product_id || '').trim().toLowerCase();
         if (id) {
             window._prodIndex[id] = p;
@@ -1295,7 +1314,21 @@ window.handleSaveTot = async function(e) {
             if (isProductManager) {
                 var pmProdsRaw = sessionStorage.getItem('pmProducts');
                 var pmProdIds = pmProdsRaw ? JSON.parse(pmProdsRaw) : [];
+                if ((!pmProdIds || pmProdIds.length === 0) && myRepId) {
+                    var { data: rpFallback } = await sb.from('Rep_Products').select('Product_ID').eq('Rep_ID', myRepId);
+                    pmProdIds = (rpFallback || []).map(r => String(r.Product_ID)).filter(Boolean);
+                    sessionStorage.setItem('pmProducts', JSON.stringify(pmProdIds));
+                }
                 if (pmProdIds.length > 0) {
+                    var { data: pmTpRows } = await sb.from('Products_Team').select('Team_ID').in('Product_ID', pmProdIds);
+                    var pmTeamIds = [...new Set((pmTpRows || []).map(r => String(r.Team_ID)).filter(Boolean))];
+                    if (pmTeamIds.length > 0) {
+                        var { data: pmTerRows } = await sb.from('Territory').select('Territory_ID').in('Team_ID', pmTeamIds);
+                        (pmTerRows || []).forEach(ter => {
+                            var tidLow = String(ter.Territory_ID).toLowerCase();
+                            if (tidLow && allowedTerIds.indexOf(tidLow) === -1) allowedTerIds.push(tidLow);
+                        });
+                    }
                     var { data: vpDocs } = await sb.from('Visit_Products').select('Visit_ID').in('Product_ID', pmProdIds);
                     var vIds = [...new Set((vpDocs || []).map(vp => vp.Visit_ID).filter(Boolean))];
                     var vChunksDd = (typeof window.chunkArray === 'function') ? window.chunkArray(vIds, 100) : [vIds];
@@ -1376,34 +1409,51 @@ window.handleSaveTot = async function(e) {
 
         var promises = [
             fetchAssignedDoctorsSafe(),
-            sb.from('Products').select('*'),
+            sb.from('Products').select('*').order('Product', { ascending: true }),
             sb.from('Territory').select('Territory_ID, Territory, Team_ID'),
             sb.from('IndexType').select('*'),
             (typeof window.fetchAllRecords === 'function' ? window.fetchAllRecords('Index', function(q) { return q.order('Value', { ascending: true }); }) : sb.from('Index').select('*').order('Value', { ascending: true })),
-            sb.from('Rep_Users').select('Rep_ID, Rep_Name, Email, Role, BU_ID, Team_ID, Territory_ID'),
+            sb.from('Rep_Users').select('Rep_ID, Rep_Name, Email, Role, BU_ID, Team_ID, Territory_ID, Status'),
             sb.from('Team').select('*'),
-            sb.from('BU').select('*')
+            sb.from('BU').select('*'),
+            sb.from('Products_Team').select('*')
         ];
 
         var results = await Promise.all(promises);
 
         window.VisitManagerCache.assignedDoctors = (results[0] && results[0].data) ? results[0].data : [];
-        window.VisitManagerCache.products = (results[1] && results[1].data) ? results[1].data : [];
+        window.VisitManagerCache.allProductsMaster = (results[1] && results[1].data) ? results[1].data : [];
         window.VisitManagerCache.territories = (results[2] && results[2].data) ? results[2].data : [];
         window.VisitManagerCache.indexTypes = (results[3] && results[3].data) ? results[3].data : [];
         window.VisitManagerCache.indexes = Array.isArray(results[4]) ? results[4] : ((results[4] && results[4].data) ? results[4].data : []);
         window.VisitManagerCache.users = (results[5] && results[5].data) ? results[5].data : [];
         window.VisitManagerCache.teams = (results[6] && results[6].data) ? results[6].data : [];
         window.VisitManagerCache.bus = (results[7] && results[7].data) ? results[7].data : [];
+        window.VisitManagerCache.teamProdLinks = (results[8] && results[8].data) ? results[8].data : [];
+        window.VisitManagerCache.products = (typeof window.filterProductsByUserScope === 'function')
+            ? window.filterProductsByUserScope(
+                window.VisitManagerCache.allProductsMaster,
+                window.VisitManagerCache.teamProdLinks,
+                window.VisitManagerCache.teams,
+                window.VisitManagerCache.territories
+              )
+            : window.VisitManagerCache.allProductsMaster;
         window.VisitManagerCache.dropdownsLoaded = true;
     }
 
     window.globalAssignedDoctors = window.VisitManagerCache.assignedDoctors || [];
-    window.globalProductsList = window.VisitManagerCache.products || [];
     window.globalTerritoryList = window.VisitManagerCache.territories || [];
     window.globalUsersList = window.VisitManagerCache.users || [];
     window.globalTeamList = window.VisitManagerCache.teams || window.globalTeamList || [];
     window.globalBuList = window.VisitManagerCache.bus || window.globalBuList || [];
+    window.globalProductsList = (typeof window.filterProductsByUserScope === 'function')
+        ? window.filterProductsByUserScope(
+            window.VisitManagerCache.allProductsMaster || window.VisitManagerCache.products || [],
+            window.VisitManagerCache.teamProdLinks || [],
+            window.globalTeamList,
+            window.globalTerritoryList
+          )
+        : (window.VisitManagerCache.products || []);
     if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
 
     var openFormEl = document.getElementById('visitFormView');
@@ -1937,11 +1987,33 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                     buTers.forEach(t => myAllowedTerIds.push(String(t.Territory_ID || t.id).toLowerCase()));
                 }
             } 
+            else if (isProductManager) {
+                var pmIdsTree = [];
+                try { pmIdsTree = JSON.parse(sessionStorage.getItem('pmProducts') || '[]'); } catch (ePm) {}
+                var pmSetLower = new Set((pmIdsTree || []).map(p => String(p || '').trim().toLowerCase()).filter(Boolean));
+                var tpLinksTree = (window.VisitManagerCache && window.VisitManagerCache.teamProdLinks) || [];
+                tpLinksTree.forEach(function(lk) {
+                    var pidLk = String(lk.Product_ID || lk.Product || '').trim().toLowerCase();
+                    var tidLk = String(lk.Team_ID || lk.Team || '').trim().toLowerCase();
+                    if (pidLk && tidLk && pmSetLower.has(pidLk) && myAllowedTeamIds.indexOf(tidLk) === -1) {
+                        myAllowedTeamIds.push(tidLk);
+                    }
+                });
+                if (myAllowedTeamIds.length > 0) {
+                    allTers.forEach(function(t) {
+                        var tmLow = String(t.Team_ID || t.Team || '').trim().toLowerCase();
+                        var trLow = String(t.Territory_ID || t.id || '').trim().toLowerCase();
+                        if (tmLow && trLow && myAllowedTeamIds.indexOf(tmLow) !== -1 && myAllowedTerIds.indexOf(trLow) === -1) {
+                            myAllowedTerIds.push(trLow);
+                        }
+                    });
+                }
+            }
             else if (isManager && userTeamId) {
                 myAllowedTeamIds.push(userTeamId);
                 var mgrTers = allTers.filter(t => String(t.Team_ID || t.Team || '').trim().toLowerCase() === userTeamId);
                 mgrTers.forEach(t => myAllowedTerIds.push(String(t.Territory_ID || t.id).toLowerCase()));
-            } 
+            }
             else if (isSales && userTerrId) {
                 myAllowedTerIds.push(userTerrId);
             }
@@ -1959,7 +2031,7 @@ window.setupFiltersDropdowns = async function(crmUser, productsTeamList) {
                     if (isBuHead && uBu === userBuId) {
                         if (uid && myAllowedRepIds.indexOf(uid) === -1) myAllowedRepIds.push(uid);
                     }
-                    if (!isSales && !isProductManager) {
+                    if (!isSales) {
                         var isMatchTeam = myAllowedTeamIds.indexOf(uteam) !== -1;
                         var isMatchTer = myAllowedTerIds.indexOf(uter) !== -1;
                         if (isMatchTeam || isMatchTer || uid === uRepId.toLowerCase() || myAllowedRepIds.indexOf(uid) !== -1) {
@@ -2881,101 +2953,86 @@ window.loadVisits = async function(forceReload, isBackground) {
     if (!formProdSelect) return;
 
     var sb = window.supabaseClient || window.supabase;
+    window.VisitManagerCache = window.VisitManagerCache || {};
 
-    // 1. ดึง Master Products ทั้งหมด
-    var allProds = (window.globalProductsList && window.globalProductsList.length > 0) 
-        ? window.globalProductsList 
-        : (window.VisitManagerCache ? window.VisitManagerCache.products : []);
-
-    if (!allProds || allProds.length === 0) {
+    // 1. Ensure full master products, teams, territories & Products_Team links are loaded
+    var masterProds = (Array.isArray(window.VisitManagerCache.allProductsMaster) && window.VisitManagerCache.allProductsMaster.length > 0)
+        ? window.VisitManagerCache.allProductsMaster
+        : [];
+    if (masterProds.length === 0 && sb) {
         try {
-            var res = await sb.from('Products').select('*').order('Product', { ascending: true });
-            if (res.data && res.data.length > 0) { 
-                allProds = res.data; 
-                window.globalProductsList = res.data; 
+            var resP = await sb.from('Products').select('*').order('Product', { ascending: true });
+            if (resP.data && resP.data.length > 0) {
+                masterProds = resP.data;
+                window.VisitManagerCache.allProductsMaster = resP.data;
             }
-        } catch(e) {}
+        } catch (e) {}
     }
 
-    var filteredProds = [];
-    var crmUser = null; 
-    try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch(e){}
-
-    var userRole = crmUser ? String(crmUser.Role || crmUser.role || '').toUpperCase().trim() : '';
-    var adminRoles = ['ADMIN', 'STAFF', 'DIRECTOR', 'EXECUTIVE', 'SYSTEM ADMIN'];
-    var isGlobalAdmin = window.myIsGlobalViewer || adminRoles.indexOf(userRole) !== -1;
-    var isBuHead = window.myIsBuHead || (userRole.indexOf('BU') !== -1 || userRole.indexOf('HEAD') !== -1);
-    var isProductManager = window.myIsProductManager || userRole.indexOf('PRODUCT MANAGER') !== -1 || userRole === 'PM';
-
-    // 🎯 Admin / BU Head / PM -> เห็นสินค้าทั้งหมด
-    if (isGlobalAdmin || isBuHead || isProductManager) {
-        filteredProds = allProds;
-    } else {
-        // 🎯 Sales Rep & Manager -> กรองเฉพาะสินค้าประจำทีมตนเองเท่านั้น
-        var targetTeamIds = [];
-
-        // ก. หา Team_ID ตรงๆ จาก User
-        var userTeam = crmUser ? String(crmUser.Team_ID || crmUser.team_id || crmUser.Team || '').trim().toLowerCase() : '';
-        if (userTeam) targetTeamIds.push(userTeam);
-
-        // ข. ถ้าไม่มี Team_ID ให้เอา Territory_ID ไปหา Team_ID จาก Master Territory
-        var userTerr = crmUser ? String(crmUser.Territory_ID || crmUser.territory_id || crmUser.Territory || '').trim().toLowerCase() : '';
-        var terrList = window.globalTerritoryList || (window.VisitManagerCache ? window.VisitManagerCache.territories : []) || [];
-        
-        if (userTerr && terrList.length > 0) {
-            var matchedTer = terrList.find(function(t) {
-                var tid = String(t.Territory_ID || t.id || t.Territory || '').trim().toLowerCase();
-                return tid === userTerr;
-            });
-            if (matchedTer) {
-                var parentTeam = String(matchedTer.Team_ID || matchedTer.Team || '').trim().toLowerCase();
-                if (parentTeam && targetTeamIds.indexOf(parentTeam) === -1) {
-                    targetTeamIds.push(parentTeam);
-                }
+    var teamProdLinks = Array.isArray(window.VisitManagerCache.teamProdLinks) ? window.VisitManagerCache.teamProdLinks : [];
+    if (teamProdLinks.length === 0 && sb) {
+        try {
+            var { data: tpData } = await sb.from('Products_Team').select('*');
+            if (tpData) {
+                teamProdLinks = tpData;
+                window.VisitManagerCache.teamProdLinks = tpData;
             }
-        }
+        } catch (e) {}
+    }
 
-        if (window.myAllowedTeamIds && window.myAllowedTeamIds.length > 0) {
-            window.myAllowedTeamIds.forEach(function(t) {
-                var cleanT = String(t).trim().toLowerCase();
-                if (cleanT && targetTeamIds.indexOf(cleanT) === -1) targetTeamIds.push(cleanT);
-            });
-        }
+    var teamsList = window.globalTeamList || window.VisitManagerCache.teams || [];
+    if (teamsList.length === 0 && sb) {
+        try {
+            var { data: tmRows } = await sb.from('Team').select('*');
+            if (tmRows) {
+                teamsList = tmRows;
+                window.globalTeamList = tmRows;
+                window.VisitManagerCache.teams = tmRows;
+            }
+        } catch (e) {}
+    }
 
-        // ดึงรายการผูกสินค้าในทีม (Products_Team)
-        var teamProdLinks = (window.VisitManagerCache && window.VisitManagerCache.teamProdLinks) ? window.VisitManagerCache.teamProdLinks : [];
-        if (teamProdLinks.length === 0 && sb) {
+    var terrList = window.globalTerritoryList || window.VisitManagerCache.territories || [];
+    if (terrList.length === 0 && sb) {
+        try {
+            var { data: trRows } = await sb.from('Territory').select('Territory_ID, Territory, Team_ID');
+            if (trRows) {
+                terrList = trRows;
+                window.globalTerritoryList = trRows;
+                window.VisitManagerCache.territories = trRows;
+            }
+        } catch (e) {}
+    }
+
+    // Ensure PM's assigned products are hydrated if missing
+    var crmUser = null;
+    try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch (e) {}
+    var roleUpper = crmUser ? String(crmUser.Role || crmUser.role || '').toUpperCase().trim() : '';
+    var isPM = !!(window.myIsProductManager || roleUpper.indexOf('PRODUCT MANAGER') !== -1 || roleUpper === 'PM');
+    if (isPM && sb) {
+        var curPm = [];
+        try { curPm = JSON.parse(sessionStorage.getItem('pmProducts') || '[]'); } catch (e) {}
+        if (!Array.isArray(curPm) || curPm.length === 0) {
             try {
-                var { data: tpData } = await sb.from('Products_Team').select('*');
-                if (tpData) {
-                    teamProdLinks = tpData;
-                    if (window.VisitManagerCache) window.VisitManagerCache.teamProdLinks = tpData;
+                var uIdPm = crmUser ? String(crmUser.Rep_ID || crmUser.id || crmUser.User_ID || '').trim() : '';
+                if (uIdPm) {
+                    var { data: rpData } = await sb.from('Rep_Products').select('Product_ID').eq('Rep_ID', uIdPm);
+                    curPm = (rpData || []).map(function(r) { return String(r.Product_ID || '').trim(); }).filter(Boolean);
+                    window._cachedPmProductIds = curPm;
+                    sessionStorage.setItem('pmProducts', JSON.stringify(curPm));
                 }
-            } catch(e) {}
-        }
-
-        var allowedProdIds = [];
-        teamProdLinks.forEach(function(link) {
-            var linkTeamId = String(link.Team_ID || link.Team || '').trim().toLowerCase();
-            if (targetTeamIds.indexOf(linkTeamId) !== -1) {
-                var pId = String(link.Product_ID || link.Product || '').trim();
-                if (pId && allowedProdIds.indexOf(pId) === -1) {
-                    allowedProdIds.push(pId);
-                }
-            }
-        });
-
-        // 🔒 บังคับกรองเฉพาะสินค้าที่ถูกผูกไว้ในทีมเท่านั้น (ถ้าไม่มีสินค้าในทีม จะไม่เผลอดึงสินค้าทั้งหมดมาโชว์อีก)
-        if (allowedProdIds.length > 0) {
-            filteredProds = allProds.filter(function(p) {
-                var pid = String(p.Product_ID || p.id || '').trim();
-                var pName = String(p.Product || '').trim();
-                return allowedProdIds.indexOf(pid) !== -1 || allowedProdIds.indexOf(pName) !== -1;
-            });
-        } else {
-            filteredProds = []; 
+            } catch (e) {}
         }
     }
+
+    // 2. Strictly scope active products by Role (Admin / BU Head / PM / Manager / Sales Rep)
+    var filteredProds = (typeof window.filterProductsByUserScope === 'function')
+        ? window.filterProductsByUserScope(masterProds, teamProdLinks, teamsList, terrList, false)
+        : masterProds;
+
+    window.VisitManagerCache.products = filteredProds;
+    window.globalProductsList = filteredProds;
+    if (typeof window.buildDataIndexes === 'function') window.buildDataIndexes();
 
     // วาด HTML Select
     var fHtml = '';
@@ -3581,17 +3638,47 @@ window.toggleVisitFormEditable = function(isEditable) {
       }
   }
 
-  var v = (window.globalVisits && window.globalVisits.length > 0) 
-    ? window.globalVisits.find(function(x) { return String(x.Visit_ID) === String(visitId); }) 
+  sessionStorage.removeItem('pendingEditVisitId');
+  sessionStorage.removeItem('pendingEditPurposeId');
+
+  var v = (window.globalVisits && window.globalVisits.length > 0)
+    ? window.globalVisits.find(function(x) { return String(x.Visit_ID) === String(visitId); })
     : null;
+
+  var sbEdit = window.supabaseClient || window.supabase;
+  if (!v && visitId && String(visitId).toUpperCase() !== 'NEW' && sbEdit) {
+    try {
+      var vFetch = await sbEdit.from('Visit_Logs')
+        .select('*, Doctors(Doc_ID, Doc_Name, Doc_Name_TH, Hospital_ID, Hospitals(Hospital_ID, Hospital, Known_As))')
+        .eq('Visit_ID', visitId)
+        .maybeSingle();
+      if (vFetch && vFetch.data) {
+        v = vFetch.data;
+        if (v.Doctors && v.Doc_ID) {
+          window._docIndex = window._docIndex || {};
+          window._docIndex[String(v.Doc_ID)] = v.Doctors;
+          window._docIndex[String(v.Doc_ID).toLowerCase()] = v.Doctors;
+        }
+      }
+      var vpKeyCheck = String(visitId).trim().toLowerCase();
+      if (!window._visitProdIndex || !window._visitProdIndex[vpKeyCheck]) {
+        var vpFetch = await sbEdit.from('Visit_Products').select('*').eq('Visit_ID', visitId);
+        if (vpFetch && Array.isArray(vpFetch.data)) {
+          window._visitProdIndex = window._visitProdIndex || {};
+          window._visitProdIndex[vpKeyCheck] = vpFetch.data;
+        }
+      }
+    } catch (eFetchV) {}
+  }
 
   var crmUser = null; try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch(e){}
   var myRole = crmUser ? String(crmUser.Role || crmUser.role || '').toLowerCase().trim() : '';
   var myRepId = crmUser ? String(crmUser.Rep_ID || crmUser.id || crmUser.User_ID || '').trim() : '';
   var myEmail = crmUser ? String(crmUser.Email || crmUser.email || '').toLowerCase().trim() : '';
 
-  var isAdmin = (myRole.indexOf('admin') !== -1 || myRole.indexOf('system admin') !== -1);
-  var isManagerOrHead = (myRole.indexOf('bu') !== -1 || myRole.indexOf('head') !== -1 || myRole.indexOf('manager') !== -1);
+  var isAdmin = (myRole.indexOf('admin') !== -1 || myRole.indexOf('system admin') !== -1 || myRole.indexOf('director') !== -1 || myRole.indexOf('executive') !== -1);
+  var isPmRole = (myRole.indexOf('product manager') !== -1 || myRole === 'pm');
+  var isManagerOrHead = !isPmRole && (myRole.indexOf('bu') !== -1 || myRole.indexOf('head') !== -1 || myRole.indexOf('manager') !== -1 || myRole.indexOf('lead') !== -1);
   var creatorRepId = v ? String(v.Rep_ID || v.rep_id || '').trim().toLowerCase() : '';
   var creatorWho = v ? String(v.Whoupdated || v.whoupdated || '').trim().toLowerCase() : '';
   var myName = crmUser ? String(crmUser.Rep_Name || crmUser.Name || crmUser.rep_name || '').trim().toLowerCase() : '';
@@ -3861,7 +3948,13 @@ window.toggleVisitFormEditable = function(isEditable) {
 };
 
 window.openAddVisitView = async function(presetDate) {
+  if (typeof window.switchVisitView === 'function') window.switchVisitView('visitFormView');
   window.applyVisitFeaturesUI();
+  if (!window.VisitManagerCache || !window.VisitManagerCache.dropdownsLoaded || !window.tomSelectDocInstance) {
+    if (typeof window.loadDropdowns === 'function') {
+      await window.loadDropdowns(false);
+    }
+  }
   var fields = ['visitDocId', 'visitProductId', 'visitDate', 'visitPurpose'];
   fields.forEach(function(id) { var el = document.getElementById(id); if (el) el.classList.remove('is-invalid'); });
 
@@ -3931,18 +4024,61 @@ window.openAddVisitView = async function(presetDate) {
 
   if (typeof window.updateFeatureButtonIndicators === 'function') window.updateFeatureButtonIndicators(null);
 
+  if (typeof window.renderFormProductDropdown === 'function') {
+      await window.renderFormProductDropdown();
+  }
+
   var returnToDocId = sessionStorage.getItem('returnToDocId');
   if (returnToDocId && window.tomSelectDocInstance) {
-      // 🌟 [FIX] ดึงชื่อหมอสำรอง (Fallback) ตอนที่ส่งมาจากหน้า Doctors Profile
-      var docObjForSelectAdd = (window._docIndex && window._docIndex[String(returnToDocId).toLowerCase()]) ? window._docIndex[String(returnToDocId).toLowerCase()] : null;
-      var fallbackDocNameAdd = (typeof window.getDoctorNameByLang === 'function') ? window.getDoctorNameByLang(docObjForSelectAdd, returnToDocId) : returnToDocId;
+      var lowerRetId = String(returnToDocId).trim().toLowerCase();
+      var docObjForSelectAdd = (window._docIndex && (window._docIndex[lowerRetId] || window._docIndex[returnToDocId]))
+          ? (window._docIndex[lowerRetId] || window._docIndex[returnToDocId])
+          : null;
+      if (!docObjForSelectAdd) {
+          try {
+              var snapStr = sessionStorage.getItem('returnToDocSnapshot');
+              if (snapStr) {
+                  var snapParsed = JSON.parse(snapStr);
+                  if (snapParsed && String(snapParsed.Doc_ID || '').trim().toLowerCase() === lowerRetId) {
+                      docObjForSelectAdd = snapParsed;
+                      window._docIndex = window._docIndex || {};
+                      window._docIndex[returnToDocId] = snapParsed;
+                      window._docIndex[lowerRetId] = snapParsed;
+                  }
+              }
+          } catch (eSnapAdd) {}
+      }
+      if (!docObjForSelectAdd && Array.isArray(window.globalDoctors)) {
+          docObjForSelectAdd = window.globalDoctors.find(function(x) {
+              return String(x.Doc_ID || x.id || '').trim().toLowerCase() === lowerRetId;
+          }) || null;
+      }
 
-      if (typeof window.setTomSelectValue === 'function') {
-          window.setTomSelectValue(window.tomSelectDocInstance, returnToDocId, fallbackDocNameAdd);
+      // Format bilingual label matching Doctor Dropdown ('Name EN (Name TH)' or language-matched)
+      var fallbackDocNameAdd = '';
+      if (docObjForSelectAdd) {
+          fallbackDocNameAdd = (typeof window.getDoctorNameByLang === 'function')
+              ? window.getDoctorNameByLang(docObjForSelectAdd, '')
+              : (docObjForSelectAdd.Doc_Name || docObjForSelectAdd.Doc_Name_TH || '');
+      }
+
+      if (fallbackDocNameAdd && fallbackDocNameAdd !== '-') {
+          if (typeof window.setTomSelectValue === 'function') {
+              window.setTomSelectValue(window.tomSelectDocInstance, returnToDocId, fallbackDocNameAdd);
+          } else {
+              window.tomSelectDocInstance.setValue(returnToDocId, true);
+          }
       } else {
-          window.tomSelectDocInstance.setValue(returnToDocId, true);
+          // Never display a raw UUID while fetching doctor name!
+          var loadingLbl = (appLangTitle === 'th') ? 'กำลังโหลดชื่อแพทย์...' : 'Loading doctor...';
+          window.setTomSelectValue(window.tomSelectDocInstance, returnToDocId, loadingLbl);
       }
       window.tomSelectDocInstance.disable();
+
+      if (typeof window.fetchLastVisitHistory === 'function') {
+          window.fetchLastVisitHistory(returnToDocId);
+      }
+
       if (!docObjForSelectAdd && window.supabaseClient) {
           window.supabaseClient.from('Doctors')
             .select('Doc_ID, Doc_Name, Doc_Name_TH, Hospital_ID, Hospitals(Hospital_ID, Hospital, Known_As)')
@@ -3951,16 +4087,19 @@ window.openAddVisitView = async function(presetDate) {
                 if (r && r.data && window.tomSelectDocInstance) {
                     window._docIndex = window._docIndex || {};
                     window._docIndex[String(returnToDocId)] = r.data;
-                    window._docIndex[String(returnToDocId).toLowerCase()] = r.data;
+                    window._docIndex[lowerRetId] = r.data;
                     var niceName = (typeof window.getDoctorNameByLang === 'function') ? window.getDoctorNameByLang(r.data, returnToDocId) : (r.data.Doc_Name || returnToDocId);
                     window.tomSelectDocInstance.updateOption(returnToDocId, { value: returnToDocId, text: niceName });
                     window.tomSelectDocInstance.refreshItems();
                 }
             }).catch(function() {});
-      } 
+      }
   }
 
-  if (typeof window.restoreFormDraft === 'function') window.restoreFormDraft('NEW');
+  // Only restore generic 'NEW' draft when NOT opening '+ Visit' for a specific locked doctor
+  if (!returnToDocId && typeof window.restoreFormDraft === 'function') {
+      window.restoreFormDraft('NEW');
+  }
 
   var btn = document.getElementById('saveVisitBtn');
   if (btn) {
@@ -3971,11 +4110,11 @@ window.openAddVisitView = async function(presetDate) {
 
   if (typeof window.switchVisitView === 'function') window.switchVisitView('visitFormView');
   if (typeof window.polishVisitFormUI === 'function') window.polishVisitFormUI();
-  
-  if (typeof window.renderFormProductDropdown === 'function') window.renderFormProductDropdown();
 
   window.attachAutosaveListeners();
-  setTimeout(() => { window.checkAndRestoreAutosave(); }, 500);
+  if (!returnToDocId) {
+      setTimeout(() => { window.checkAndRestoreAutosave(); }, 500);
+  }
 };
 
 window.handleSaveVisit = async function(e) {
@@ -4174,7 +4313,7 @@ window.handleSaveVisit = async function(e) {
 
     var returnDocId = sessionStorage.getItem('returnToDocId');
     if (returnDocId) {
-      sessionStorage.removeItem('returnToDocId');
+      sessionStorage.removeItem('returnToDocId'); sessionStorage.removeItem('returnToDocSnapshot');
       if (typeof window.returnToDoctorProfile === 'function') window.returnToDoctorProfile(returnDocId); 
     } else {
       if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
@@ -4246,7 +4385,7 @@ window.requestUnlockVisit = async function(visitId) {
     
     var returnDocId = sessionStorage.getItem('returnToDocId');
     if (returnDocId) {
-      sessionStorage.removeItem('returnToDocId');
+      sessionStorage.removeItem('returnToDocId'); sessionStorage.removeItem('returnToDocSnapshot');
       if (typeof window.returnToDoctorProfile === 'function') window.returnToDoctorProfile(returnDocId); 
     } else {
       if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
@@ -4299,7 +4438,7 @@ window.requestUnlockVisit = async function(visitId) {
 
     var returnDocId = sessionStorage.getItem('returnToDocId');
     if (returnDocId) {
-      sessionStorage.removeItem('returnToDocId');
+      sessionStorage.removeItem('returnToDocId'); sessionStorage.removeItem('returnToDocSnapshot');
       if (typeof window.returnToDoctorProfile === 'function') window.returnToDoctorProfile(returnDocId); 
     } else {
       if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
@@ -5959,8 +6098,12 @@ window.renderVisitFilters = function() {
             loadingCard.style.setProperty('display', 'none', 'important');
         }
 
-        var currentMainView = (window.VisitManagerCache && window.VisitManagerCache.currentMainView) ? window.VisitManagerCache.currentMainView : 'list';
-        if (typeof window.toggleMainView === 'function') window.toggleMainView(currentMainView);
+        var _formOpenNow = document.getElementById('visitFormView');
+        var _stayInForm = !!((_formOpenNow && !_formOpenNow.classList.contains('d-none')) || sessionStorage.getItem('returnToDocId') || sessionStorage.getItem('pendingEditVisitId'));
+        if (!_stayInForm) {
+            var currentMainView = (window.VisitManagerCache && window.VisitManagerCache.currentMainView) ? window.VisitManagerCache.currentMainView : 'list';
+            if (typeof window.toggleMainView === 'function') window.toggleMainView(currentMainView);
+        }
     }
 };
 
