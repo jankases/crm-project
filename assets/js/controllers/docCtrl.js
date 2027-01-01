@@ -237,11 +237,26 @@ window.getHospitalPositionText = function(posVal, fallbackText) {
 window.syncDocCustomFieldLabels = function() {
   const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
   const isEN = (appLang === 'en');
-  document.querySelectorAll('[data-cx-doc-lbl="hcp_type"]').forEach(el => {
-    el.textContent = isEN ? 'HCP Type' : 'ประเภทบุคลากร';
-  });
-  document.querySelectorAll('[data-cx-doc-lbl="role_influence"]').forEach(el => {
-    el.textContent = isEN ? 'Role / Influence' : 'บทบาท / อิทธิพล';
+  const dict = {
+    hcp_type: isEN ? 'HCP Type' : 'ประเภทบุคลากร',
+    role_influence: isEN ? 'Role / Influence' : 'บทบาท / อิทธิพล',
+    engagement_snapshot: isEN ? 'Activity & Target Snapshot' : 'สรุปการเข้าพบ & เป้าหมาย',
+    snap_last_visit: isEN ? 'Last Visit' : 'เข้าพบล่าสุด',
+    snap_submitted_visits: isEN ? 'Visit Logs' : 'ประวัติเข้าพบ',
+    snap_cycle_target: isEN ? 'Cycle Target' : 'เป้าหมายรอบนี้',
+    dcr_hint_add_title: isEN ? 'Data Change Request (DCR)' : 'ระบบคำขออนุมัติข้อมูล (DCR)',
+    dcr_hint_add_desc: isEN
+      ? 'New HCP profiles are sent for Admin verification before appearing in the active directory.'
+      : 'รายชื่อบุคลากรใหม่จะถูกส่งเป็นคำขอ DCR เพื่อรอแอดมินตรวจสอบก่อนแสดงในระบบ',
+    dcr_hint_edit_title: isEN ? 'DCR Approval Workflow' : 'การส่งคำขอแก้ไขข้อมูล (DCR)',
+    dcr_hint_edit_desc: isEN
+      ? 'Profile edits are submitted as a DCR request and take effect once approved by Admin.'
+      : 'การแก้ไขข้อมูลจะถูกส่งเป็นคำขอ DCR และมีผลเมื่อแอดมินอนุมัติเรียบร้อยแล้ว'
+  };
+  Object.keys(dict).forEach(k => {
+    document.querySelectorAll(`[data-cx-doc-lbl="${k}"]`).forEach(el => {
+      el.textContent = dict[k];
+    });
   });
 };
 
@@ -1974,6 +1989,8 @@ window.openAddDoctorView = function() {
         }
       };
 
+      const editHintBox = document.getElementById('editDcrInfoHint');
+      if (editHintBox) editHintBox.classList.add('d-none');
       if (summaryCardEdit) {
         summaryCardEdit.classList.remove('d-none');
         populateDcrSummaryFields(document.getElementById('pendingDcrRequester'), document.getElementById('pendingDcrDate'));
@@ -1997,6 +2014,8 @@ window.openAddDoctorView = function() {
       if (badgeContainerEdit) badgeContainerEdit.innerHTML = '';
       if (badgeContainerProfile) badgeContainerProfile.innerHTML = '';
       if (summaryCardEdit) summaryCardEdit.classList.add('d-none');
+      const editHintBox2 = document.getElementById('editDcrInfoHint');
+      if (editHintBox2) editHintBox2.classList.remove('d-none');
       if (summaryCardProfile) summaryCardProfile.classList.add('d-none');
 
       if (typeof window.setDoctorFormReadOnly === 'function') window.setDoctorFormReadOnly(false);
@@ -2388,6 +2407,44 @@ window.openEditDoctorView = async function(id) {
   if (document.getElementById('viewWorkplaceContainer')) {
     document.getElementById('viewWorkplaceContainer').innerHTML = wpHTML;
   }
+  const wpCountNum = parsedWp.length > 0 ? parsedWp.length : 1;
+  const wpCountPill = document.getElementById('viewWorkplaceCountPill');
+  if (wpCountPill) {
+    wpCountPill.textContent = isEN
+      ? `${wpCountNum} ${wpCountNum > 1 ? 'Workplaces' : 'Workplace'}`
+      : `${wpCountNum} แห่ง`;
+  }
+
+  const quickMetaEl = document.getElementById('docProfileQuickMeta');
+  if (quickMetaEl) {
+    const hasP = _isConsentYesProf(d.Privacy_Policy);
+    const hasT = _isConsentYesProf(d.Terms_of_Service);
+    let pdpaCls = 'is-missing';
+    let pdpaTxt = isEN ? 'PDPA: Missing' : 'PDPA: ขาด';
+    if (hasP && hasT) {
+      pdpaCls = 'is-ok';
+      pdpaTxt = isEN ? 'PDPA: Complete' : 'PDPA: ครบ';
+    } else if (hasP || hasT) {
+      pdpaCls = 'is-partial';
+      pdpaTxt = 'PDPA: 1/2';
+    }
+    let metaChips = `<span class="cx-doc-meta-chip is-hcp"><i class="fa-solid fa-user-nurse"></i><span>${hcpTypeText}</span></span>`;
+    if (specText && specText !== '-') {
+      metaChips += `<span class="cx-doc-meta-chip is-spec">${specText}</span>`;
+    }
+    if (typeText && typeText !== '-') {
+      metaChips += `<span class="cx-doc-meta-chip is-role">${typeText}</span>`;
+    }
+    metaChips += `<span class="cx-doc-meta-chip ${pdpaCls}"><i class="fa-solid fa-shield-halved"></i><span>${pdpaTxt}</span></span>`;
+    quickMetaEl.innerHTML = metaChips;
+  }
+
+  window.globalCurrentDoctorVisits = null;
+  window.globalCurrentDoctorVisitProducts = [];
+  window.globalCurrentDoctorRatings = null;
+  if (typeof window.updateDoctorProfileSnapshot === 'function') {
+    window.updateDoctorProfileSnapshot(d);
+  }
 
   window.checkPendingDCR(id);
   window.loadDoctorVisitHistory(id);
@@ -2561,6 +2618,9 @@ window.sortDoctorVisits = function(col) {
     
     window.globalCurrentDoctorVisits = visits;
     window.globalCurrentDoctorVisitProducts = vpData;
+    if (typeof window.updateDoctorProfileSnapshot === 'function') {
+      window.updateDoctorProfileSnapshot();
+    }
 
     if (typeof window.renderProfileVisitProductDropdown === 'function') {
       window.renderProfileVisitProductDropdown();
@@ -3108,6 +3168,10 @@ window.loadDoctorRatings = async function(docId) {
 // 🌟 1. ฟังก์ชันวาดตาราง Target Visit (ฉบับสมบูรณ์ + Premium Progress Bar)
 // =========================================================
 window.renderRatingTable = function(ratings) {
+  window.globalCurrentDoctorRatings = Array.isArray(ratings) ? ratings : [];
+  if (typeof window.updateDoctorProfileSnapshot === 'function') {
+    window.updateDoctorProfileSnapshot();
+  }
   window.clearRatingTable();
   const tbody = document.getElementById('ratingTableBody');
   
@@ -4714,4 +4778,154 @@ window.applyCxDoctorQuickFilter = function(key) {
   if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
   window.currentDocPage = 1;
   window.loadDoctors(true, true);
+};
+
+
+// ✨ v7.35 Live Activity & Target Snapshot + Tab Counter Sync for Doctor Profile
+window.updateDoctorProfileSnapshot = function(docOverride) {
+  const docId = window.currentTargetDocId;
+  const d = docOverride || (window.globalDoctors || []).find(x => String(x.Doc_ID || x.id) === String(docId)) || {};
+  const rawLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const isEN = String(rawLang).toLowerCase().includes('en');
+
+  const visitsArr = Array.isArray(window.globalCurrentDoctorVisits) ? window.globalCurrentDoctorVisits : null;
+  const ratingsArr = Array.isArray(window.globalCurrentDoctorRatings) ? window.globalCurrentDoctorRatings : null;
+  const vpArr = Array.isArray(window.globalCurrentDoctorVisitProducts) ? window.globalCurrentDoctorVisitProducts : [];
+
+  const elTabHistCnt = document.getElementById('docTabHistoryCnt');
+  const elTabTgtCnt = document.getElementById('docTabTargetCnt');
+  if (elTabHistCnt) elTabHistCnt.textContent = visitsArr ? String(visitsArr.length) : '…';
+  if (elTabTgtCnt) elTabTgtCnt.textContent = ratingsArr ? String(ratingsArr.length) : '…';
+
+  const lvCard = document.getElementById('profSnapLastVisitCard');
+  const lvVal = document.getElementById('profSnapLastVisitVal');
+  const lvSub = document.getElementById('profSnapLastVisitSub');
+  if (lvCard && lvVal && lvSub) {
+    let latestYmd = '';
+    if (visitsArr) {
+      const subVisits = visitsArr
+        .filter(v => String(v.Status || '').trim() === 'Submitted' && v.Visit_Date)
+        .map(v => String(v.Visit_Date).split('T')[0])
+        .sort();
+      if (subVisits.length > 0) latestYmd = subVisits[subVisits.length - 1];
+    } else {
+      const lvMap = (window.DocManagerCache && window.DocManagerCache.lastVisitMap) || {};
+      const dk = String(d.Doc_ID || docId || '').trim().toLowerCase();
+      latestYmd = d.last_visit_date || (dk in lvMap ? lvMap[dk] : '') || '';
+      if (latestYmd) latestYmd = String(latestYmd).split('T')[0];
+    }
+
+    lvCard.className = 'cx-prof-snap-tile';
+    if (!latestYmd) {
+      lvCard.classList.add('is-neutral');
+      lvVal.textContent = isEN ? 'Never' : 'ยังไม่เคยพบ';
+      lvSub.textContent = isEN ? 'No submitted visit' : 'ยังไม่มีบันทึกที่ส่งแล้ว';
+    } else {
+      const parts = latestYmd.split('-');
+      if (parts.length === 3) {
+        const yr = parseInt(parts[0], 10);
+        const mo = parseInt(parts[1], 10);
+        const dy = parseInt(parts[2], 10);
+        const vDt = new Date(yr, mo - 1, dy);
+        const now = new Date();
+        const tDt = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diff = Math.round((tDt.getTime() - vDt.getTime()) / 86400000);
+        const dmy = `${String(dy).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${yr}`;
+        if (diff <= 0) {
+          lvCard.classList.add('is-mint');
+          lvVal.textContent = (diff === 0) ? (isEN ? 'Today' : 'วันนี้') : dmy;
+        } else if (diff === 1) {
+          lvCard.classList.add('is-mint');
+          lvVal.textContent = isEN ? 'Yesterday' : 'เมื่อวาน';
+        } else if (diff <= 30) {
+          lvCard.classList.add('is-mint');
+          lvVal.textContent = isEN ? `${diff}d ago` : `${diff} วันก่อน`;
+        } else if (diff <= 180) {
+          lvCard.classList.add('is-amber');
+          lvVal.textContent = isEN ? `${diff}d ago` : `${diff} วันก่อน`;
+        } else {
+          lvCard.classList.add('is-rose');
+          const mos = Math.floor(diff / 30);
+          lvVal.textContent = mos >= 12 ? (isEN ? `${mos}mo ago` : `${mos} ด.ก่อน`) : (isEN ? `${diff}d ago` : `${diff} วันก่อน`);
+        }
+        lvSub.textContent = dmy;
+      } else {
+        lvCard.classList.add('is-neutral');
+        lvVal.textContent = latestYmd;
+        lvSub.textContent = '';
+      }
+    }
+  }
+
+  const hVal = document.getElementById('profSnapHistoryVal');
+  const hSub = document.getElementById('profSnapHistorySub');
+  if (hVal && hSub) {
+    if (!visitsArr) {
+      hVal.textContent = '…';
+      hSub.textContent = isEN ? 'Loading...' : 'กำลังโหลด...';
+    } else {
+      const subCnt = visitsArr.filter(v => String(v.Status || '').trim() === 'Submitted').length;
+      const drfCnt = visitsArr.length - subCnt;
+      hVal.textContent = isEN ? `${subCnt} Submitted` : `ส่งแล้ว ${subCnt}`;
+      hSub.textContent = drfCnt > 0
+        ? (isEN ? `+${drfCnt} Pending draft` : `+${drfCnt} ฉบับร่าง`)
+        : (isEN ? 'View history →' : 'ดูประวัติเข้าพบ →');
+    }
+  }
+
+  const tVal = document.getElementById('profSnapTargetVal');
+  const tSub = document.getElementById('profSnapTargetSub');
+  if (tVal && tSub) {
+    if (!ratingsArr) {
+      tVal.textContent = '…';
+      tSub.textContent = isEN ? 'Loading...' : 'กำลังโหลด...';
+    } else if (ratingsArr.length === 0) {
+      tVal.textContent = isEN ? 'No Target' : 'ยังไม่มีเป้า';
+      tSub.textContent = isEN ? 'Set target visits →' : 'ตั้งเป้าหมาย →';
+    } else {
+      let pStartMonth = 1, pEndMonth = 12, pYear = new Date().getFullYear();
+      if (window.targetPeriodsList && window.targetPeriodsList.length > 0 && window.currentTargetPeriodIndex !== undefined) {
+        const p = window.targetPeriodsList[window.currentTargetPeriodIndex];
+        if (p) {
+          pYear = p.year || pYear;
+          if (p.startMonth && p.endMonth) {
+            pStartMonth = p.startMonth;
+            pEndMonth = p.endMonth;
+          }
+        }
+      }
+      const periodVisitIds = (visitsArr || [])
+        .filter(v => {
+          if (String(v.Status || '').trim() !== 'Submitted' || !v.Visit_Date) return false;
+          const vDt = new Date(v.Visit_Date);
+          const vm = vDt.getMonth() + 1;
+          return vDt.getFullYear() === pYear && vm >= pStartMonth && vm <= pEndMonth;
+        })
+        .map(v => String(v.Visit_ID));
+
+      let sumTarget = 0;
+      let sumActual = 0;
+      ratingsArr.forEach(rt => {
+        const tv = (rt.Target !== null && rt.Target !== undefined && !isNaN(parseInt(rt.Target, 10))) ? parseInt(rt.Target, 10) : 0;
+        sumTarget += tv;
+        const pid = String(rt.Product_ID || '').toLowerCase().trim();
+        vpArr.forEach(vp => {
+          if (periodVisitIds.includes(String(vp.Visit_ID)) && String(vp.Product_ID || '').toLowerCase().trim() === pid) {
+            sumActual++;
+          }
+        });
+      });
+
+      if (sumTarget > 0) {
+        const pct = Math.min(100, Math.round((sumActual / sumTarget) * 100));
+        tVal.textContent = `${sumActual} / ${sumTarget}`;
+        tSub.textContent = isEN
+          ? `${ratingsArr.length} Prod · ${pct}%`
+          : `${ratingsArr.length} ยา · ${pct}%`;
+      } else {
+        tVal.textContent = isEN ? `${ratingsArr.length} Rated` : `${ratingsArr.length} รายการ`;
+        tSub.textContent = isEN ? 'Manage targets →' : 'จัดการเป้าหมาย →';
+      }
+    }
+  }
 };
