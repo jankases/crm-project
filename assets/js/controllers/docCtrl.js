@@ -1586,7 +1586,7 @@ window.getSelectedHospitalIds = function(containerId, currentSelectId) {
   const selectPlaceholder = isEN ? 'Search workplace or hospital...' : 'ค้นหาหรือเลือกสถานที่ปฏิบัติงาน...';
 
   const row = document.createElement('div');
-  row.className = 'workplace-row d-flex align-items-center mb-2.5 w-100';
+  row.className = 'workplace-row cx-wp-edit-row d-flex align-items-center mb-2 w-100';
   const selectId = 'hosp_sel_' + Math.random().toString(36).substr(2, 9);
 
   const usedHospIds = window.getSelectedHospitalIds(containerId, selectId);
@@ -1651,7 +1651,7 @@ window.renderDashedAddWorkplaceTile = function(containerId) {
   const addText = appLang === 'en' ? '+ Add Workplace' : '+ เพิ่มสถานที่ปฏิบัติงาน';
 
   const dashedTile = document.createElement('div');
-  dashedTile.className = 'dashed-add-wp-tile border-2 border-dashed rounded-3 p-2.5 text-center text-primary cursor-pointer hover-bg-light transition-all mt-2';
+  dashedTile.className = 'dashed-add-wp-tile cx-wp-add-dashed text-center cursor-pointer mt-2';
   dashedTile.setAttribute('style', 'cursor: pointer; border-style: dashed !important;');
   dashedTile.onclick = function() {
     window.addWorkplaceRow(containerId, radioGroupName);
@@ -1659,7 +1659,7 @@ window.renderDashedAddWorkplaceTile = function(containerId) {
 
   dashedTile.innerHTML = `
     <div class="fw-bold small py-1" style="font-size: 0.875rem;">
-      <i class="fa-solid fa-plus-circle me-1.5"></i> ${addText}
+      <i class="fa-solid fa-circle-plus me-2"></i> ${addText}
     </div>
   `;
   container.appendChild(dashedTile);
@@ -1720,7 +1720,7 @@ window.openAddDoctorView = function() {
       const isEN = String(rawLang).toLowerCase().includes('en');
       
       const badgeText = isEN ? 'Pending Approval' : 'รอการอนุมัติ';
-      const badgeHtml = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 small fw-bold"><i class="fa-solid fa-hourglass-half me-1"></i>${badgeText}</span>`;
+      const badgeHtml = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1 small fw-bold"><i class="fa-solid fa-hourglass-half me-1"></i>${badgeText}</span>`;
 
       if (badgeContainerEdit) badgeContainerEdit.innerHTML = badgeHtml;
       if (badgeContainerProfile) badgeContainerProfile.innerHTML = badgeHtml;
@@ -1768,8 +1768,8 @@ window.openAddDoctorView = function() {
 
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.className = 'btn btn-sm btn-secondary opacity-50 px-4 py-2 rounded-3 shadow-none';
-        submitBtn.innerHTML = `<i class="fa-solid fa-lock me-1.5"></i><span data-i18n="btn_form_locked">${isEN ? ' Form Locked' : ' ฟอร์มถูกล็อก'}</span>`;
+        submitBtn.className = 'btn cx-doc-btn-save is-locked';
+        submitBtn.innerHTML = `<i class="fa-solid fa-lock me-2"></i><span data-i18n="btn_form_locked">${isEN ? ' Form Locked' : ' ฟอร์มถูกล็อก'}</span>`;
       }
     } else {
       if (badgeContainerEdit) badgeContainerEdit.innerHTML = '';
@@ -1783,7 +1783,7 @@ window.openAddDoctorView = function() {
         const rawLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
         const isEN = String(rawLang).toLowerCase().includes('en');
         submitBtn.disabled = false;
-        submitBtn.className = 'btn btn-sm btn-premium-primary px-4 py-2 rounded-3 shadow-sm';
+        submitBtn.className = 'btn cx-doc-btn-save';
         submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane me-2"></i><span data-i18n="btn_submit_dcr">${isEN ? 'Submit DCR' : 'ส่ง DCR ขอแก้ไข'}</span>`;
       }
     }
@@ -2052,17 +2052,39 @@ window.openEditDoctorView = async function(id) {
   const specText = window.getSpecialtyText(d.Specialty_ID || d.Specialty);
   const typeText = window.getDoctorTypeText(d.DoctorType_ID || d.Type);
 
+  const fullDocHeading = `${titleText !== '-' ? titleText : ''} ${d.Doc_Name || d.nameEn || ''} ${d.Doc_Name_TH ? `(${d.Doc_Name_TH})` : ''}`.replace(/\s+/g, ' ').trim();
+  const titleTxtEl = document.getElementById('viewDocTitleNameTxt');
   const titleEl = document.getElementById('viewDocTitleName');
-  if (titleEl) titleEl.innerText = `${titleText} ${d.Doc_Name || d.nameEn || ''} ${d.Doc_Name_TH ? `(${d.Doc_Name_TH})` : ''}`.trim();
+  if (titleTxtEl) {
+    titleTxtEl.textContent = fullDocHeading;
+  } else if (titleEl) {
+    titleEl.innerHTML = `<span class="cx-doc-title-tile"><i class="fa-solid fa-user-doctor"></i></span><span id="viewDocTitleNameTxt"></span>`;
+    const inner = document.getElementById('viewDocTitleNameTxt');
+    if (inner) inner.textContent = fullDocHeading;
+  }
 
+  const isStatusActive = ((d.Status || d.status || 'Active') === 'Active');
   const statusBadgeEl = document.getElementById('profileDocStatusBadge');
   if (statusBadgeEl) {
-    const isStatusActive = ((d.Status || d.status || 'Active') === 'Active');
-    // 🌟 FIX: แปล Active / Inactive
     const statusText = isStatusActive ? (isEN ? 'Active' : 'ใช้งาน') : (isEN ? 'Inactive' : 'ไม่ใช้งาน');
-    statusBadgeEl.innerHTML = isStatusActive 
-      ? `<i class="fa-solid fa-circle-check text-success me-2"></i><span class="fw-bold text-success small">${statusText}</span>`
-      : `<i class="fa-solid fa-circle-xmark text-danger me-2"></i><span class="fw-bold text-danger small">${statusText}</span>`;
+    statusBadgeEl.className = `cx-doc-profile-status-pill ${isStatusActive ? 'is-active' : 'is-inactive'}`;
+    statusBadgeEl.innerHTML = isStatusActive
+      ? `<i class="fa-solid fa-circle-check"></i><span>${statusText}</span>`
+      : `<i class="fa-solid fa-circle-xmark"></i><span>${statusText}</span>`;
+  }
+
+  // Sync '+ Visit' primary capsule pill wording & visibility
+  const profAddVisitBtn = document.getElementById('profileAddVisitBtn') || document.querySelector('#doctorProfileView button[onclick*="goToQuickAddCall"]');
+  if (profAddVisitBtn) {
+    profAddVisitBtn.classList.add('cx-btn-plus-pill', 'cx-btn-plus-primary');
+    profAddVisitBtn.classList.toggle('d-none', !isStatusActive);
+    const vLbl = isEN ? 'Visit' : 'เยี่ยมใหม่';
+    const vTip = isEN ? 'Add Visit' : 'บันทึกเยี่ยมใหม่';
+    profAddVisitBtn.setAttribute('title', vTip);
+    profAddVisitBtn.setAttribute('aria-label', vTip);
+    profAddVisitBtn.innerHTML =
+      '<span class="cx-plus-chip" aria-hidden="true"><svg viewBox="0 0 14 14" width="11" height="11" fill="none"><path d="M7 2.1v9.8M2.1 7h9.8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span>' +
+      '<span class="cx-act-lbl">' + vLbl + '</span>';
   }
 
   if (document.getElementById('viewDocTitle')) document.getElementById('viewDocTitle').value = titleText;
@@ -2072,28 +2094,37 @@ window.openEditDoctorView = async function(id) {
   if (document.getElementById('viewDocType')) document.getElementById('viewDocType').value = typeText;
   if (document.getElementById('viewDocEmail')) document.getElementById('viewDocEmail').value = d.Email || d.email || '-';
   if (document.getElementById('viewDocMobile')) document.getElementById('viewDocMobile').value = d.Mobile || d.mobile || '-';
-  if (document.getElementById('viewDocPrivacy')) document.getElementById('viewDocPrivacy').innerText = (d.Privacy_Policy === 'Yes') ? 'Yes' : 'No';
-  if (document.getElementById('viewDocTos')) document.getElementById('viewDocTos').innerText = (d.Terms_of_Service === 'Yes') ? 'Yes' : 'No';
+
+  // Dynamic emerald/rose Consent pills (fixes 'No' previously displaying in green!)
+  const _isConsentYesProf = (val) => val === true || /^(yes|true|1|y)$/i.test(String(val || '').trim());
+  const paintConsentBadge = (elId, rawVal) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const ok = _isConsentYesProf(rawVal);
+    el.className = `cx-consent-pill ${ok ? 'is-ok' : 'is-missing'}`;
+    el.innerHTML = ok
+      ? `<i class="fa-solid fa-circle-check"></i><span>${isEN ? 'Yes' : 'ยินยอม'}</span>`
+      : `<i class="fa-regular fa-circle-xmark"></i><span>${isEN ? 'No' : 'ยังไม่ยินยอม'}</span>`;
+  };
+  paintConsentBadge('viewDocPrivacy', d.Privacy_Policy);
+  paintConsentBadge('viewDocTos', d.Terms_of_Service);
 
   let wpHTML = '';
   let parsedWp = [];
   try { if (d.Workplaces_JSON || d.workplacesJson) parsedWp = JSON.parse(d.Workplaces_JSON || d.workplacesJson); } catch(e) {}
-  
+
   parsedWp.sort((a, b) => (b.isPrimary === true) - (a.isPrimary === true));
-  
+
   const premiumWpTemplate = (hospName, isPrimary) => {
-    const bgClass = isPrimary ? 'bg-primary-subtle border border-primary-subtle' : 'bg-light-subtle border border-light-subtle';
-    const iconColor = isPrimary ? 'opacity-100 text-primary' : 'opacity-50 text-primary';
-    
+    const stateCls = isPrimary ? 'is-primary' : 'is-secondary';
+    const subBadge = isPrimary
+      ? `<span class="cx-wp-primary-pill"><i class="fa-solid fa-circle-check"></i><span>${primaryBadgeText}</span></span>`
+      : `<span class="cx-wp-secondary-pill">${isEN ? 'Secondary' : 'รอง'}</span>`;
     return `
-    <div class="d-flex align-items-center mb-2.5 w-100">
-      <div class="fs-5 ${iconColor} ps-2 pe-3 flex-shrink-0" style="transition: all 0.2s;">
-        <i class="fa-solid fa-hospital"></i>
-      </div>
-      <div class="flex-grow-1 min-w-0 ${bgClass} rounded-3 px-3 py-2 d-flex align-items-center justify-content-between" style="transition: all 0.2s;">
-        <span class="fw-bold ${isPrimary ? 'text-primary-emphasis' : 'text-dark'} text-truncate" style="font-size: 0.95rem;">${hospName}</span>
-        ${isPrimary ? `<span class="badge bg-white text-primary border border-primary-subtle shadow-sm rounded-pill px-3 py-1.5 fw-bold ms-2" style="font-size: 0.85rem;"><i class="fa-solid fa-circle-check me-1.5"></i>${primaryBadgeText}</span>` : ''}
-      </div>
+    <div class="cx-wp-view-card ${stateCls}">
+      <div class="cx-wp-view-ic"><i class="fa-regular fa-hospital"></i></div>
+      <div class="cx-wp-view-name text-truncate" title="${String(hospName || '-').replace(/"/g, '&quot;')}">${hospName}</div>
+      ${subBadge}
     </div>
     `;
   };
@@ -2173,7 +2204,7 @@ window.handleAddDoctor = async function(e) {
     await window.loadDoctors(true); 
 
   } catch (err) { window.customAlert(err.message, "error"); } 
-  finally { btn.disabled = false; btn.innerHTML = "Submit DCR"; }
+  finally { btn.disabled = false; const _isEnSub = ((typeof window.getCurrentAppLang === "function" ? window.getCurrentAppLang() : "th") === "en"); btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>${_isEnSub ? "Submit DCR" : "ส่ง DCR"}</span>`; }
 };
 
  window.handleUpdateDoctor = async function(e) {
@@ -2222,7 +2253,7 @@ window.handleAddDoctor = async function(e) {
     await window.loadDoctors(true); 
 
   } catch (err) { window.customAlert(err.message, "error"); } 
-  finally { btn.disabled = false; btn.innerHTML = "Submit DCR"; }
+  finally { btn.disabled = false; const _isEnSub = ((typeof window.getCurrentAppLang === "function" ? window.getCurrentAppLang() : "th") === "en"); btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>${_isEnSub ? "Submit DCR" : "ส่ง DCR"}</span>`; }
 };
 
 // ==========================================
@@ -2974,7 +3005,7 @@ window.renderRatingTable = function(ratings) {
         <td>
           <div class="d-flex gap-2 justify-content-center align-items-center">
             <button class="btn btn-sm btn-light border text-primary rounded-pill px-3 fw-bold shadow-xs" onclick="window.toggleDocTargetEdit('${index}', true)">
-              <i class="fa-solid fa-pen me-1.5"></i>${editBtnText}
+              <i class="fa-solid fa-pen me-2"></i>${editBtnText}
             </button>
             <button class="btn btn-sm btn-light border text-danger rounded-circle shadow-xs d-flex align-items-center justify-content-center transition-all hover-bg-danger" 
                     style="width: 30px; height: 30px; padding: 0;" 
@@ -3320,24 +3351,37 @@ window.addRatingRowHTML = function(prodId, adopt, pot, cls, tgt) {
 window.goToQuickAddCall = function() {
   const docId = window.currentTargetDocId;
   if (!docId) return;
-
-  sessionStorage.setItem('returnToDocId', docId);
-
-  if (typeof window.loadComponent === 'function') {
-    window.loadComponent('visit');
+  if (typeof window.goToQuickAddCallForDoc === 'function') {
+    window.goToQuickAddCallForDoc(docId);
+    return;
   }
-
-  let attempts = 0;
-  const checkReady = setInterval(function() {
-    attempts++;
-    if (typeof window.openAddVisitView === 'function') {
-      clearInterval(checkReady);
-      window.openAddVisitView();
-    } else if (attempts > 50) {
-      clearInterval(checkReady);
-    }
-  }, 100);
+  sessionStorage.setItem('returnToDocId', docId);
+  if (typeof window.loadComponent === 'function') window.loadComponent('visit');
 };
+
+// ✨ v7.33 Bind Escape key to return smoothly from Doctor Profile / Add / Edit views
+if (!window._cxDocDetailEscBound) {
+  window._cxDocDetailEscBound = true;
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    const docPage = document.getElementById('view_page_doctor');
+    if (docPage && (docPage.classList.contains('d-none') || docPage.style.display === 'none')) return;
+    if (document.querySelector('.modal.show, .flatpickr-calendar.open, .ts-dropdown[style*="block"], .dropdown-menu.show')) return;
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest('.ts-wrapper.dropdown-active')) return;
+
+    const addV = document.getElementById('doctorAddView');
+    const editV = document.getElementById('doctorEditView');
+    const profV = document.getElementById('doctorProfileView');
+    if ((addV && !addV.classList.contains('d-none')) || (editV && !editV.classList.contains('d-none'))) {
+      e.preventDefault();
+      if (typeof window.cancelDoctorForm === 'function') window.cancelDoctorForm();
+    } else if (profV && !profV.classList.contains('d-none')) {
+      e.preventDefault();
+      if (typeof window.goBackFromDoctorProfile === 'function') window.goBackFromDoctorProfile();
+    }
+  });
+}
 
  // ==========================================
 // 🚀 INITIALIZATION ENGINE & LISTENERS
