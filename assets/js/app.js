@@ -213,6 +213,16 @@ async function loadComponent(page, _skipUnsavedCheck) {
         }
     }
 
+    const adminOnlyPages = ['organization', 'target', 'matrix', 'assignment', 'indexData', 'dcr', 'media', 'user'];
+    if (adminOnlyPages.indexOf(page) !== -1 && !window.myIsGlobalViewer) {
+        const appLangGuard = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+        const denyMsg = appLangGuard === 'en'
+            ? 'Access restricted to Administrators.'
+            : 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่เข้าถึงเมนูนี้ได้';
+        if (typeof window.showToast === 'function') window.showToast(denyMsg, 'warning');
+        page = 'visit';
+    }
+
     let url = '';
     switch(page) {
         case 'dashboard': url = './pages/Dashboard.html'; break;
@@ -297,8 +307,13 @@ async function loadComponent(page, _skipUnsavedCheck) {
             if (typeof window.upgradeCxTableHeaders === 'function') window.upgradeCxTableHeaders('doctors');
             if (typeof window.initDoctorPage === 'function') await window.initDoctorPage(false);
         } else if (page === 'visit') {
-            if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
-            enforceLoadingState();
+            const _jumpingToVisitForm = !!(sessionStorage.getItem('returnToDocId') || sessionStorage.getItem('pendingEditVisitId'));
+            if (_jumpingToVisitForm) {
+                if (typeof window.switchVisitView === 'function') window.switchVisitView('visitFormView');
+            } else {
+                if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
+                enforceLoadingState();
+            }
             if (typeof window.upgradeCxTableHeaders === 'function') window.upgradeCxTableHeaders('visits');
             if (typeof window.initVisitPage === 'function') await window.initVisitPage(false);
         } else if (page === 'matrix') {
@@ -354,8 +369,13 @@ async function loadComponent(page, _skipUnsavedCheck) {
             if (typeof window.initDoctorPage === 'function') await window.initDoctorPage(false);
             if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
         } else if (page === 'visit') {
-            if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
-            enforceLoadingState();
+            const _jumpingToVisitFormFirst = !!(sessionStorage.getItem('returnToDocId') || sessionStorage.getItem('pendingEditVisitId'));
+            if (_jumpingToVisitFormFirst) {
+                if (typeof window.switchVisitView === 'function') window.switchVisitView('visitFormView');
+            } else {
+                if (typeof window.switchVisitView === 'function') window.switchVisitView('visitListView');
+                enforceLoadingState();
+            }
             if (typeof window.initVisitPage === 'function') await window.initVisitPage(false);
         } else if (page === 'matrix') {
             if (typeof window.switchMatrixView === 'function') window.switchMatrixView('matrixListView');
@@ -381,6 +401,138 @@ async function loadComponent(page, _skipUnsavedCheck) {
     }
 }
   
+// 🔐 v7.38 Unified Role-Based Product & Visit Scope Engine (Single Source of Truth)
+window.filterProductsByUserScope = function(allProducts, teamProdLinks, teamsList, territoriesList, includeInactive) {
+    const prods = Array.isArray(allProducts) ? allProducts : [];
+    const activeProds = includeInactive
+        ? prods.slice()
+        : prods.filter(function(p) {
+            const st = String((p && (p.Status !== undefined ? p.Status : p.status)) || 'Active').trim().toLowerCase();
+            return st !== 'inactive' && st !== 'false' && st !== '0';
+        });
+
+    let crmUser = null;
+    try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch (e) {}
+    const roleUpper = String((crmUser && (crmUser.Role || crmUser.role)) || window.myUserRole || '').toUpperCase().trim();
+    const adminRoles = ['ADMIN', 'STAFF', 'DIRECTOR', 'EXECUTIVE', 'SYSTEM ADMIN'];
+
+    const isGlobal = !!(window.myIsGlobalViewer || adminRoles.indexOf(roleUpper) !== -1);
+    if (isGlobal) {
+        window.myAllowedProductIds = activeProds.map(function(p) { return String(p.Product_ID || p.id || '').trim().toLowerCase(); }).filter(Boolean);
+        window._teamProductsScopedReady = true;
+        return activeProds;
+    }
+
+    const isPM = !!(window.myIsProductManager || roleUpper.indexOf('PRODUCT MANAGER') !== -1 || roleUpper === 'PM');
+    const isBuHead = !!(window.myIsBuHead || (!isPM && (roleUpper.indexOf('BU') !== -1 || roleUpper.indexOf('HEAD') !== -1)));
+    const isManager = !!(window.myIsManager || (!isPM && !isBuHead && (roleUpper.indexOf('MANAGER') !== -1 || roleUpper.indexOf('LEAD') !== -1)));
+
+    const allowedSet = new Set();
+
+    if (isPM) {
+        let pmIds = [];
+        try {
+            const raw = sessionStorage.getItem('pmProducts');
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) pmIds = parsed;
+        } catch (e) {}
+        if (Array.isArray(window._cachedPmProductIds) && window._cachedPmProductIds.length > 0) {
+            pmIds = pmIds.concat(window._cachedPmProductIds);
+        }
+        pmIds.forEach(function(id) {
+            const clean = String(id || '').trim().toLowerCase();
+            if (clean) allowedSet.add(clean);
+        });
+    } else {
+        const tms = Array.isArray(teamsList) ? teamsList : (window.globalTeamList || (window.DocManagerCache && window.DocManagerCache.teamList) || []);
+        const trs = Array.isArray(territoriesList) ? territoriesList : (window.globalTerritoryList || window.globalTerritories || []);
+        const links = Array.isArray(teamProdLinks) ? teamProdLinks : ((window.VisitManagerCache && window.VisitManagerCache.teamProdLinks) || (window.DocManagerCache && window.DocManagerCache.teamProdLinks) || []);
+
+        const userBu = String((crmUser && (crmUser.BU_ID || crmUser.BU || crmUser.bu_id)) || window.myUserBuId || '').trim().toLowerCase();
+        const userTeam = String((crmUser && (crmUser.Team_ID || crmUser.Team || crmUser.team_id)) || window.myUserTeamId || '').trim().toLowerCase();
+        const userTerr = String((crmUser && (crmUser.Territory_ID || crmUser.Territory || crmUser.territory_id)) || window.myUserTerritoryId || '').trim().toLowerCase();
+
+        const targetTeamSet = new Set();
+
+        if (isBuHead && userBu) {
+            tms.forEach(function(tm) {
+                const bId = String(tm.BU_ID || tm.BU || '').trim().toLowerCase();
+                const tId = String(tm.Team_ID || tm.id || tm.Team || '').trim().toLowerCase();
+                if (bId === userBu && tId) targetTeamSet.add(tId);
+            });
+        } else {
+            if (userTeam) targetTeamSet.add(userTeam);
+            if (userTerr && trs.length > 0) {
+                const mTer = trs.find(function(t) {
+                    return String(t.Territory_ID || t.id || t.Territory || '').trim().toLowerCase() === userTerr;
+                });
+                if (mTer) {
+                    const pTeam = String(mTer.Team_ID || mTer.Team || '').trim().toLowerCase();
+                    if (pTeam) targetTeamSet.add(pTeam);
+                }
+            }
+            if (isManager && Array.isArray(window.myAllowedTeamIds)) {
+                window.myAllowedTeamIds.forEach(function(tid) {
+                    const cleanT = String(tid || '').trim().toLowerCase();
+                    if (cleanT) targetTeamSet.add(cleanT);
+                });
+            }
+        }
+
+        links.forEach(function(lk) {
+            const lkTeam = String(lk.Team_ID || lk.Team || '').trim().toLowerCase();
+            if (targetTeamSet.has(lkTeam)) {
+                const pId = String(lk.Product_ID || lk.Product || '').trim().toLowerCase();
+                if (pId) allowedSet.add(pId);
+            }
+        });
+    }
+
+    const scoped = activeProds.filter(function(p) {
+        const pid = String(p.Product_ID || p.id || '').trim().toLowerCase();
+        const pnm = String(p.Product || p.Product_Name || '').trim().toLowerCase();
+        return (pid && allowedSet.has(pid)) || (pnm && allowedSet.has(pnm));
+    });
+
+    window.myAllowedProductIds = scoped.map(function(p) { return String(p.Product_ID || p.id || '').trim().toLowerCase(); }).filter(Boolean);
+    window._teamProductsScopedReady = true;
+    return scoped;
+};
+
+window.isVisitInUserRoleScope = function(visitRow, visitProductIds, allowedProdIdsOverride) {
+    if (!visitRow) return false;
+    if (window.myIsGlobalViewer) return true;
+
+    let crmUser = null;
+    try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch (e) {}
+    const myRepId = String((crmUser && (crmUser.Rep_ID || crmUser.id || crmUser.User_ID)) || '').trim().toLowerCase();
+    const myEmail = String((crmUser && (crmUser.Email || crmUser.email)) || '').trim().toLowerCase();
+    const myName = String((crmUser && (crmUser.Rep_Name || crmUser.Name)) || '').trim().toLowerCase();
+
+    const vRepId = String(visitRow.Rep_ID || visitRow.rep_id || '').trim().toLowerCase();
+    const vWho = String(visitRow.Whoupdated || visitRow.whoupdated || '').trim().toLowerCase();
+    const isOwnVisit = (myRepId && vRepId === myRepId) || (myEmail && vWho === myEmail) || (myName && vWho === myName);
+    if (isOwnVisit) return true;
+
+    const allowedReps = (Array.isArray(window.myAllowedRepIds) ? window.myAllowedRepIds : []).map(function(r) { return String(r || '').trim().toLowerCase(); }).filter(Boolean);
+    const allowedProds = (Array.isArray(allowedProdIdsOverride) ? allowedProdIdsOverride : (window.myAllowedProductIds || [])).map(function(p) { return String(p || '').trim().toLowerCase(); }).filter(Boolean);
+    const vpIds = (Array.isArray(visitProductIds) ? visitProductIds : []).map(function(p) { return String(p || '').trim().toLowerCase(); }).filter(Boolean);
+
+    const hasScopedProduct = (allowedProds.length > 0 && vpIds.some(function(pid) { return allowedProds.indexOf(pid) !== -1; }));
+    const isAllowedRep = (vRepId && allowedReps.indexOf(vRepId) !== -1);
+
+    if (window.myIsProductManager) {
+        return hasScopedProduct;
+    }
+    if (window.myIsBuHead) {
+        return isAllowedRep || hasScopedProduct;
+    }
+    if (window.myIsManager) {
+        return isAllowedRep;
+    }
+    return false;
+};
+
 // 🌐 Helper กลางสำหรับส่งข้อมูลสิทธิ์เข้าสู่ Supabase RPC (v7.5)
 window.getCrmRoleScope = function() {
     let crmUser = null;
@@ -460,6 +612,24 @@ async function checkSession() {
         var myAllowedRepIds = [String(user.Rep_ID || user.id || user.uid || '').trim()];
         var myAllowedTerIds = [];
         var myAllowedDocIds = [];
+
+        if (sb && window.myIsProductManager) {
+            let existingPm = [];
+            try { existingPm = JSON.parse(sessionStorage.getItem('pmProducts') || '[]'); } catch (e) {}
+            if (!Array.isArray(existingPm) || existingPm.length === 0) {
+                try {
+                    const myUid = String(user.Rep_ID || user.id || user.uid || '').trim();
+                    if (myUid) {
+                        const { data: rpRows } = await sb.from('Rep_Products').select('Product_ID').eq('Rep_ID', myUid);
+                        const fetchedPm = (rpRows || []).map(r => String(r.Product_ID || '').trim()).filter(Boolean);
+                        window._cachedPmProductIds = fetchedPm;
+                        sessionStorage.setItem('pmProducts', JSON.stringify(fetchedPm));
+                    }
+                } catch (pmErr) {}
+            } else {
+                window._cachedPmProductIds = existingPm;
+            }
+        }
 
         window._rpcScopeReady = false;
         if (sb && typeof window.getCrmRoleScope === 'function') {
