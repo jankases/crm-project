@@ -1847,6 +1847,7 @@ window.addWorkplaceRow = function(containerId, radioGroupName, hospId = '', isPr
 
     const tsPos = new TomSelect(`#${posSelectId}`, {
       create: true,
+      createOnBlur: true,
       persist: false,
       searchField: ["text"],
       placeholder: posPlaceholder,
@@ -1896,9 +1897,23 @@ window.extractWorkplaces = function(containerId) {
     const primaryRadio = row.querySelector('.primary-radio');
     const posSelect = row.querySelector('.wp-position-select');
     if (hospSelect && primaryRadio) {
-      const hospId = hospSelect.value;
+      const rawHospVal = (hospSelect.tomselect) ? hospSelect.tomselect.getValue() : hospSelect.value;
+      const hospId = Array.isArray(rawHospVal) ? String(rawHospVal[0] || '').trim() : String(rawHospVal || '').trim();
       const isPrimary = primaryRadio.checked;
-      const posVal = posSelect ? String(posSelect.value || '').trim() : '';
+      let rawPosVal = '';
+      if (posSelect) {
+        if (posSelect.tomselect) {
+          // Commit any unblurred typed text in TomSelect input before reading value
+          const typedTxt = posSelect.tomselect.control_input ? String(posSelect.tomselect.control_input.value || '').trim() : '';
+          if (typedTxt && !posSelect.tomselect.getValue()) {
+            posSelect.tomselect.createItem(typedTxt, true);
+          }
+          rawPosVal = posSelect.tomselect.getValue();
+        } else {
+          rawPosVal = posSelect.value;
+        }
+      }
+      const posVal = Array.isArray(rawPosVal) ? String(rawPosVal[0] || '').trim() : String(rawPosVal || '').trim();
       if (hospId) {
         const wpObj = { hospitalId: hospId, isPrimary: isPrimary };
         if (posVal) wpObj.positionId = posVal;
@@ -1934,13 +1949,422 @@ window.openAddDoctorView = function() {
   window.switchDoctorView('doctorAddView');
 };
 
- window.checkPendingDCR = async function(docId) {
+window.normalizeDocWorkplacesList = function(docOrData) {
+  if (!docOrData) return [];
+  let rawArr = [];
+  try {
+    const wpRaw = docOrData.Workplaces_JSON || docOrData.workplacesJson;
+    if (wpRaw) {
+      const parsed = (typeof wpRaw === 'string') ? JSON.parse(wpRaw) : wpRaw;
+      if (Array.isArray(parsed)) rawArr = parsed;
+    }
+  } catch (e) {}
+
+  const out = [];
+  const seen = new Set();
+  rawArr.forEach(w => {
+    if (!w) return;
+    const hid = String(w.hospitalId || w.Hospital_ID || '').trim();
+    const hidKey = hid.toLowerCase();
+    if (!hidKey || seen.has(hidKey)) return;
+    seen.add(hidKey);
+    const rawPos = String(w.positionId || w.position || '').trim();
+    const posTxtRaw = rawPos ? (window.getHospitalPositionText(rawPos) || rawPos) : '';
+    const posTxt = (posTxtRaw && posTxtRaw !== '-') ? posTxtRaw : '';
+    out.push({
+      hospitalId: hid,
+      hidKey: hidKey,
+      isPrimary: !!w.isPrimary,
+      rawPos: rawPos,
+      posTxt: posTxt
+    });
+  });
+
+  if (out.length === 0) {
+    const fbHosp = String(docOrData.Hospital_ID || docOrData.hospitalId || '').trim();
+    if (fbHosp) {
+      out.push({
+        hospitalId: fbHosp,
+        hidKey: fbHosp.toLowerCase(),
+        isPrimary: true,
+        rawPos: '',
+        posTxt: ''
+      });
+    }
+  }
+  out.sort((a, b) => (b.isPrimary === true) - (a.isPrimary === true));
+  return out;
+};
+
+window.computeDoctorDcrDiffs = function(docObj, requestedDataJson) {
+  const rawLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const isEN = String(rawLang).toLowerCase().includes('en');
+  const data = (typeof requestedDataJson === 'string') ? JSON.parse(requestedDataJson) : (requestedDataJson || {});
+  const d = docObj || null;
+  const diffs = [];
+
+  const cleanDash = (s) => {
+    const v = String(s == null ? '' : s).trim();
+    return (v === '-' || v === '—' || v === 'null' || v === 'undefined') ? '' : v;
+  };
+  const isYes = (v) => v === true || /^(yes|true|1|y)$/i.test(String(v || '').trim());
+  const allHosps = (window.DocManagerCache && window.DocManagerCache.hospitals) || window.globalHospitals || [];
+  const resolveHospName = (hid) => {
+    if (!hid) return '-';
+    const ho = allHosps.find(h => String(h.Hospital_ID).toLowerCase() === String(hid).toLowerCase());
+    return ho ? window.getHospitalNameByLang(ho) : String(hid);
+  };
+
+  // Fallback when viewing an 'Add Doctor' DCR with no existing base record
+  if (!d || (!d.Doc_ID && !d.id)) {
+    if (data.Doc_Name) diffs.push({ kind: 'add', label: isEN ? 'Name (EN)' : 'ชื่อ (EN)', newVal: data.Doc_Name, fieldId: 'editDocNameEn' });
+    if (data.Doc_Name_TH) diffs.push({ kind: 'add', label: isEN ? 'Name (TH)' : 'ชื่อ (TH)', newVal: data.Doc_Name_TH, fieldId: 'editDocNameTh' });
+    if (data.HCP_Type_ID) diffs.push({ kind: 'add', label: isEN ? 'HCP Type' : 'ประเภทบุคลากร', newVal: window.getHcpTypeText(data.HCP_Type_ID), fieldId: 'editDocHcpType' });
+    if (data.Specialty_ID) diffs.push({ kind: 'add', label: isEN ? 'Specialty' : 'ความเชี่ยวชาญ', newVal: window.getSpecialtyText(data.Specialty_ID), fieldId: 'editDocSpecialty' });
+    return { diffs: diffs, oldWps: [], reqWps: window.normalizeDocWorkplacesList(data) };
+  }
+
+  // 1. Title
+  if ('Title_ID' in data) {
+    const oldTitle = cleanDash(window.getTitleText(d.Title_ID || d.title_id || d.Title, ''));
+    const newTitle = cleanDash(window.getTitleText(data.Title_ID, ''));
+    if (oldTitle !== newTitle) {
+      diffs.push({ kind: 'change', label: isEN ? 'Title' : 'คำนำหน้า', oldVal: oldTitle, newVal: newTitle || '—', fieldId: 'editDocTitle' });
+    }
+  }
+
+  // 2. HCP Type (normalize missing old HCP_Type_ID to default Physician so unchanged records never false-trigger)
+  if ('HCP_Type_ID' in data) {
+    const defPhyLbl = isEN ? 'Physician' : 'แพทย์';
+    const oldHcpId = d.HCP_Type_ID || d.HCP_Type || window.getDefaultPhysicianHcpId();
+    const oldHcp = cleanDash(window.getHcpTypeText(oldHcpId, defPhyLbl)) || defPhyLbl;
+    const newHcp = data.HCP_Type_ID ? (cleanDash(window.getHcpTypeText(data.HCP_Type_ID, '')) || defPhyLbl) : oldHcp;
+    if (oldHcp.toLowerCase() !== newHcp.toLowerCase()) {
+      diffs.push({ kind: 'change', label: isEN ? 'HCP Type' : 'ประเภทบุคลากร', oldVal: oldHcp, newVal: newHcp, fieldId: 'editDocHcpType' });
+    }
+  }
+
+  // 3. Name (EN) & Name (TH)
+  if ('Doc_Name' in data) {
+    const oldEn = cleanDash(d.Doc_Name || d.nameEn);
+    const newEn = cleanDash(data.Doc_Name);
+    if (oldEn !== newEn) {
+      diffs.push({ kind: 'change', label: isEN ? 'Name (EN)' : 'ชื่อ (EN)', oldVal: oldEn, newVal: newEn || '—', fieldId: 'editDocNameEn' });
+    }
+  }
+  if ('Doc_Name_TH' in data) {
+    const oldTh = cleanDash(d.Doc_Name_TH);
+    const newTh = cleanDash(data.Doc_Name_TH);
+    if (oldTh !== newTh) {
+      diffs.push({ kind: 'change', label: isEN ? 'Name (TH)' : 'ชื่อ (TH)', oldVal: oldTh, newVal: newTh || '—', fieldId: 'editDocNameTh' });
+    }
+  }
+
+  // 4. Specialty & Role / Influence
+  if ('Specialty_ID' in data) {
+    const oldSp = cleanDash(window.getSpecialtyText(d.Specialty_ID || d.Specialty, ''));
+    const newSp = cleanDash(window.getSpecialtyText(data.Specialty_ID, ''));
+    if (oldSp !== newSp) {
+      diffs.push({ kind: 'change', label: isEN ? 'Specialty' : 'ความเชี่ยวชาญ', oldVal: oldSp, newVal: newSp || '—', fieldId: 'editDocSpecialty' });
+    }
+  }
+  if ('DoctorType_ID' in data) {
+    const oldRole = cleanDash(window.getDoctorTypeText(d.DoctorType_ID || d.Type, ''));
+    const newRole = cleanDash(window.getDoctorTypeText(data.DoctorType_ID, ''));
+    if (oldRole !== newRole) {
+      diffs.push({ kind: 'change', label: isEN ? 'Role / Influence' : 'บทบาท / อิทธิพล', oldVal: oldRole, newVal: newRole || '—', fieldId: 'editDocType' });
+    }
+  }
+
+  // 5. Email, Mobile, Privacy Policy, Terms of Service, Status
+  if ('Email' in data) {
+    const oldEm = cleanDash(d.Email || d.email);
+    const newEm = cleanDash(data.Email);
+    if (oldEm !== newEm) {
+      diffs.push({ kind: 'change', label: isEN ? 'Email' : 'อีเมล', oldVal: oldEm, newVal: newEm || '—', fieldId: 'editDocEmail' });
+    }
+  }
+  if ('Mobile' in data) {
+    const oldMb = cleanDash(d.Mobile || d.mobile);
+    const newMb = cleanDash(data.Mobile);
+    if (oldMb !== newMb) {
+      diffs.push({ kind: 'change', label: isEN ? 'Mobile' : 'เบอร์มือถือ', oldVal: oldMb, newVal: newMb || '—', fieldId: 'editDocMobile' });
+    }
+  }
+  if ('Privacy_Policy' in data) {
+    const oldPv = isYes(d.Privacy_Policy);
+    const newPv = isYes(data.Privacy_Policy);
+    if (oldPv !== newPv) {
+      diffs.push({
+        kind: 'change',
+        label: 'Privacy Policy',
+        oldVal: oldPv ? (isEN ? 'Yes' : 'ยินยอม') : (isEN ? 'No' : 'ยังไม่ยินยอม'),
+        newVal: newPv ? (isEN ? 'Yes' : 'ยินยอม') : (isEN ? 'No' : 'ยังไม่ยินยอม'),
+        fieldId: 'editDocPrivacyToggle'
+      });
+    }
+  }
+  if ('Terms_of_Service' in data) {
+    const oldTs = isYes(d.Terms_of_Service);
+    const newTs = isYes(data.Terms_of_Service);
+    if (oldTs !== newTs) {
+      diffs.push({
+        kind: 'change',
+        label: 'Terms of Service',
+        oldVal: oldTs ? (isEN ? 'Yes' : 'ยินยอม') : (isEN ? 'No' : 'ยังไม่ยินยอม'),
+        newVal: newTs ? (isEN ? 'Yes' : 'ยินยอม') : (isEN ? 'No' : 'ยังไม่ยินยอม'),
+        fieldId: 'editDocTosToggle'
+      });
+    }
+  }
+  if ('Status' in data && data.Status) {
+    const oldSt = String(d.Status || d.status || 'Active').trim();
+    const newSt = String(data.Status).trim();
+    if (oldSt !== newSt) {
+      diffs.push({
+        kind: 'change',
+        label: isEN ? 'Status' : 'สถานะ',
+        oldVal: oldSt === 'Active' ? (isEN ? 'Active' : 'ใช้งาน') : (isEN ? 'Inactive' : 'ไม่ใช้งาน'),
+        newVal: newSt === 'Active' ? (isEN ? 'Active' : 'ใช้งาน') : (isEN ? 'Inactive' : 'ไม่ใช้งาน'),
+        fieldId: 'editDocStatusToggle'
+      });
+    }
+  }
+
+  // 6. Workplaces_JSON (Added/Removed Hospitals, Primary Switch, and Per-Hospital Position!)
+  const oldWps = window.normalizeDocWorkplacesList(d);
+  const reqWps = ('Workplaces_JSON' in data || 'Hospital_ID' in data)
+    ? window.normalizeDocWorkplacesList(data)
+    : oldWps;
+
+  const oldMap = {};
+  oldWps.forEach(w => { oldMap[w.hidKey] = w; });
+  const reqMap = {};
+  reqWps.forEach(w => { reqMap[w.hidKey] = w; });
+
+  // 6a. Added hospitals
+  reqWps.forEach(nw => {
+    if (!oldMap[nw.hidKey]) {
+      const hName = resolveHospName(nw.hospitalId);
+      const suffix = (nw.posTxt ? ` · ${nw.posTxt}` : '') + (nw.isPrimary ? (isEN ? ' (Primary)' : ' (หลัก)') : '');
+      diffs.push({
+        kind: 'add',
+        label: isEN ? '+ Workplace' : '+ เพิ่ม รพ.',
+        newVal: hName + suffix,
+        hospKey: nw.hidKey
+      });
+    }
+  });
+
+  // 6b. Removed hospitals
+  oldWps.forEach(ow => {
+    if (!reqMap[ow.hidKey]) {
+      diffs.push({
+        kind: 'remove',
+        label: isEN ? '− Workplace' : '− ลบ รพ.',
+        oldVal: resolveHospName(ow.hospitalId),
+        hospKey: ow.hidKey
+      });
+    }
+  });
+
+  // 6c. Per-Hospital Position changes on existing hospitals
+  reqWps.forEach(nw => {
+    const ow = oldMap[nw.hidKey];
+    if (!ow) return;
+    if (ow.posTxt !== nw.posTxt) {
+      const hName = resolveHospName(nw.hospitalId);
+      const shortHosp = reqWps.length === 1 && oldWps.length === 1
+        ? hName
+        : (hName.length > 28 ? hName.slice(0, 26) + '…' : hName);
+      diffs.push({
+        kind: 'change',
+        label: `${isEN ? 'Position' : 'ตำแหน่ง'} (${shortHosp})`,
+        oldVal: ow.posTxt,
+        newVal: nw.posTxt || '—',
+        hospKey: nw.hidKey
+      });
+    }
+  });
+
+  // 6d. Primary Hospital switch (when both old & new primary existed before)
+  const oldPrim = oldWps.find(w => w.isPrimary);
+  const newPrim = reqWps.find(w => w.isPrimary);
+  if (oldPrim && newPrim && oldPrim.hidKey !== newPrim.hidKey && oldMap[newPrim.hidKey]) {
+    diffs.push({
+      kind: 'change',
+      label: isEN ? 'Primary Workplace' : 'รพ. หลัก',
+      oldVal: resolveHospName(oldPrim.hospitalId),
+      newVal: resolveHospName(newPrim.hospitalId),
+      hospKey: newPrim.hidKey
+    });
+  }
+
+  return { diffs: diffs, oldWps: oldWps, reqWps: reqWps };
+};
+
+window.renderProfileWorkplaces = function(docObj, pendingReqData) {
+  const container = document.getElementById('viewWorkplaceContainer');
+  if (!container || !docObj) return;
+
+  const rawLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const isEN = String(rawLang).toLowerCase().includes('en');
+  const primaryBadgeText = isEN ? 'Primary' : 'หลัก';
+  const secondaryBadgeText = isEN ? 'Secondary' : 'รอง';
+  const pendingLbl = isEN ? 'Pending' : 'รออนุมัติ';
+  const allHosps = (window.DocManagerCache && window.DocManagerCache.hospitals) || window.globalHospitals || [];
+  const resolveHospName = (hid) => {
+    const ho = allHosps.find(h => String(h.Hospital_ID).toLowerCase() === String(hid).toLowerCase());
+    return window.getHospitalNameByLang(ho);
+  };
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const curWps = window.normalizeDocWorkplacesList(docObj);
+  let reqWps = null;
+  if (pendingReqData) {
+    try {
+      const parsedReq = (typeof pendingReqData === 'string') ? JSON.parse(pendingReqData) : pendingReqData;
+      if (parsedReq && ('Workplaces_JSON' in parsedReq || 'Hospital_ID' in parsedReq)) {
+        reqWps = window.normalizeDocWorkplacesList(parsedReq);
+      }
+    } catch (e) {}
+  }
+
+  const reqMap = {};
+  if (reqWps) reqWps.forEach(w => { reqMap[w.hidKey] = w; });
+  const curMap = {};
+  curWps.forEach(w => { curMap[w.hidKey] = w; });
+
+  let wpHTML = '';
+  curWps.forEach(cw => {
+    const hospName = resolveHospName(cw.hospitalId);
+    const rw = reqWps ? reqMap[cw.hidKey] : cw;
+    const isPendingRemove = !!(reqWps && !rw);
+
+    let stateCls = cw.isPrimary ? 'is-primary' : 'is-secondary';
+    if (isPendingRemove) stateCls += ' is-pending-remove';
+
+    let rightBadge = cw.isPrimary
+      ? `<span class="cx-wp-primary-pill"><i class="fa-solid fa-circle-check"></i><span>${primaryBadgeText}</span></span>`
+      : `<span class="cx-wp-secondary-pill">${secondaryBadgeText}</span>`;
+
+    if (isPendingRemove) {
+      rightBadge = `<span class="cx-wp-pend-pill is-remove"><i class="fa-solid fa-hourglass-half"></i><span>${isEN ? 'Pending Removal' : 'รอลบ'}</span></span>`;
+    } else if (rw && rw.isPrimary !== cw.isPrimary && rw.isPrimary) {
+      rightBadge = `<span class="cx-wp-pend-pill is-amber"><i class="fa-solid fa-hourglass-half"></i><span>${isEN ? 'Pending Primary' : 'รอตั้งเป็นหลัก'}</span></span>`;
+    }
+
+    let posLineHtml = '';
+    if (reqWps && rw && rw.posTxt !== cw.posTxt) {
+      if (rw.posTxt && !cw.posTxt) {
+        posLineHtml = `<div class="cx-wp-view-pos is-pending"><i class="fa-solid fa-hourglass-half"></i><span>${esc(rw.posTxt)}</span><em class="cx-wp-pend-tag">${pendingLbl}</em></div>`;
+      } else if (rw.posTxt && cw.posTxt) {
+        posLineHtml = `<div class="cx-wp-view-pos is-pending"><i class="fa-solid fa-hourglass-half"></i><span>${esc(cw.posTxt)} → ${esc(rw.posTxt)}</span><em class="cx-wp-pend-tag">${pendingLbl}</em></div>`;
+      } else if (!rw.posTxt && cw.posTxt) {
+        posLineHtml = `<div class="cx-wp-view-pos is-pending-del"><i class="fa-solid fa-hourglass-half"></i><span>${esc(cw.posTxt)}</span><em class="cx-wp-pend-tag">${isEN ? 'Pending Clear' : 'รอลบตำแหน่ง'}</em></div>`;
+      }
+    } else if (cw.posTxt) {
+      posLineHtml = `<div class="cx-wp-view-pos"><i class="fa-solid fa-id-badge"></i><span>${esc(cw.posTxt)}</span></div>`;
+    }
+
+    wpHTML += `
+    <div class="cx-wp-view-card ${stateCls}">
+      <div class="cx-wp-view-ic"><i class="fa-regular fa-hospital"></i></div>
+      <div class="cx-wp-view-body min-w-0 flex-grow-1">
+        <div class="cx-wp-view-name text-truncate" title="${esc(hospName)}">${esc(hospName)}</div>
+        ${posLineHtml}
+      </div>
+      ${rightBadge}
+    </div>`;
+  });
+
+  // Also preview any newly added workplace in the Pending DCR
+  if (reqWps) {
+    reqWps.forEach(rw => {
+      if (curMap[rw.hidKey]) return;
+      const hospName = resolveHospName(rw.hospitalId);
+      const posLineHtml = rw.posTxt
+        ? `<div class="cx-wp-view-pos is-pending"><i class="fa-solid fa-id-badge"></i><span>${esc(rw.posTxt)}</span></div>`
+        : '';
+      const addLbl = rw.isPrimary
+        ? (isEN ? 'Pending Add (Primary)' : 'รอเพิ่ม (หลัก)')
+        : (isEN ? 'Pending Add' : 'รอเพิ่ม');
+      wpHTML += `
+      <div class="cx-wp-view-card is-pending-add">
+        <div class="cx-wp-view-ic"><i class="fa-regular fa-hospital"></i></div>
+        <div class="cx-wp-view-body min-w-0 flex-grow-1">
+          <div class="cx-wp-view-name text-truncate" title="${esc(hospName)}">${esc(hospName)}</div>
+          ${posLineHtml}
+        </div>
+        <span class="cx-wp-pend-pill is-amber"><i class="fa-solid fa-hourglass-half"></i><span>${addLbl}</span></span>
+      </div>`;
+    });
+  }
+
+  container.innerHTML = wpHTML;
+};
+
+window.overlayPendingDcrToEditForm = function(docObj, requestedDataJson) {
+  const editView = document.getElementById('doctorEditView');
+  if (!editView || !requestedDataJson) return;
+  try {
+    const data = (typeof requestedDataJson === 'string') ? JSON.parse(requestedDataJson) : requestedDataJson;
+    if (!data || typeof data !== 'object') return;
+
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v || ''; };
+    const setTs = (id, v) => {
+      const el = document.getElementById(id);
+      if (!el || v === undefined) return;
+      if (el.tomselect) {
+        if (v) el.tomselect.setValue(v, true);
+        else el.tomselect.clear(true);
+      } else {
+        el.value = v || '';
+      }
+    };
+    const isYes = (v) => v === true || /^(yes|true|1|y)$/i.test(String(v || '').trim());
+
+    if ('Doc_Name' in data) setVal('editDocNameEn', data.Doc_Name);
+    if ('Doc_Name_TH' in data) setVal('editDocNameTh', data.Doc_Name_TH);
+    if ('Email' in data) setVal('editDocEmail', data.Email);
+    if ('Mobile' in data) setVal('editDocMobile', data.Mobile);
+    if ('Title_ID' in data) setTs('editDocTitle', data.Title_ID);
+    if ('HCP_Type_ID' in data && data.HCP_Type_ID) setTs('editDocHcpType', data.HCP_Type_ID);
+    if ('Specialty_ID' in data) setTs('editDocSpecialty', data.Specialty_ID);
+    if ('DoctorType_ID' in data) setTs('editDocType', data.DoctorType_ID);
+
+    if ('Privacy_Policy' in data) {
+      const pvT = document.getElementById('editDocPrivacyToggle');
+      if (pvT) { pvT.checked = isYes(data.Privacy_Policy); window.updateConsentHiddenInput('editDocPrivacy', pvT.checked); }
+    }
+    if ('Terms_of_Service' in data) {
+      const tsT = document.getElementById('editDocTosToggle');
+      if (tsT) { tsT.checked = isYes(data.Terms_of_Service); window.updateConsentHiddenInput('editDocTos', tsT.checked); }
+    }
+    if ('Status' in data && data.Status && typeof window.toggleDoctorStatusText === 'function') {
+      window.toggleDoctorStatusText(data.Status);
+    }
+
+    if ('Workplaces_JSON' in data && data.Workplaces_JSON) {
+      const reqWps = window.normalizeDocWorkplacesList(data);
+      if (reqWps.length > 0 && typeof window.clearWorkplaceContainer === 'function') {
+        window.clearWorkplaceContainer('workplaceContainerEdit');
+        reqWps.forEach(wp => {
+          window.addWorkplaceRow('workplaceContainerEdit', 'primaryWpEdit', wp.hospitalId, wp.isPrimary, wp.rawPos || '');
+        });
+      }
+    }
+  } catch (e) {}
+};
+
+window.checkPendingDCR = async function(docId) {
   try {
     const sb = window.supabaseClient || window.supabase;
     const { data, error } = await sb.from('DCR')
       .select('DCR_ID, Action, Requested_Data, Status, Whoupdated, Whenupdated')
       .eq('Ref_ID', docId)
-      .eq('Status', 'Pending');
+      .eq('Status', 'Pending')
+      .order('Whenupdated', { ascending: false });
 
     if (error) throw error;
 
@@ -1949,13 +2373,13 @@ window.openAddDoctorView = function() {
     const summaryCardEdit = document.getElementById('pendingDcrSummaryCard');
     const summaryCardProfile = document.getElementById('profilePendingDcrSummaryCard');
     const submitBtn = document.getElementById('updateDoctorBtn');
+    const curDoc = (window.globalDoctors || []).find(x => String(x.Doc_ID || x.id) === String(docId)) || null;
 
     if (data && data.length > 0) {
       const dcr = data[0];
-      // 🌟 FIX: เช็คภาษาให้ชัวร์
       const rawLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
       const isEN = String(rawLang).toLowerCase().includes('en');
-      
+
       const badgeText = isEN ? 'Pending Approval' : 'รอการอนุมัติ';
       const badgeHtml = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1 small fw-bold"><i class="fa-solid fa-hourglass-half me-1"></i>${badgeText}</span>`;
 
@@ -1969,7 +2393,7 @@ window.openAddDoctorView = function() {
           if (rawWho) {
             const userList = (window.DocManagerCache && window.DocManagerCache.users) || window.globalUsers || [];
             const searchKey = String(rawWho).toLowerCase().trim();
-            const uObj = userList.find(u => 
+            const uObj = userList.find(u =>
               String(u.Email || u.email || '').toLowerCase().trim() === searchKey ||
               String(u.Rep_ID || u.User_ID || u.id || '').toLowerCase().trim() === searchKey
             );
@@ -1989,18 +2413,29 @@ window.openAddDoctorView = function() {
         }
       };
 
+      // Overlay pending requested values into Edit form (if editing this doc) BEFORE locking read-only
+      const editDocIdEl = document.getElementById('editDocId');
+      if (editDocIdEl && String(editDocIdEl.value) === String(docId)) {
+        window.overlayPendingDcrToEditForm(curDoc, dcr.Requested_Data);
+      }
+
+      // Overlay pending Position / Workplace preview onto Profile Workplace card (if viewing this doc)
+      if (curDoc && String(window.currentTargetDocId) === String(docId) && typeof window.renderProfileWorkplaces === 'function') {
+        window.renderProfileWorkplaces(curDoc, dcr.Requested_Data);
+      }
+
       const editHintBox = document.getElementById('editDcrInfoHint');
       if (editHintBox) editHintBox.classList.add('d-none');
       if (summaryCardEdit) {
         summaryCardEdit.classList.remove('d-none');
         populateDcrSummaryFields(document.getElementById('pendingDcrRequester'), document.getElementById('pendingDcrDate'));
-        if (typeof window.renderPendingDcrChanges === 'function') window.renderPendingDcrChanges(dcr.Requested_Data, 'pendingDcrChangesList', false);
+        if (typeof window.renderPendingDcrChanges === 'function') window.renderPendingDcrChanges(dcr.Requested_Data, 'pendingDcrChangesList', false, curDoc);
       }
 
       if (summaryCardProfile) {
         summaryCardProfile.classList.remove('d-none');
         populateDcrSummaryFields(document.getElementById('profilePendingDcrRequester'), document.getElementById('profilePendingDcrDate'));
-        if (typeof window.renderPendingDcrChanges === 'function') window.renderPendingDcrChanges(dcr.Requested_Data, 'profilePendingDcrChangesList', true);
+        if (typeof window.renderPendingDcrChanges === 'function') window.renderPendingDcrChanges(dcr.Requested_Data, 'profilePendingDcrChangesList', true, curDoc);
       }
 
       if (typeof window.setDoctorFormReadOnly === 'function') window.setDoctorFormReadOnly(true);
@@ -2018,6 +2453,10 @@ window.openAddDoctorView = function() {
       if (editHintBox2) editHintBox2.classList.remove('d-none');
       if (summaryCardProfile) summaryCardProfile.classList.add('d-none');
 
+      if (curDoc && String(window.currentTargetDocId) === String(docId) && typeof window.renderProfileWorkplaces === 'function') {
+        window.renderProfileWorkplaces(curDoc, null);
+      }
+
       if (typeof window.setDoctorFormReadOnly === 'function') window.setDoctorFormReadOnly(false);
 
       if (submitBtn) {
@@ -2028,12 +2467,12 @@ window.openAddDoctorView = function() {
         submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane me-2"></i><span data-i18n="btn_submit_dcr">${isEN ? 'Submit DCR' : 'ส่ง DCR ขอแก้ไข'}</span>`;
       }
     }
-  } catch (err) { 
-    console.error("Error check DCR:", err); 
+  } catch (err) {
+    console.error("Error check DCR:", err);
   }
 };
 
-window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId = 'pendingDcrChangesList', isProfileMode = false) {
+window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId = 'pendingDcrChangesList', isProfileMode = false, docOverride = null) {
   const container = document.getElementById(targetContainerId);
   if (!container) return;
 
@@ -2044,8 +2483,8 @@ window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId =
     }
   }
 
-  const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
-  const isEN = (appLang === 'en');
+  const rawLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const isEN = String(rawLang).toLowerCase().includes('en');
 
   if (!requestedDataJson) {
     container.innerHTML = `<div class="text-muted italic tiny">${isEN ? '- No details -' : '- ไม่มีรายละเอียด -'}</div>`;
@@ -2053,57 +2492,43 @@ window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId =
   }
 
   try {
-    const data = (typeof requestedDataJson === 'string') ? JSON.parse(requestedDataJson) : requestedDataJson;
-    let items = [];
+    const curDoc = docOverride || (window.globalDoctors || []).find(x => String(x.Doc_ID || x.id) === String(window.currentTargetDocId)) || null;
+    const { diffs } = window.computeDoctorDcrDiffs(curDoc, requestedDataJson);
+    const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     const highlightField = (elementId) => {
-      if (!isProfileMode) {
+      if (!isProfileMode && elementId) {
         const el = document.getElementById(elementId);
-        if (el) el.classList.add('dcr-field-highlight', 'border-warning');
+        if (el) {
+          el.classList.add('dcr-field-highlight', 'border-warning');
+          if (el.tomselect && el.tomselect.control) {
+            el.tomselect.control.classList.add('dcr-field-highlight', 'border-warning');
+          }
+        }
       }
     };
 
-    if (data.Doc_Name) {
-      items.push(`<strong>${isEN ? 'Name (EN)' : 'ชื่อ (EN)'}:</strong> ${data.Doc_Name}`);
-      highlightField('editDocNameEn');
-    }
-    if (data.Doc_Name_TH) {
-      items.push(`<strong>${isEN ? 'Name (TH)' : 'ชื่อ (TH)'}:</strong> ${data.Doc_Name_TH}`);
-      highlightField('editDocNameTh');
-    }
-    if (data.HCP_Type_ID) {
-      const hcpText = (typeof window.getHcpTypeText === 'function') ? window.getHcpTypeText(data.HCP_Type_ID, data.HCP_Type_ID) : data.HCP_Type_ID;
-      items.push(`<strong>${isEN ? 'HCP Type' : 'ประเภทบุคลากร'}:</strong> ${hcpText}`);
-      highlightField('editDocHcpType');
-    }
-    if (data.Specialty_ID) {
-      const specText = (typeof window.getSpecialtyText === 'function') ? window.getSpecialtyText(data.Specialty_ID, data.Specialty_ID) : data.Specialty_ID;
-      items.push(`<strong>${isEN ? 'Specialty' : 'ความเชี่ยวชาญ'}:</strong> ${specText}`);
-      highlightField('editDocSpecialty');
-    }
-    if (data.DoctorType_ID) {
-      const typeText = (typeof window.getDoctorTypeText === 'function') ? window.getDoctorTypeText(data.DoctorType_ID, data.DoctorType_ID) : data.DoctorType_ID;
-      items.push(`<strong>${isEN ? 'Role / Influence' : 'บทบาท / อิทธิพล'}:</strong> ${typeText}`);
-      highlightField('editDocType');
-    }
-    if (data.Status) {
-      const statusText = (data.Status === 'Active') ? (isEN ? 'Active' : 'ใช้งาน') : (isEN ? 'Inactive' : 'ไม่ใช้งาน');
-      items.push(`<strong>${isEN ? 'Status' : 'สถานะ'}:</strong> ${statusText}`);
-    }
-
-    if (items.length === 0) {
-      container.innerHTML = `<div class="text-muted tiny">${isEN ? 'Workplace / Profile update' : 'ขอแก้ไขสถานที่ทำงาน / ข้อมูลทั่วไป'}</div>`;
+    if (diffs.length === 0) {
+      container.innerHTML = `<div class="cx-dcr-no-diff">${isEN ? 'No field differences from current approved profile' : 'ไม่มีรายการข้อมูลที่แตกต่างจากข้อมูลปัจจุบันที่อนุมัติแล้ว'}</div>`;
       return;
     }
 
-    let html = '<div class="d-flex flex-wrap gap-1 pt-0.5">';
-    items.forEach(it => {
-      html += `<span class="badge bg-white text-dark border border-warning-subtle fw-normal tiny px-2 py-1 shadow-2xs">${it}</span>`;
+    let html = '<div class="d-flex flex-wrap gap-1">';
+    diffs.forEach(df => {
+      if (df.fieldId) highlightField(df.fieldId);
+      if (df.kind === 'add') {
+        html += `<span class="cx-dcr-diff-chip is-add"><strong>${esc(df.label)}:</strong> <span class="cx-dcr-new">${esc(df.newVal)}</span></span>`;
+      } else if (df.kind === 'remove') {
+        html += `<span class="cx-dcr-diff-chip is-remove"><strong>${esc(df.label)}:</strong> <span class="cx-dcr-old">${esc(df.oldVal)}</span></span>`;
+      } else if (!df.oldVal) {
+        html += `<span class="cx-dcr-diff-chip is-add"><strong>${esc(df.label)}:</strong> <span class="cx-dcr-new">+ ${esc(df.newVal)}</span></span>`;
+      } else {
+        html += `<span class="cx-dcr-diff-chip"><strong>${esc(df.label)}:</strong> <span class="cx-dcr-old">${esc(df.oldVal)}</span><i class="fa-solid fa-arrow-right cx-dcr-arr"></i><span class="cx-dcr-new">${esc(df.newVal)}</span></span>`;
+      }
     });
     html += '</div>';
 
     container.innerHTML = html;
-
   } catch (err) {
     container.innerHTML = '<div class="text-muted tiny">- Error parsing details -</div>';
   }
@@ -2366,47 +2791,8 @@ window.openEditDoctorView = async function(id) {
   paintConsentBadge('viewDocPrivacy', d.Privacy_Policy);
   paintConsentBadge('viewDocTos', d.Terms_of_Service);
 
-  let wpHTML = '';
-  let parsedWp = [];
-  try { if (d.Workplaces_JSON || d.workplacesJson) parsedWp = JSON.parse(d.Workplaces_JSON || d.workplacesJson); } catch(e) {}
-
-  parsedWp.sort((a, b) => (b.isPrimary === true) - (a.isPrimary === true));
-
-  const premiumWpTemplate = (hospName, isPrimary, posText) => {
-    const stateCls = isPrimary ? 'is-primary' : 'is-secondary';
-    const subBadge = isPrimary
-      ? `<span class="cx-wp-primary-pill"><i class="fa-solid fa-circle-check"></i><span>${primaryBadgeText}</span></span>`
-      : `<span class="cx-wp-secondary-pill">${isEN ? 'Secondary' : 'รอง'}</span>`;
-    const posLineHtml = (posText && posText !== '-')
-      ? `<div class="cx-wp-view-pos"><i class="fa-solid fa-id-badge"></i><span>${posText}</span></div>`
-      : '';
-    return `
-    <div class="cx-wp-view-card ${stateCls}">
-      <div class="cx-wp-view-ic"><i class="fa-regular fa-hospital"></i></div>
-      <div class="cx-wp-view-body min-w-0 flex-grow-1">
-        <div class="cx-wp-view-name text-truncate" title="${String(hospName || '-').replace(/"/g, '&quot;')}">${hospName}</div>
-        ${posLineHtml}
-      </div>
-      ${subBadge}
-    </div>
-    `;
-  };
-
-  if (parsedWp.length > 0) {
-    parsedWp.forEach(wp => {
-      const hospObj = (window.DocManagerCache.hospitals || []).find(h => String(h.Hospital_ID).toLowerCase() === String(wp.hospitalId).toLowerCase());
-      const rawPos = wp.positionId || wp.position || '';
-      const posShow = rawPos ? window.getHospitalPositionText(rawPos) : '';
-      wpHTML += premiumWpTemplate(window.getHospitalNameByLang(hospObj), wp.isPrimary, posShow);
-    });
-  } else {
-    const hospObj = (window.DocManagerCache.hospitals || []).find(h => String(h.Hospital_ID).toLowerCase() === String(d.Hospital_ID || d.hospitalId).toLowerCase());
-    wpHTML = premiumWpTemplate(window.getHospitalNameByLang(hospObj), true, '');
-  }
-
-  if (document.getElementById('viewWorkplaceContainer')) {
-    document.getElementById('viewWorkplaceContainer').innerHTML = wpHTML;
-  }
+  const parsedWp = window.normalizeDocWorkplacesList(d);
+  window.renderProfileWorkplaces(d, null);
   const wpCountNum = parsedWp.length > 0 ? parsedWp.length : 1;
   const wpCountPill = document.getElementById('viewWorkplaceCountPill');
   if (wpCountPill) {
@@ -2523,22 +2909,26 @@ window.handleAddDoctor = async function(e) {
   
   const primaryHospId = workplaces.find(w => w.isPrimary).hospitalId;
 
-  const btn = document.getElementById('updateDoctorBtn'); 
-  btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i>Processing...`;
+  const _getSelVal = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return '';
+    const v = el.tomselect ? el.tomselect.getValue() : el.value;
+    return Array.isArray(v) ? String(v[0] || '').trim() : String(v || '').trim();
+  };
 
   const docId = document.getElementById('editDocId').value;
   let crmUser = null; try { crmUser = JSON.parse(sessionStorage.getItem('crmUser')); } catch(err) {}
   const whoUpdated = crmUser ? (crmUser.Email || crmUser.Rep_Name || "User") : "Unknown";
 
   const payload = {
-    Title_ID: document.getElementById('editDocTitle').value,
-    HCP_Type_ID: document.getElementById('editDocHcpType') ? document.getElementById('editDocHcpType').value : '',
+    Title_ID: _getSelVal('editDocTitle'),
+    HCP_Type_ID: _getSelVal('editDocHcpType'),
     Doc_Name: document.getElementById('editDocNameEn').value.trim(),
     Doc_Name_TH: document.getElementById('editDocNameTh').value.trim(),
-    Specialty_ID: document.getElementById('editDocSpecialty').value,
-    DoctorType_ID: document.getElementById('editDocType').value,
-    Hospital_ID: primaryHospId, 
-    Workplaces_JSON: JSON.stringify(workplaces), 
+    Specialty_ID: _getSelVal('editDocSpecialty'),
+    DoctorType_ID: _getSelVal('editDocType'),
+    Hospital_ID: primaryHospId,
+    Workplaces_JSON: JSON.stringify(workplaces),
     Email: document.getElementById('editDocEmail').value.trim(),
     Mobile: document.getElementById('editDocMobile').value.trim(),
     Privacy_Policy: document.getElementById('editDocPrivacy').value,
@@ -2546,6 +2936,22 @@ window.handleAddDoctor = async function(e) {
     Status: document.getElementById('editDocStatus').value,
     Whoupdated: whoUpdated
   };
+
+  const curDocObj = (window.globalDoctors || []).find(x => String(x.Doc_ID || x.id) === String(docId)) || null;
+  if (curDocObj && typeof window.computeDoctorDcrDiffs === 'function') {
+    const diffCheck = window.computeDoctorDcrDiffs(curDocObj, payload);
+    if (diffCheck.diffs.length === 0) {
+      const isEnNow = ((typeof window.getCurrentAppLang === 'function' ? window.getCurrentAppLang() : 'th') === 'en');
+      const noChgMsg = isEnNow
+        ? 'No changes detected. Please modify at least one field before submitting DCR.'
+        : 'ยังไม่มีข้อมูลที่เปลี่ยนแปลง กรุณาแก้ไขข้อมูลอย่างน้อย 1 รายการก่อนส่งคำขอ DCR';
+      if (window.showToast) return window.showToast(noChgMsg, 'warning');
+      return window.customAlert(noChgMsg, 'warning');
+    }
+  }
+
+  const btn = document.getElementById('updateDoctorBtn');
+  btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i>Processing...`;
 
   try {
     const dcrPayload = { Ref_ID: docId, Action: 'Edit Doctor', Requested_Data: JSON.stringify(payload), Status: 'Pending', Whoupdated: whoUpdated };
