@@ -825,8 +825,19 @@ window.toggleMainView = function(viewMode, skipReload) {
         }
 
         if (typeof window.renderCalendarView === 'function') window.renderCalendarView();
+        setTimeout(function() {
+            if (window.globalCalendarInstance && window.VisitManagerCache && window.VisitManagerCache.currentMainView === 'calendar') {
+                if (typeof window.globalCalendarInstance.updateSize === 'function') window.globalCalendarInstance.updateSize();
+                if (typeof window._syncCalMaxEventsNow === 'function') window._syncCalMaxEventsNow();
+            }
+        }, 40);
 
-        var _needCalReload = !skipReload && !!(window._rpcScopeReady && window.VisitManagerCache.isLoaded && window.VisitManagerCache.lastRpcMode !== 'calendar' && !window._calFetchInFlight && (window.totalVisitsCount || 0) > (window.globalVisits || []).length);
+        var _curVLen = (window.globalVisits || []).length;
+        var _totVCnt = window.totalVisitsCount || 0;
+        var _needCalReload = !skipReload && !window._calFetchInFlight && (
+            !window.VisitManagerCache.isLoaded ||
+            (window.VisitManagerCache.lastRpcMode !== 'calendar' && (_totVCnt > _curVLen || _curVLen === 0))
+        );
         if (_needCalReload && typeof window.loadVisits === 'function') {
             window._calFetchInFlight = true;
             if (calZone) calZone.classList.add('cx-cal-loading');
@@ -1369,7 +1380,7 @@ window.handleSaveTot = async function(e) {
             sb.from('Products').select('*'),
             sb.from('Territory').select('Territory_ID, Territory, Team_ID'),
             sb.from('IndexType').select('*'),
-            sb.from('Index').select('*').order('Value', { ascending: true }),
+            (typeof window.fetchAllRecords === 'function' ? window.fetchAllRecords('Index', function(q) { return q.order('Value', { ascending: true }); }) : sb.from('Index').select('*').order('Value', { ascending: true })),
             sb.from('Rep_Users').select('Rep_ID, Rep_Name, Email, Role, BU_ID, Team_ID, Territory_ID'),
             sb.from('Team').select('*'),
             sb.from('BU').select('*')
@@ -1381,7 +1392,7 @@ window.handleSaveTot = async function(e) {
         window.VisitManagerCache.products = (results[1] && results[1].data) ? results[1].data : [];
         window.VisitManagerCache.territories = (results[2] && results[2].data) ? results[2].data : [];
         window.VisitManagerCache.indexTypes = (results[3] && results[3].data) ? results[3].data : [];
-        window.VisitManagerCache.indexes = (results[4] && results[4].data) ? results[4].data : [];
+        window.VisitManagerCache.indexes = Array.isArray(results[4]) ? results[4] : ((results[4] && results[4].data) ? results[4].data : []);
         window.VisitManagerCache.users = (results[5] && results[5].data) ? results[5].data : [];
         window.VisitManagerCache.teams = (results[6] && results[6].data) ? results[6].data : [];
         window.VisitManagerCache.bus = (results[7] && results[7].data) ? results[7].data : [];
@@ -2344,7 +2355,7 @@ window.loadVisits = async function(forceReload, isBackground) {
     }
 
     var _isCalModeCheck = (window.VisitManagerCache && window.VisitManagerCache.currentMainView === 'calendar');
-    var _calNeedsMore = _isCalModeCheck && window._rpcScopeReady && window.VisitManagerCache.lastRpcMode !== 'calendar' && (window.totalVisitsCount || 0) > (window.globalVisits || []).length;
+    var _calNeedsMore = _isCalModeCheck && (window.VisitManagerCache.lastRpcMode !== 'calendar') && ((window.totalVisitsCount || 0) > (window.globalVisits || []).length);
     if (!forceReload && window.VisitManagerCache.isLoaded && hasData && !_calNeedsMore) {
         if (typeof window.restoreVisitFilterState === 'function') window.restoreVisitFilterState();
         if (visitViewEl) visitViewEl.classList.remove('is-loading');
@@ -2757,9 +2768,10 @@ window.loadVisits = async function(forceReload, isBackground) {
           submittedC = countRes.data.filter(function(d) { return d.Status === 'Submitted'; }).length;
       }
      
-     // 📊 6. Server-Side Range (ดึงแค่ 20 แถว)
-      var page = window.currentPage || 1;
-      var limit = parseInt(window.rowsPerPage) || 20;
+     // 📊 6. Server-Side Range (Calendar ดึงสูงสุด 1000 แถว, List ดึงตาม rowsPerPage)
+      var _isCalFb = (window.VisitManagerCache && window.VisitManagerCache.currentMainView === 'calendar');
+      var page = _isCalFb ? 1 : (window.currentPage || 1);
+      var limit = _isCalFb ? 1000 : (parseInt(window.rowsPerPage) || 20);
       var from = (page - 1) * limit;
       var to = from + limit - 1;
       dataQuery = dataQuery.range(from, to);
@@ -2772,6 +2784,7 @@ window.loadVisits = async function(forceReload, isBackground) {
 
       window.globalVisits = res.data || [];
       window.totalVisitsCount = res.count || 0;
+      window.VisitManagerCache.lastRpcMode = _isCalFb ? 'calendar' : 'list';
 
       // 🛑 ลบการเซฟ Cache ตรงนี้ออกไปแล้ว เพื่อไปรอเซฟพร้อมข้อมูลย่อยด้านล่าง
 
@@ -4775,6 +4788,97 @@ window.getSignatureDataUrl = function() {
 // 🌟 ตัวแปร Global จำค่าที่ถูกเลือก
 window.currentCalendarRepFilter = window.currentCalendarRepFilter || '';
 
+
+// ✨ v7.26 Calendar Helpers: flexible date parser (incl. Thai BE) + compact Rep tag
+window.normalizeCalDateStr = function(rawVal) {
+    if (rawVal === null || rawVal === undefined) return '';
+    var s = String(rawVal).trim();
+    if (!s) return '';
+    var token = s.split(/[T\s]+/)[0];
+    var mYmd = token.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+    if (mYmd) {
+        var yr = parseInt(mYmd[1], 10);
+        if (yr > 2400) yr -= 543;
+        var mo = parseInt(mYmd[2], 10);
+        var dy = parseInt(mYmd[3], 10);
+        if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+            return yr + '-' + String(mo).padStart(2, '0') + '-' + String(dy).padStart(2, '0');
+        }
+    }
+    var mDmy = token.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+    if (mDmy) {
+        var dy2 = parseInt(mDmy[1], 10);
+        var mo2 = parseInt(mDmy[2], 10);
+        var yr2 = parseInt(mDmy[3], 10);
+        if (yr2 > 2400) yr2 -= 543;
+        if (mo2 >= 1 && mo2 <= 12 && dy2 >= 1 && dy2 <= 31) {
+            return yr2 + '-' + String(mo2).padStart(2, '0') + '-' + String(dy2).padStart(2, '0');
+        }
+    }
+    return '';
+};
+
+window.formatShortCalRepTag = function(repObj) {
+    if (!repObj) return '';
+    var raw = String(repObj.Rep_Name || repObj.Name || repObj.Email || '').trim();
+    if (!raw) return 'Rep';
+    var codeMatch = raw.match(/\b([A-Za-z]{1,2}\d{2,3})\b/);
+    if (codeMatch) return codeMatch[1].toUpperCase();
+    var pIdx = raw.indexOf('(');
+    var clean = (pIdx !== -1 ? raw.slice(0, pIdx) : raw).trim();
+    if (/^mgr\b|^manager\b/i.test(clean)) {
+        var partsM = clean.split(/\s+/).filter(Boolean);
+        if (partsM.length >= 2) return 'Mgr ' + partsM[partsM.length - 1];
+        return 'Mgr';
+    }
+    var first = clean.split(/\s+/)[0] || clean;
+    return first.length > 9 ? first.slice(0, 8) + '…' : first;
+};
+
+window.calcCalMaxEvents = function(viewObj) {
+    if (window.innerWidth < 768) return 2;
+    var calEl = document.getElementById('calendar');
+    var availH = (calEl && calEl.clientHeight > 220) ? calEl.clientHeight : (window.innerHeight - 210);
+    // Subtract slim toolbar (~38px) + clean weekday header (~24px)
+    var gridH = Math.max(220, availH - 62);
+    var weeks = 6;
+    try {
+        var refDate = null;
+        if (viewObj && viewObj.currentStart) {
+            refDate = viewObj.currentStart;
+        } else if (window.globalCalendarInstance && typeof window.globalCalendarInstance.getDate === 'function') {
+            refDate = window.globalCalendarInstance.getDate();
+        }
+        if (refDate) {
+            var y = refDate.getFullYear();
+            var m = refDate.getMonth();
+            var firstDow = new Date(y, m, 1).getDay();
+            var daysInMo = new Date(y, m + 1, 0).getDate();
+            weeks = Math.max(4, Math.ceil((firstDow + daysInMo) / 7));
+        }
+    } catch (e) {}
+    var rowH = gridH / weeks;
+    // Reserve: centered day number (22px) + "N more" slot (16px) + cell padding/border (4px) = 42px
+    // Each single-line event bar/dot row = 19px (17px height + 2px vertical margin)
+    var fit = Math.floor((rowH - 42) / 19);
+    return Math.max(1, Math.min(fit, 5));
+};
+
+window._syncCalMaxEventsNow = function(viewObj) {
+    if (!window.globalCalendarInstance || window._calSyncingMax) return;
+    var v = viewObj || window.globalCalendarInstance.view;
+    if (v && v.type !== 'dayGridMonth') return;
+    var nextMax = window.calcCalMaxEvents(v);
+    if (window.globalCalendarInstance.getOption('dayMaxEvents') !== nextMax) {
+        window._calSyncingMax = true;
+        try {
+            window.globalCalendarInstance.setOption('dayMaxEvents', nextMax);
+        } finally {
+            window._calSyncingMax = false;
+        }
+    }
+};
+
 window.renderCalendarView = function() {
     var calendarEl = document.getElementById('calendar');
     if (!calendarEl) return;
@@ -4823,35 +4927,30 @@ window.renderCalendarView = function() {
         var purposeShow = (typeof window.getPurposeText === 'function') ? window.getPurposeText(v.Purpose_ID, v.Purpose) : '-';
 
         var repObj = (window._userIndex && v.Rep_ID) ? window._userIndex[String(v.Rep_ID).trim().toLowerCase()] : null;
-        var repNamePrefix = (isManagerOrAdmin && (!selectedRepId || selectedRepId === 'ALL') && repObj) ? '[' + (repObj.Rep_Name || repObj.Name || 'Rep') + '] ' : '';
+        var showRepPrefix = !!(isManagerOrAdmin && (!selectedRepId || selectedRepId === 'ALL') && repObj);
+        var fullRepPrefix = showRepPrefix ? '[' + (repObj.Rep_Name || repObj.Name || 'Rep') + '] ' : '';
+        var shortRepTag = showRepPrefix ? window.formatShortCalRepTag(repObj) : '';
 
-        var dateOnly = v.Visit_Date ? v.Visit_Date.split('T')[0] : '';
-        if (dateOnly.indexOf('/') !== -1) {
-            var vParts = dateOnly.split('/');
-            if(vParts.length === 3) dateOnly = vParts[2] + '-' + vParts[1] + '-' + vParts[0];
-        }
-
+        var dateOnly = window.normalizeCalDateStr(v.Visit_Date);
         var timePrefix = v.Start_Time ? v.Start_Time.substring(0, 5) + ' ' : '';
-        var shortTitle = repNamePrefix + timePrefix + docName;
-        var baseTitle = shortTitle + (hospName && hospName !== '-' ? ' (' + hospName + ')' : '');
+        var shortTitle = timePrefix + docName;
+        var baseTitle = fullRepPrefix + timePrefix + docName + (hospName && hospName !== '-' ? ' (' + hospName + ')' : '');
         var fullTooltipText = baseTitle + '\n' + (appLang === 'en' ? 'Purpose: ' : 'วัตถุประสงค์: ') + purposeShow;
         if (v.Is_Coaching) fullTooltipText += (appLang === 'en' ? '\n(Joint Visit / Coaching)' : '\n(ออกเยี่ยมร่วม / โค้ชชิ่ง)');
 
         var isPending = (v.Status === 'Pending');
         var isPendingUnlock = (window.globalPendingUnlockVisits || []).indexOf(v.Visit_ID) !== -1;
         var evKind = isPendingUnlock ? 'unlock' : (isPending ? 'pending' : 'submitted');
-        var bgColor = isPendingUnlock ? '#f1f5f9' : (isPending ? '#fffbeb' : '#ecfdf5');
-        var bdColor = isPendingUnlock ? '#cbd5e1' : (isPending ? '#fde68a' : '#a7f3d0');
-        var txColor = isPendingUnlock ? '#334155' : (isPending ? '#92400e' : '#065f46');
+        var txColor = '#1f2937';
 
         return {
-            id: v.Visit_ID, title: shortTitle, start: dateOnly, allDay: true,
-            backgroundColor: bgColor, borderColor: bdColor, textColor: txColor, display: 'block',
-            classNames: ['cx-cal-ev', 'is-' + evKind],
+            id: v.Visit_ID, title: (shortRepTag ? shortRepTag + ' · ' : '') + shortTitle, start: dateOnly, allDay: true,
+            backgroundColor: 'transparent', borderColor: 'transparent', textColor: txColor, display: 'block',
+            classNames: ['cx-cal-ev', 'cx-cal-dot-ev', 'is-' + evKind],
             order: 3, // ลำดับที่ 3 (อยู่ล่างสุด)
             extendedProps: {
                 status: v.Status, isHoliday: false, isCoaching: !!v.Is_Coaching,
-                evKind: evKind, shortTitle: shortTitle, fullLineTitle: baseTitle,
+                evKind: evKind, repTag: shortRepTag, shortTitle: shortTitle, fullLineTitle: baseTitle,
                 fullTooltip: fullTooltipText
             }
         };
@@ -4863,61 +4962,83 @@ window.renderCalendarView = function() {
     var holidayEvents = []; var companyEvents = []; 
     
     if (window.VisitManagerCache && window.VisitManagerCache.indexTypes && window.VisitManagerCache.indexes) {
-        var holidayType = window.VisitManagerCache.indexTypes.find(function(t) { 
+        // v7.26: Check ALL matching Holiday IndexTypes ('Public Holiday' AND 'Holiday')
+        var holidayTypeMap = {};
+        window.VisitManagerCache.indexTypes.forEach(function(t) {
             var n = (t.Name || '').trim().toLowerCase();
-            return n.indexOf('holiday') !== -1 && n.indexOf('company') === -1 && n.indexOf('corporate') === -1; 
+            if ((n.indexOf('holiday') !== -1 || n.indexOf('วันหยุด') !== -1) &&
+                n.indexOf('company') === -1 && n.indexOf('corporate') === -1) {
+                holidayTypeMap[String(t.IndexType_ID).trim().toLowerCase()] = true;
+            }
         });
-        
-        if (holidayType) {
-            var holidayData = window.VisitManagerCache.indexes.filter(function(i) { return i.IndexType_ID === holidayType.IndexType_ID; });
-            holidayEvents = holidayData.map(function(h) {
-                var hDate = h.Value ? h.Value.split('T')[0] : '';
-                if (hDate.indexOf('/') !== -1) { var dParts = hDate.split('/'); if(dParts.length === 3) hDate = dParts[2] + '-' + dParts[1] + '-' + dParts[0]; }
-                var hTitle = appLang === 'en' ? (h.Value2 || h.Value1 || 'Holiday') : (h.Value1 || h.Value2 || 'วันหยุด');
-
-                return {
-                    id: 'hol_' + h.Index_ID,
-                    title: hTitle,
-                    start: hDate,
-                    allDay: true,
-                    backgroundColor: '#fef2f2',
-                    borderColor: '#fecaca',
-                    textColor: '#b91c1c',
-                    display: 'block',
-                    classNames: ['cx-cal-ev', 'is-holiday'],
-                    order: 1, // ลำดับที่ 1 (ขึ้นบนสุด)
-                    extendedProps: { status: 'Holiday', isHoliday: true, evKind: 'holiday', shortTitle: hTitle, fullLineTitle: hTitle, fullTooltip: (appLang === 'en' ? 'Holiday: ' : 'วันหยุด: ') + hTitle }
-                };
+        var seenHolKeys = {};
+        window.VisitManagerCache.indexes.forEach(function(h) {
+            var tid = String(h.IndexType_ID || '').trim().toLowerCase();
+            if (!holidayTypeMap[tid]) return;
+            var hDate = window.normalizeCalDateStr(h.Value);
+            var hTitle = '';
+            if (hDate) {
+                hTitle = appLang === 'en' ? (h.Value2 || h.Value1 || 'Holiday') : (h.Value1 || h.Value2 || 'วันหยุด');
+            } else {
+                hDate = window.normalizeCalDateStr(h.Value1);
+                if (!hDate) return;
+                hTitle = appLang === 'en' ? (h.Value2 || h.Value || 'Holiday') : (h.Value || h.Value2 || 'วันหยุด');
+            }
+            var dedupKey = hDate + '|' + String(hTitle).trim().toLowerCase();
+            if (seenHolKeys[dedupKey]) return;
+            seenHolKeys[dedupKey] = true;
+            holidayEvents.push({
+                id: 'hol_' + h.Index_ID,
+                title: hTitle,
+                start: hDate,
+                allDay: true,
+                backgroundColor: '#e05260',
+                borderColor: '#e05260',
+                textColor: '#ffffff',
+                display: 'block',
+                classNames: ['cx-cal-ev', 'cx-cal-bar-ev', 'is-holiday'],
+                order: 1, // ลำดับที่ 1 (ขึ้นบนสุด)
+                extendedProps: { status: 'Holiday', isHoliday: true, evKind: 'holiday', shortTitle: hTitle, fullLineTitle: hTitle, fullTooltip: (appLang === 'en' ? 'Holiday: ' : 'วันหยุด: ') + hTitle }
             });
-        }
+        });
 
-        var companyEventType = window.VisitManagerCache.indexTypes.find(function(t) { 
+        var companyTypeMap = {};
+        window.VisitManagerCache.indexTypes.forEach(function(t) {
             var n = (t.Name || '').trim().toLowerCase();
-            return n.indexOf('company event') !== -1 || n.indexOf('corporate') !== -1; 
+            if (n.indexOf('company event') !== -1 || n.indexOf('corporate') !== -1 || n.indexOf('กิจกรรมบริษัท') !== -1) {
+                companyTypeMap[String(t.IndexType_ID).trim().toLowerCase()] = true;
+            }
         });
-
-        if (companyEventType) {
-            var companyData = window.VisitManagerCache.indexes.filter(function(i) { return i.IndexType_ID === companyEventType.IndexType_ID; });
-            companyEvents = companyData.map(function(c) {
-                var cDate = c.Value ? c.Value.split('T')[0] : '';
-                if (cDate.indexOf('/') !== -1) { var dParts2 = cDate.split('/'); if(dParts2.length === 3) cDate = dParts2[2] + '-' + dParts2[1] + '-' + dParts2[0]; }
-                var cTitle = appLang === 'en' ? (c.Value2 || c.Value1 || 'Company Event') : (c.Value1 || c.Value2 || 'กิจกรรมบริษัท');
-
-                return {
-                    id: 'ce_' + c.Index_ID,
-                    title: cTitle,
-                    start: cDate,
-                    allDay: true,
-                    backgroundColor: '#f5f3ff',
-                    borderColor: '#ddd6fe',
-                    textColor: '#6d28d9',
-                    display: 'block',
-                    classNames: ['cx-cal-ev', 'is-company'],
-                    order: 1, // ลำดับที่ 1 (ขึ้นบนสุด)
-                    extendedProps: { status: 'Company Event', isHoliday: true, evKind: 'company', shortTitle: cTitle, fullLineTitle: cTitle, fullTooltip: (appLang === 'en' ? 'Company Event: ' : 'กิจกรรมบริษัท: ') + cTitle }
-                };
+        var seenCeKeys = {};
+        window.VisitManagerCache.indexes.forEach(function(c) {
+            var ctid = String(c.IndexType_ID || '').trim().toLowerCase();
+            if (!companyTypeMap[ctid]) return;
+            var cDate = window.normalizeCalDateStr(c.Value);
+            var cTitle = '';
+            if (cDate) {
+                cTitle = appLang === 'en' ? (c.Value2 || c.Value1 || 'Company Event') : (c.Value1 || c.Value2 || 'กิจกรรมบริษัท');
+            } else {
+                cDate = window.normalizeCalDateStr(c.Value1);
+                if (!cDate) return;
+                cTitle = appLang === 'en' ? (c.Value2 || c.Value || 'Company Event') : (c.Value || c.Value2 || 'กิจกรรมบริษัท');
+            }
+            var ceKey = cDate + '|' + String(cTitle).trim().toLowerCase();
+            if (seenCeKeys[ceKey]) return;
+            seenCeKeys[ceKey] = true;
+            companyEvents.push({
+                id: 'ce_' + c.Index_ID,
+                title: cTitle,
+                start: cDate,
+                allDay: true,
+                backgroundColor: '#7986cb',
+                borderColor: '#7986cb',
+                textColor: '#ffffff',
+                display: 'block',
+                classNames: ['cx-cal-ev', 'cx-cal-bar-ev', 'is-company'],
+                order: 1, // ลำดับที่ 1 (ขึ้นบนสุด)
+                extendedProps: { status: 'Company Event', isHoliday: true, evKind: 'company', shortTitle: cTitle, fullLineTitle: cTitle, fullTooltip: (appLang === 'en' ? 'Company Event: ' : 'กิจกรรมบริษัท: ') + cTitle }
             });
-        }
+        });
     }
 
     // ==========================================
@@ -4942,41 +5063,41 @@ window.renderCalendarView = function() {
 
     var totEvents = totSource.map(function(t) {
         var repObj = (window._userIndex && t.Rep_ID) ? window._userIndex[String(t.Rep_ID).trim().toLowerCase()] : null;
-        var repNamePrefix = (isManagerOrAdmin && (!selectedRepId || selectedRepId === 'ALL') && repObj) ? '[' + (repObj.Rep_Name || repObj.Name || 'Rep') + '] ' : '';
-        
+        var showTotRep = !!(isManagerOrAdmin && (!selectedRepId || selectedRepId === 'ALL') && repObj);
+        var fullTotRepPrefix = showTotRep ? '[' + (repObj.Rep_Name || repObj.Name || 'Rep') + '] ' : '';
+        var shortTotRepTag = showTotRep ? window.formatShortCalRepTag(repObj) : '';
+
         var timePrefix = t.Start_Time ? t.Start_Time.substring(0, 5) + ' ' : '';
         var displayType = t.TOT_Type || 'Time Off';
         if (appLang === 'en' && window.VisitManagerCache.indexes) {
             var tIdx = window.VisitManagerCache.indexes.find(function(idx) { return idx.Value === t.TOT_Type; });
             if (tIdx && tIdx.Value1) displayType = tIdx.Value1;
         }
-        var baseTitle = repNamePrefix + timePrefix + displayType;
+        var shortTotTitle = timePrefix + displayType;
+        var baseTitle = fullTotRepPrefix + timePrefix + displayType;
         var totStatusTxt = t.Status === 'Approved' ? (appLang === 'en' ? 'Approved' : 'อนุมัติแล้ว') : (appLang === 'en' ? 'Pending' : 'รออนุมัติ');
         var fullTooltipText = 'TOT (' + totStatusTxt + '): ' + baseTitle + (t.Remark ? '\n' + (appLang === 'en' ? 'Remark: ' : 'หมายเหตุ: ') + t.Remark : '');
         var isTotAppr = (t.Status === 'Approved');
         var totKind = isTotAppr ? 'tot-approved' : 'tot-pending';
-        var bgColor = isTotAppr ? '#f0f9ff' : '#f1f5f9';
-        var bdColor = isTotAppr ? '#bae6fd' : '#cbd5e1';
-        var txColor = isTotAppr ? '#0369a1' : '#475569';
+        var bgColor = isTotAppr ? '#2b95d6' : '#94a3b8';
+        var bdColor = bgColor;
+        var txColor = '#ffffff';
 
-        var startDate = '';
-        if (t.Start_Date) {
-            startDate = t.Start_Date.split('T')[0];
-            if (startDate.indexOf('/') !== -1) { var p1 = startDate.split('/'); if (p1.length===3) startDate = p1[2]+'-'+p1[1]+'-'+p1[0]; }
-        }
+        var startDate = window.normalizeCalDateStr(t.Start_Date);
+        var rawEndNorm = window.normalizeCalDateStr(t.End_Date);
         var endDateStr = '';
-        if (t.End_Date && t.End_Date !== t.Start_Date) {
-            endDateStr = t.End_Date.split('T')[0];
-            if (endDateStr.indexOf('/') !== -1) { var p2 = endDateStr.split('/'); if (p2.length===3) endDateStr = p2[2]+'-'+p2[1]+'-'+p2[0]; }
-            var eDate = new Date(endDateStr); eDate.setDate(eDate.getDate() + 1); endDateStr = eDate.toISOString().split('T')[0];
+        if (rawEndNorm && rawEndNorm !== startDate) {
+            var epParts = rawEndNorm.split('-');
+            var eDate = new Date(parseInt(epParts[0], 10), parseInt(epParts[1], 10) - 1, parseInt(epParts[2], 10) + 1);
+            endDateStr = eDate.getFullYear() + '-' + String(eDate.getMonth() + 1).padStart(2, '0') + '-' + String(eDate.getDate()).padStart(2, '0');
         }
 
         var ev = {
-            id: 'tot_' + t.TOT_ID, title: baseTitle, start: startDate, allDay: true,
+            id: 'tot_' + t.TOT_ID, title: (shortTotRepTag ? shortTotRepTag + ' · ' : '') + shortTotTitle, start: startDate, allDay: true,
             backgroundColor: bgColor, borderColor: bdColor, textColor: txColor, display: 'block',
-            classNames: ['cx-cal-ev', 'is-' + totKind],
+            classNames: ['cx-cal-ev', 'cx-cal-bar-ev', 'is-' + totKind],
             order: 2, // ลำดับที่ 2 (อยู่ตรงกลาง)
-            extendedProps: { isTot: true, totId: t.TOT_ID, evKind: totKind, shortTitle: baseTitle, fullLineTitle: baseTitle, fullTooltip: fullTooltipText }
+            extendedProps: { isTot: true, totId: t.TOT_ID, evKind: totKind, repTag: shortTotRepTag, shortTitle: shortTotTitle, fullLineTitle: baseTitle, fullTooltip: fullTooltipText }
         };
         if (endDateStr) ev.end = endDateStr;
         return ev;
@@ -4989,7 +5110,7 @@ window.renderCalendarView = function() {
     } : {
         today: 'วันนี้', month: 'เดือน', week: 'สัปดาห์', day: 'วัน'
     };
-    var _calMaxEv = (window.innerWidth < 768) ? 2 : 3;
+    var _calMaxEv = window.calcCalMaxEvents();
     var _escFc = function(s) {
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;')
@@ -5008,13 +5129,14 @@ window.renderCalendarView = function() {
         } else if (kind === 'tot-approved' || kind === 'tot-pending') {
             icoHtml = '<i class="fa-solid fa-umbrella-beach cx-fc-ev-ico"></i>';
         } else if (ep.isCoaching) {
-            icoHtml = '<i class="fa-solid fa-clipboard-user cx-fc-ev-ico"></i>';
+            icoHtml = '<i class="fa-solid fa-clipboard-user cx-fc-ev-ico is-coach-' + kind + '"></i>';
         } else {
-            icoHtml = '<span class="cx-fc-ev-dot" aria-hidden="true"></span>';
+            icoHtml = '<span class="cx-fc-ev-dot is-dot-' + kind + '" aria-hidden="true"></span>';
         }
         var isMonthView = arg.view && arg.view.type === 'dayGridMonth';
+        var repBadgeHtml = (isMonthView && ep.repTag) ? '<span class="cx-fc-rep-tag">' + _escFc(ep.repTag) + '</span>' : '';
         var txt = isMonthView ? (ep.shortTitle || arg.event.title || '') : (ep.fullLineTitle || arg.event.title || '');
-        return { html: '<div class="cx-fc-ev-inner">' + icoHtml + '<span class="cx-fc-ev-txt">' + _escFc(txt) + '</span></div>' };
+        return { html: '<div class="cx-fc-ev-inner">' + icoHtml + repBadgeHtml + '<span class="cx-fc-ev-txt">' + _escFc(txt) + '</span></div>' };
     };
 
     // 🌟 [ป้องกันปฏิทินแว๊บ/กระพริบ]: ถ้ามี Instance ปฏิทินอยู่แล้ว สั่งอัปเดตภาษา + เคลียร์และใส่อีเวนต์ใหม่
@@ -5025,7 +5147,7 @@ window.renderCalendarView = function() {
         
         // 🎯 อัปเดตภาษาข้อความ +more เมื่อสลับภาษา Realtime
         window.globalCalendarInstance.setOption('moreLinkText', function(num) {
-            return isEN ? '+' + num + ' more' : '+อีก ' + num + ' รายการ';
+            return isEN ? (num + ' more') : ('อีก ' + num);
         });
 
         window.globalCalendarInstance.setOption('fixedWeekCount', false);
@@ -5034,8 +5156,9 @@ window.renderCalendarView = function() {
         window.globalCalendarInstance.removeAllEvents();
         window.globalCalendarInstance.addEventSource(allEvents);
         setTimeout(function() {
-            if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
-                window.globalCalendarInstance.updateSize();
+            if (window.globalCalendarInstance) {
+                if (typeof window.globalCalendarInstance.updateSize === 'function') window.globalCalendarInstance.updateSize();
+                if (typeof window._syncCalMaxEventsNow === 'function') window._syncCalMaxEventsNow();
             }
         }, 60);
         return;
@@ -5046,17 +5169,17 @@ window.renderCalendarView = function() {
         window.globalCalendarInstance = new FullCalendar.Calendar(calendarEl, {
             initialView: 'dayGridMonth', 
             eventOrder: 'order', // 🎯 บังคับให้ปฏิทินเรียงลำดับตามตัวแปร order (1 -> 2 -> 3)
-            headerToolbar: { 
-              left: 'prev,next today', 
-              center: 'title', 
-              right: 'dayGridMonth,timeGridWeek,timeGridDay' 
+            headerToolbar: {
+              left: 'today prev,next title',
+              center: '',
+              right: 'dayGridMonth,timeGridWeek,timeGridDay'
             },
             buttonText: fcButtonText, 
             locale: isEN ? 'en' : 'th', 
 
             // 🎯 กำหนดข้อความภาษาสำหรับลิงก์แสดงอีเวนต์ที่เกิน (+more)
             moreLinkText: function(num) {
-                return isEN ? '+' + num + ' more' : '+อีก ' + num + ' รายการ';
+                return isEN ? (num + ' more') : ('อีก ' + num);
             },
 
             height: '100%',
@@ -5066,6 +5189,11 @@ window.renderCalendarView = function() {
             moreLinkClick: 'popover',
             eventContent: _renderFcEventContent,
             events: allEvents,
+        datesSet: function(info) {
+            setTimeout(function() {
+                if (typeof window._syncCalMaxEventsNow === 'function') window._syncCalMaxEventsNow(info.view);
+            }, 0);
+        },
         eventDidMount: function(info) { info.el.setAttribute('title', info.event.extendedProps.fullTooltip || info.event.title); },
         eventClick: function(info) {
             if (info.event.extendedProps.isHoliday) return; 
@@ -5145,13 +5273,13 @@ window.renderCalendarView = function() {
             </button>
             <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg border-0 rounded-3 mt-1" style="width: 220px; font-size: 0.8rem; z-index: 1055;">
               <div class="fw-bold text-dark border-bottom pb-1 mb-2" id="txtLegendHeader">${isEN ? 'Color Key' : 'คำอธิบายสัญลักษณ์สี'}</div>
-              <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#10b981; flex-shrink:0;"></span><span id="legTxtSubmitted">${isEN ? 'Submitted Visit' : 'บันทึกเยี่ยมแล้ว'}</span></div>
-              <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#f59e0b; flex-shrink:0;"></span><span id="legTxtPending">${isEN ? 'Pending Draft' : 'ฉบับร่างรอส่ง'}</span></div>
-              <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#64748b; flex-shrink:0;"></span><span id="legTxtUnlock">${isEN ? 'Pending Unlock' : 'รออนุมัติปลดล็อก'}</span></div>
-              <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#ef4444; flex-shrink:0;"></span><span id="legTxtHoliday">${isEN ? 'Public Holiday' : 'วันหยุดนักขัตฤกษ์'}</span></div>
-              <div class="d-flex align-items-center mb-2"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#8b5cf6; flex-shrink:0;"></span><span id="legTxtCompany">${isEN ? 'Company Event' : 'กิจกรรมบริษัท'}</span></div>
-              <div class="d-flex align-items-center mb-1"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#0ea5e9; flex-shrink:0;"></span><span id="legTxtTotAppr">${isEN ? 'TOT (Approved)' : 'TOT (อนุมัติแล้ว)'}</span></div>
-              <div class="d-flex align-items-center"><span class="d-inline-block rounded-circle me-2" style="width:10px; height:10px; background-color:#94a3b8; flex-shrink:0;"></span><span id="legTxtTotPend">${isEN ? 'TOT (Pending)' : 'TOT (รออนุมัติ)'}</span></div>
+              <div class="d-flex align-items-center mb-2"><span class="cx-leg-swatch is-dot-submitted"></span><span id="legTxtSubmitted">${isEN ? 'Submitted Visit' : 'บันทึกเยี่ยมแล้ว'}</span></div>
+              <div class="d-flex align-items-center mb-2"><span class="cx-leg-swatch is-dot-pending"></span><span id="legTxtPending">${isEN ? 'Pending Draft' : 'ฉบับร่างรอส่ง'}</span></div>
+              <div class="d-flex align-items-center mb-2"><span class="cx-leg-swatch is-dot-unlock"></span><span id="legTxtUnlock">${isEN ? 'Pending Unlock' : 'รออนุมัติปลดล็อก'}</span></div>
+              <div class="d-flex align-items-center mb-2"><span class="cx-leg-swatch is-bar-holiday"></span><span id="legTxtHoliday">${isEN ? 'Public Holiday' : 'วันหยุดนักขัตฤกษ์'}</span></div>
+              <div class="d-flex align-items-center mb-2"><span class="cx-leg-swatch is-bar-company"></span><span id="legTxtCompany">${isEN ? 'Company Event' : 'กิจกรรมบริษัท'}</span></div>
+              <div class="d-flex align-items-center mb-1"><span class="cx-leg-swatch is-bar-tot-approved"></span><span id="legTxtTotAppr">${isEN ? 'TOT (Approved)' : 'TOT (อนุมัติแล้ว)'}</span></div>
+              <div class="d-flex align-items-center"><span class="cx-leg-swatch is-bar-tot-pending"></span><span id="legTxtTotPend">${isEN ? 'TOT (Pending)' : 'TOT (รออนุมัติ)'}</span></div>
             </div>
           </div>
         `;
@@ -5181,8 +5309,9 @@ window.renderCalendarView = function() {
         }
       }
 
-      if (window.globalCalendarInstance && typeof window.globalCalendarInstance.updateSize === 'function') {
-          window.globalCalendarInstance.updateSize();
+      if (window.globalCalendarInstance) {
+          if (typeof window.globalCalendarInstance.updateSize === 'function') window.globalCalendarInstance.updateSize();
+          if (typeof window._syncCalMaxEventsNow === 'function') window._syncCalMaxEventsNow();
       }
       if (!window._calResizeBound) {
           window._calResizeBound = true;
@@ -5190,12 +5319,11 @@ window.renderCalendarView = function() {
               clearTimeout(window._calResizeTimer);
               window._calResizeTimer = setTimeout(function() {
                   if (window.globalCalendarInstance) {
-                      var _nextMax = (window.innerWidth < 768) ? 2 : 3;
-                      if (window.globalCalendarInstance.getOption('dayMaxEvents') !== _nextMax) {
-                          window.globalCalendarInstance.setOption('dayMaxEvents', _nextMax);
-                      }
                       if (typeof window.globalCalendarInstance.updateSize === 'function') {
                           window.globalCalendarInstance.updateSize();
+                      }
+                      if (typeof window._syncCalMaxEventsNow === 'function') {
+                          window._syncCalMaxEventsNow();
                       }
                   }
               }, delayMs);
