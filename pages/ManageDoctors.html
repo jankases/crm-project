@@ -94,24 +94,7 @@
     .doc-card { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px !important; }
     .workplace-scroll-area { flex-grow: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; padding-right: 4px; }
 
-    /* 🎯 กำจัดเส้นยาวๆ ใต้ Tab ให้สิ้นซาก (เจาะจง ID docProfileTabs) */
-    #docProfileTabs,
-    ul.nav-tabs {
-        border-bottom: none !important;
-    }
-    
-    #docProfileTabs .nav-link,
-    ul.nav-tabs .nav-link {
-        border: none !important;
-        border-bottom: 2px solid transparent !important;
-        margin-bottom: 0 !important; /* ป้องกันเส้นขยับ */
-    }
-    
-    #docProfileTabs .nav-link.active,
-    ul.nav-tabs .nav-link.active {
-        border-bottom: 2px solid #0d6efd !important; /* เส้นขีดใต้สีฟ้า */
-        background-color: transparent !important;
-    }
+    /* Tab styling centralized in PharmaPulse style.css (v7.33) */
   }
 
   /* ========================================================= */
@@ -171,14 +154,6 @@
           </div>
         </div>
 
-        <div class="kpi-card-elevated kpi-border-emerald kpi-card-clickable doc-kpi-card" id="docKpiCardActive" onclick="window.clickDocStatCard('Active')">
-          <div class="kpi-icon-square bg-success-subtle text-success"><i class="fa-solid fa-circle-check"></i></div>
-          <div class="d-flex flex-column justify-content-center overflow-hidden">
-            <span class="kpi-label-text" data-i18n="kpi_active_doctors">Active</span>
-            <span class="kpi-value-text text-success" id="docKpiActive">-</span>
-          </div>
-        </div>
-
         <div class="kpi-card-elevated kpi-border-amber kpi-card-clickable doc-kpi-card" id="docKpiCardPendingDcr" onclick="window.clickDocStatCard('DCR_PENDING')">
           <div class="kpi-icon-square bg-warning-subtle text-warning"><i class="fa-solid fa-hourglass-half"></i></div>
           <div class="d-flex flex-column justify-content-center overflow-hidden">
@@ -187,11 +162,11 @@
           </div>
         </div>
 
-        <div class="kpi-card-elevated kpi-border-slate kpi-card-clickable doc-kpi-card" id="docKpiCardInactive" onclick="window.clickDocStatCard('Inactive')">
-          <div class="kpi-icon-square bg-danger-subtle text-danger"><i class="fa-solid fa-user-slash"></i></div>
+        <div class="kpi-card-elevated kpi-border-rose kpi-card-clickable doc-kpi-card" id="docKpiCardMissingConsent" onclick="window.clickDocConsentCard('MISSING')">
+          <div class="kpi-icon-square cx-kpi-ic-rose"><i class="fa-solid fa-shield-halved"></i></div>
           <div class="d-flex flex-column justify-content-center overflow-hidden">
-            <span class="kpi-label-text" data-i18n="kpi_inactive_doctors">Inactive</span>
-            <span class="kpi-value-text text-danger" id="docKpiInactive">-</span>
+            <span class="kpi-label-text" id="docKpiMissingConsentLbl">Missing Consent</span>
+            <span class="kpi-value-text cx-text-rose" id="docKpiMissingConsent">-</span>
           </div>
         </div>
 
@@ -210,8 +185,8 @@
     <!-- Loading Card (sibling of #doctorMainContentContainer so .is-loading shows it properly!) -->
     <div id="doctorTableLoading" class="card p-5 border-0 shadow-sm visit-card w-100 flex-grow-1 align-items-center justify-content-center">
       <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
-      <h6 class="fw-bold text-dark mb-1" id="docLoadingTitleText" data-i18n="status_loading">Loading Doctors...</h6>
-      <p class="text-muted small mb-0" id="docLoadingDescText" data-i18n="status_loading_desc">Retrieving doctors database and workplaces.</p>
+      <h6 class="fw-bold text-dark mb-1" id="docLoadingTitleText">Loading doctors...</h6>
+      <p class="text-muted small mb-0" id="docLoadingDescText">Checking access rights and retrieving doctor profiles.</p>
     </div>
 
     <!-- UNIFIED SINGLE CARD: Integrated Filter Toolbar + Table + Sticky Pagination -->
@@ -288,12 +263,12 @@
     <form id="addDoctorForm" onsubmit="window.handleAddDoctor(event)" class="m-0 p-0 h-100 d-flex flex-column">
 
       <!-- 📌 HEADER -->
-      <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0">
+      <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0 cx-doc-subview-topbar">
         <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn btn-sm btn-light border bg-white text-secondary shadow-xs fw-bold rounded-pill px-3 d-inline-flex align-items-center me-1" style="height: 36px;" onclick="window.switchDoctorView('doctorListView')">
-            <i class="fa-solid fa-arrow-left me-1.5 text-primary"></i> <span data-i18n="btn_back">Back</span>
+          <button type="button" class="btn btn-sm cx-doc-back-pill" onclick="window.cancelDoctorForm()">
+            <i class="fa-solid fa-arrow-left"></i><span data-i18n="btn_back">Back</span>
           </button>
-          <h5 class="text-dark fw-bold mb-0 fs-6"><i class="fa-solid fa-user-plus text-primary me-2"></i><span data-i18n="title_add_doc">Add New Doctor (DCR)</span></h5>
+          <h5 class="cx-doc-subview-title mb-0"><span class="cx-doc-title-tile"><i class="fa-solid fa-user-plus"></i></span><span data-i18n="title_add_doc">Add Doctor (DCR)</span></h5>
         </div>
       </div>
 
@@ -305,11 +280,9 @@
           <div class="col-12 col-xl-6 doc-col doc-col-left">
             <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle h-100">
               
-              <div class="d-flex align-items-center mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                  <i class="fa-solid fa-id-card fs-6"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0" data-i18n="sec_personal_details">Personal Details</h6>
+              <div class="cx-doc-sec-hdr flex-shrink-0">
+                <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
+                <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
               </div>
 
               <div class="row g-3">
@@ -335,11 +308,9 @@
                 </div>
               </div>
 
-              <div class="d-flex align-items-center mt-4 mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 28px; height: 28px;">
-                  <i class="fa-solid fa-shield-halved fs-7"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0 fs-6" data-i18n="sec_contact_consent">Contact & Consent</h6>
+              <div class="cx-doc-sec-hdr mt-4 flex-shrink-0">
+                <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
+                <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
               </div>
 
               <div class="row g-3 flex-shrink-0">
@@ -374,11 +345,9 @@
           <!-- 🔹 Right Column (ADD) -->
           <div class="col-12 col-xl-6 doc-col doc-col-right">
             <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle">
-              <div class="d-flex align-items-center mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                  <i class="fa-solid fa-hospital fs-6"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0" data-i18n="lbl_workplace">Workplace</h6>
+              <div class="cx-doc-sec-hdr flex-shrink-0">
+                <span class="cx-doc-sec-tile is-sky"><i class="fa-regular fa-hospital"></i></span>
+                <h6 class="mb-0" data-i18n="lbl_workplace">Workplace</h6>
               </div>
               <div id="workplaceContainerAdd" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2"></div>
             </div>
@@ -388,10 +357,11 @@
       </div>
 
       <!-- 📌 FOOTER -->
-      <div class="doc-footer-slim d-flex align-items-center justify-content-end gap-2">
-        <button type="button" class="btn btn-light border text-secondary doc-footer-btn" onclick="window.cancelDoctorForm()" data-i18n="btn_cancel">Cancel</button>
-        <button type="submit" class="btn btn-premium-primary shadow-sm doc-footer-btn" id="submitDoctorBtn">
-          <i class="fa-solid fa-plus me-1.5"></i><span data-i18n="btn_add_doctor">Add Doctor</span>
+      <div class="doc-footer-slim cx-doc-footer-bar d-flex align-items-center justify-content-end gap-2">
+        <span class="cx-form-kbd-hint d-none d-lg-inline-flex"><kbd>Esc</kbd><span data-i18n="btn_cancel">Cancel</span></span>
+        <button type="button" class="btn cx-doc-btn-cancel" onclick="window.cancelDoctorForm()" data-i18n="btn_cancel">Cancel</button>
+        <button type="submit" class="btn cx-doc-btn-save" id="submitDoctorBtn">
+          <i class="fa-solid fa-paper-plane"></i><span data-i18n="btn_submit_dcr">Submit DCR</span>
         </button>
       </div>
 
@@ -404,17 +374,17 @@
       <input type="hidden" id="editDocId">
 
       <!-- 📌 HEADER -->
-      <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0 pe-2">
-        <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn btn-sm btn-light border bg-white text-secondary shadow-xs fw-bold rounded-pill px-3 d-inline-flex align-items-center me-1" style="height: 36px;" onclick="window.switchDoctorView('doctorListView')">
-            <i class="fa-solid fa-arrow-left me-1.5 text-primary"></i> <span data-i18n="btn_back">Back</span>
+      <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0 cx-doc-subview-topbar">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <button type="button" class="btn btn-sm cx-doc-back-pill" onclick="window.cancelDoctorForm()">
+            <i class="fa-solid fa-arrow-left"></i><span data-i18n="btn_back">Back</span>
           </button>
-          <h5 class="text-dark fw-bold mb-0 fs-6" id="formDoctorTitle"><i class="fa-solid fa-pen-to-square text-primary me-2"></i><span data-i18n="title_edit_doc">Edit Doctor (DCR)</span></h5>
-          <div id="editDcrStatusBadge" class="ms-2"></div>
+          <h5 class="cx-doc-subview-title mb-0" id="formDoctorTitle"><span class="cx-doc-title-tile"><i class="fa-solid fa-pen-to-square"></i></span><span data-i18n="title_edit_doc">Edit Doctor (DCR)</span></h5>
+          <div id="editDcrStatusBadge" class="ms-1"></div>
         </div>
-        <div class="d-flex align-items-center gap-2 me-1">
-          <div class="d-inline-flex align-items-center bg-white border px-3 py-1 rounded-pill shadow-xs" style="height: 36px;">
-            <label class="switch mb-0 me-2" style="transform: scale(0.85);"><input type="checkbox" id="editDocStatusToggle" onchange="window.toggleDoctorStatusText(this)"><span class="slider"></span></label>
+        <div class="d-flex align-items-center gap-2">
+          <div class="cx-doc-status-switch-pill">
+            <input class="form-check-input cx-pastel-switch" type="checkbox" id="editDocStatusToggle" onchange="window.toggleDoctorStatusText(this)">
             <span id="lblDocStatusToggle" class="fw-bold text-success small" data-i18n="lbl_active">Active</span>
           </div>
           <input type="hidden" id="editDocStatus" value="Active">
@@ -429,11 +399,9 @@
           <div class="col-12 col-xl-6 doc-col doc-col-left">
             <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle h-100">
               
-              <div class="d-flex align-items-center mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                  <i class="fa-solid fa-id-card fs-6"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0" data-i18n="sec_personal_details">Personal Details</h6>
+              <div class="cx-doc-sec-hdr flex-shrink-0">
+                <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
+                <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
               </div>
 
               <div class="row g-3">
@@ -459,11 +427,9 @@
                 </div>
               </div>
 
-              <div class="d-flex align-items-center mt-4 mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 28px; height: 28px;">
-                  <i class="fa-solid fa-shield-halved fs-7"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0 fs-6" data-i18n="sec_contact_consent">Contact & Consent</h6>
+              <div class="cx-doc-sec-hdr mt-4 flex-shrink-0">
+                <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
+                <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
               </div>
 
               <div class="row g-3 flex-shrink-0">
@@ -498,11 +464,9 @@
           <!-- 🔹 Right Column (EDIT) -->
           <div class="col-12 col-xl-6 doc-col doc-col-right">
             <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle">
-              <div class="d-flex align-items-center mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                  <i class="fa-solid fa-hospital fs-6"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0" data-i18n="lbl_workplace">Workplace History</h6>
+              <div class="cx-doc-sec-hdr flex-shrink-0">
+                <span class="cx-doc-sec-tile is-sky"><i class="fa-regular fa-hospital"></i></span>
+                <h6 class="mb-0" data-i18n="lbl_workplace">Workplace</h6>
               </div>
               <div id="workplaceContainerEdit" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2 mb-3"></div>
 
@@ -527,9 +491,12 @@
       </div>
 
       <!-- 📌 FOOTER -->
-      <div class="doc-footer-slim d-flex align-items-center justify-content-end gap-2">
-        <button type="button" class="btn btn-light border text-secondary doc-footer-btn" onclick="window.cancelDoctorForm()" data-i18n="btn_cancel">Cancel</button>
-        <button type="submit" class="btn btn-premium-primary shadow-sm doc-footer-btn" id="updateDoctorBtn"><i class="fa-solid fa-paper-plane me-2"></i><span data-i18n="btn_submit_dcr">Submit DCR</span></button>
+      <div class="doc-footer-slim cx-doc-footer-bar d-flex align-items-center justify-content-end gap-2">
+        <span class="cx-form-kbd-hint d-none d-lg-inline-flex"><kbd>Esc</kbd><span data-i18n="btn_cancel">Cancel</span></span>
+        <button type="button" class="btn cx-doc-btn-cancel" onclick="window.cancelDoctorForm()" data-i18n="btn_cancel">Cancel</button>
+        <button type="submit" class="btn cx-doc-btn-save" id="updateDoctorBtn">
+          <i class="fa-solid fa-paper-plane"></i><span data-i18n="btn_submit_dcr">Submit DCR</span>
+        </button>
       </div>
 
     </form>
@@ -539,36 +506,36 @@
   <div id="doctorProfileView" class="d-none w-100 doc-view-container">
 
     <!-- 📌 HEADER ของหน้า Profile หมอ -->
-    <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0">
-      <div class="d-flex align-items-center flex-wrap gap-2">
-        <button type="button" class="btn btn-sm btn-light border bg-white text-secondary shadow-xs fw-bold rounded-pill px-3 d-inline-flex align-items-center" style="height: 36px;" onclick="window.goBackFromDoctorProfile()">
-          <i class="fa-solid fa-arrow-left me-1.5 text-primary"></i> <span data-i18n="btn_back">Back</span>
+    <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0 flex-wrap gap-2 cx-doc-subview-topbar">
+      <div class="d-flex align-items-center flex-wrap gap-2 min-w-0">
+        <button type="button" class="btn btn-sm cx-doc-back-pill" onclick="window.goBackFromDoctorProfile()">
+          <i class="fa-solid fa-arrow-left"></i><span data-i18n="btn_back">Back</span>
         </button>
-        <h5 class="text-dark fw-bold mb-0 ms-1" id="viewDocTitleName">👨‍⚕️ Doctor Profile</h5>
+        <h5 class="cx-doc-subview-title mb-0 text-truncate" id="viewDocTitleName"><span class="cx-doc-title-tile"><i class="fa-solid fa-user-doctor"></i></span><span id="viewDocTitleNameTxt">Doctor Profile</span></h5>
         <div id="profileDcrStatusBadge" class="ms-1"></div>
       </div>
-      
-      <div class="d-flex align-items-center gap-2">
-        <div id="profileDocStatusBadge" class="d-inline-flex align-items-center bg-white border px-3 rounded-pill shadow-xs" style="height: 36px;">
-          <i class="fa-solid fa-circle-check text-success me-2"></i><span class="fw-bold text-success small">Active</span>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+        <div id="profileDocStatusBadge" class="cx-doc-profile-status-pill is-active">
+          <i class="fa-solid fa-circle-check"></i><span>Active</span>
         </div>
-        
-        <button type="button" class="btn btn-sm btn-outline-primary bg-white shadow-sm fw-bold px-3 rounded-3 d-inline-flex align-items-center justify-content-center m-0" id="profileEditBtn" onclick="window.openEditDoctorView(window.currentTargetDocId)" style="height: 36px;">
-          <i class="fa-solid fa-pen-to-square me-1.5"></i> <span data-i18n="btn_edit_doc_dcr">Edit Doctor (DCR)</span>
+
+        <button type="button" class="btn btn-sm cx-doc-edit-pill" id="profileEditBtn" onclick="window.openEditDoctorView(window.currentTargetDocId)">
+          <i class="fa-solid fa-pen-to-square"></i><span data-i18n="btn_edit_doc_dcr">Edit Doctor (DCR)</span>
         </button>
-        
-        <button type="button" class="btn btn-sm btn-premium-primary shadow-sm fw-bold px-3 rounded-3 d-inline-flex align-items-center justify-content-center m-0" onclick="window.goToQuickAddCall()" style="height: 36px;">
-          <i class="fa-solid fa-plus me-1.5"></i> <span data-i18n="btn_add_visit">Add New Visit</span>
+
+        <button type="button" class="btn btn-sm cx-btn-plus-pill cx-btn-plus-primary" id="profileAddVisitBtn" onclick="window.goToQuickAddCall()" title="Add Visit">
+          <span class="cx-plus-chip" aria-hidden="true"><svg viewBox="0 0 14 14" width="11" height="11" fill="none"><path d="M7 2.1v9.8M2.1 7h9.8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span><span class="cx-act-lbl">Visit</span>
         </button>
       </div>
     </div>
 
-    <!-- 📌 TABS HEADER -->
-    <div class="card py-1 px-3 mb-2 border-0 shadow-sm rounded-4 flex-shrink-0">
+    <!-- 📌 TABS HEADER (Soft-Pastel Pill Tabs) -->
+    <div class="cx-doc-tabs-bar mb-2 flex-shrink-0">
       <ul class="nav nav-pills doctor-profile-tabs mb-0" id="docProfileTabs">
-        <li class="nav-item"><button type="button" class="nav-link active py-2" id="tab-btn-info" onclick="window.switchDoctorProfileTab(this, 'tab-doc-info')"><i class="fa-solid fa-address-card me-1.5"></i> <span data-i18n="tab_general_info">General Info</span></button></li>
-        <li class="nav-item"><button type="button" class="nav-link py-2" id="tab-btn-history" onclick="window.switchDoctorProfileTab(this, 'tab-doc-history')"><i class="fa-solid fa-calendar-check me-1.5"></i> <span data-i18n="tab_visit_history">Visit History</span></button></li>
-        <li class="nav-item"><button type="button" class="nav-link py-2" id="tab-doc-target-btn" onclick="window.switchDoctorProfileTab(this, 'tab-doc-target')"><i class="fa-solid fa-bullseye me-1.5"></i> <span data-i18n="tab_target_call">Target Visits</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link active" id="tab-btn-info" onclick="window.switchDoctorProfileTab(this, 'tab-doc-info')"><i class="fa-regular fa-id-card"></i><span data-i18n="tab_general_info">General Info</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link" id="tab-btn-history" onclick="window.switchDoctorProfileTab(this, 'tab-doc-history')"><i class="fa-regular fa-calendar-check"></i><span data-i18n="tab_visit_history">Visit History</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link" id="tab-doc-target-btn" onclick="window.switchDoctorProfileTab(this, 'tab-doc-target')"><i class="fa-solid fa-bullseye"></i><span data-i18n="tab_target_call">Target Visits</span></button></li>
       </ul>
     </div>
 
@@ -583,11 +550,9 @@
           <div class="col-12 col-xl-6 doc-col doc-col-left">
             <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle h-100">
 
-              <div class="d-flex align-items-center mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                  <i class="fa-solid fa-id-card fs-6"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0" data-i18n="sec_personal_details">Personal Details</h6>
+              <div class="cx-doc-sec-hdr flex-shrink-0">
+                <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
+                <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
               </div>
 
               <div class="row g-3">
@@ -613,11 +578,9 @@
                 </div>
               </div>
 
-              <div class="d-flex align-items-center mt-4 mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 28px; height: 28px;">
-                  <i class="fa-solid fa-shield-halved fs-7"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0 fs-6" data-i18n="sec_contact_consent">Contact & Consent</h6>
+              <div class="cx-doc-sec-hdr mt-4 flex-shrink-0">
+                <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
+                <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
               </div>
 
               <div class="row g-3">
@@ -650,11 +613,9 @@
           <!-- 🔹 Right Column (PROFILE VIEW) -->
           <div class="col-12 col-xl-6 doc-col doc-col-right">
             <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle">
-              <div class="d-flex align-items-center mb-3 flex-shrink-0">
-                <div class="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                  <i class="fa-solid fa-hospital fs-6"></i>
-                </div>
-                <h6 class="text-primary fw-bold mb-0" data-i18n="lbl_workplace">Workplace</h6>
+              <div class="cx-doc-sec-hdr flex-shrink-0">
+                <span class="cx-doc-sec-tile is-sky"><i class="fa-regular fa-hospital"></i></span>
+                <h6 class="mb-0" data-i18n="lbl_workplace">Workplace</h6>
               </div>
               <div id="viewWorkplaceContainer" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2 mb-3"></div>
 
@@ -689,7 +650,7 @@
 
             <div style="width: 260px; flex-shrink: 0;" class="position-relative">
               <div class="input-group input-group-sm border bg-light-subtle overflow-hidden premium-radius align-items-center px-2 position-relative" style="height: 38px;">
-                <span class="text-muted pe-1.5"><i class="fa-regular fa-calendar-days fs-6"></i></span>
+                <span class="text-muted pe-2"><i class="fa-regular fa-calendar-days fs-6"></i></span>
                 
                 <input type="text" class="form-control border-0 bg-transparent shadow-none p-0 fs-6 text-center text-secondary fw-medium" 
                        id="filterProfileVisitStart" placeholder="dd/mm/yyyy" data-i18n-placeholder="ph_date_format" style="font-size: 0.85rem !important;">
@@ -737,8 +698,8 @@
 
           <!-- โซนปุ่ม Action -->
           <div class="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
-            <button class="btn btn-sm btn-light border shadow-sm text-secondary fw-semibold px-3 py-1.5 rounded-3 d-flex align-items-center" type="button" onclick="window.clearProfileVisitFilters()" title="Clear All Filters" style="height: 38px;">
-              <i class="fa-solid fa-eraser me-1.5 text-danger"></i> <span data-i18n="btn_clear_filters">Clear Filters</span>
+            <button class="btn btn-sm btn-light border shadow-sm text-secondary fw-semibold px-3 py-1 rounded-3 d-flex align-items-center" type="button" onclick="window.clearProfileVisitFilters()" title="Clear All Filters" style="height: 38px;">
+              <i class="fa-solid fa-eraser me-2 text-danger"></i> <span data-i18n="btn_clear_filters">Clear Filters</span>
             </button>
           </div>
 
@@ -749,12 +710,12 @@
           <table class="table table-hover align-middle border-0 mb-0 doc-visit-table-clean" style="font-size: 0.9rem;">
             <thead class="table-custom-header text-center" style="position: sticky; top: 0; z-index: 10;">
               <tr>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctorVisits('date')"><span data-i18n="th_date">Date</span> <i class="fa-solid fa-sort-down text-primary ms-1" id="icon-sort-pvisit-date"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctorVisits('user')"><span data-i18n="filter_user">USER</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-user"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctorVisits('territory')"><span data-i18n="filter_territory">Territory</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-territory"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctorVisits('products')"><span data-i18n="th_products">Products</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-products"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctorVisits('purpose')"><span data-i18n="th_purpose">Purpose</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-purpose"></i></th>
-                <th class="py-2.5 sortable-th" onclick="window.sortDoctorVisits('status')"><span data-i18n="th_status">Status</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-status"></i></th>
+                <th class="py-2 sortable-th" onclick="window.sortDoctorVisits('date')"><span data-i18n="th_date">Date</span> <i class="fa-solid fa-sort-down text-primary ms-1" id="icon-sort-pvisit-date"></i></th>
+                <th class="py-2 sortable-th" onclick="window.sortDoctorVisits('user')"><span data-i18n="filter_user">USER</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-user"></i></th>
+                <th class="py-2 sortable-th" onclick="window.sortDoctorVisits('territory')"><span data-i18n="filter_territory">Territory</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-territory"></i></th>
+                <th class="py-2 sortable-th" onclick="window.sortDoctorVisits('products')"><span data-i18n="th_products">Products</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-products"></i></th>
+                <th class="py-2 sortable-th" onclick="window.sortDoctorVisits('purpose')"><span data-i18n="th_purpose">Purpose</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-purpose"></i></th>
+                <th class="py-2 sortable-th" onclick="window.sortDoctorVisits('status')"><span data-i18n="th_status">Status</span> <i class="fa-solid fa-sort text-muted ms-1" id="icon-sort-pvisit-status"></i></th>
               </tr>
             </thead>
             <tbody id="viewVisitHistoryBody">
@@ -764,7 +725,7 @@
         </div>
 
         <!-- 📌 PAGINATION -->
-        <div id="pvisitPaginationContainer" class="d-flex justify-content-between align-items-center mt-2.5 flex-shrink-0 d-none">
+        <div id="pvisitPaginationContainer" class="d-flex justify-content-between align-items-center mt-2 flex-shrink-0 d-none">
           <div class="d-flex align-items-center">
             <label class="text-muted small fw-bold me-2 mb-0" data-i18n="lbl_show_rows">Show rows:</label>
             <select class="form-select form-select-sm shadow-sm premium-radius" id="pvisitRowsPerPage" onchange="window.changePVisitRowsPerPage()" style="width: 80px;">
@@ -783,9 +744,7 @@
       <div class="tab-pane fade spa-tab-pane doc-content-table pb-1" id="tab-doc-target">
         
         <style>
-          .nav-tabs { border-bottom: none !important; }
-          .nav-tabs .nav-link { border: none !important; border-bottom: 2px solid transparent !important; }
-          .nav-tabs .nav-link.active { border-bottom: 2px solid #0d6efd !important; background-color: transparent !important; }
+          /* Tab styling centralized in PharmaPulse style.css (v7.33) */
           .editing-row { background-color: #f8fafc !important; box-shadow: inset 4px 0 0 0 #0d6efd; }
           .ts-wrapper.single.full .ts-control > input { display: none !important; }
         </style>
@@ -800,26 +759,26 @@
           <div class="d-flex align-items-center gap-3 ms-auto flex-wrap">
             
             <div class="bg-white border shadow-xs d-inline-flex align-items-center p-1" style="border-radius: 12px;">
-              <button class="btn btn-sm btn-light border-0 text-secondary premium-radius px-2.5" id="btnPrevPeriod" onclick="window.changeTargetPeriod(-1)" title="Previous Period">
+              <button class="btn btn-sm btn-light border-0 text-secondary premium-radius px-2" id="btnPrevPeriod" onclick="window.changeTargetPeriod(-1)" title="Previous Period">
                 <i class="fa-solid fa-chevron-left fs-7"></i>
               </button>
               
               <div class="dropdown">
                 <button class="btn btn-sm btn-white border-0 fw-bold text-dark px-3 dropdown-toggle shadow-none" type="button" data-bs-toggle="dropdown" style="min-width: 160px;">
-                  <i class="fa-regular fa-calendar text-primary me-1.5"></i> <span id="currentPeriodLabel" data-i18n="lbl_current_cycle">Cycle 4 (Oct-Dec)</span>
+                  <i class="fa-regular fa-calendar text-primary me-2"></i> <span id="currentPeriodLabel" data-i18n="lbl_current_cycle">Cycle 4 (Oct-Dec)</span>
                 </button>
                 <ul class="dropdown-menu shadow-sm border-0 mt-2 premium-radius" id="periodDropdownMenu" style="min-width: 220px; z-index: 1050;">
                 </ul>
               </div>
 
-              <button class="btn btn-sm btn-light border-0 text-secondary premium-radius px-2.5" id="btnNextPeriod" onclick="window.changeTargetPeriod(1)" title="Next Period">
+              <button class="btn btn-sm btn-light border-0 text-secondary premium-radius px-2" id="btnNextPeriod" onclick="window.changeTargetPeriod(1)" title="Next Period">
                 <i class="fa-solid fa-chevron-right fs-7"></i>
               </button>
               
             </div>
 
             <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold shadow-xs d-flex align-items-center" id="btnAddRatingProduct" onclick="addNewRatingRow()" style="height: 34px;">
-              <i class="fa-solid fa-plus me-1.5"></i> <span data-i18n="btn_add_product">Add Product</span>
+              <i class="fa-solid fa-plus me-2"></i> <span data-i18n="btn_add_product">Add Product</span>
             </button>
             
           </div>
