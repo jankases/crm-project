@@ -10074,3 +10074,559 @@ table.cx-grouped-table thead th.cx-th-static {
     overflow-y: auto !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.28 EDIT / ADD VISIT FORM — PHARMAPULSE PASTEL THEME + CANCEL PILL
+   - Adds crisp Cancel / Close pill (#btnFooterCancelVisit) right beside Save
+     so users no longer sweep the mouse diagonally to top-left Back
+   - Subtle Esc keyboard hint on left side of footer (desktop >= 992px)
+   - Pill-shaped (999px) Back, Status, Cancel, Save & Quick-Time buttons
+   - Soft pastel cards (#d8e2f0 border, 18px radius), sky icon tiles, calm
+     slate field label icons, crisp SVG switch knob for Joint Visit / Coaching
+   - Harmonized tonal active states for GPS / Signature / Samples / Attachments
+     (replaces mixed purple bleed & raw Unicode checkmark with FA circle-check)
+   - Soft rose e-Detailing / Presentation pill button matching Reset/Delete
+   ============================================================================ */
+
+/* --- 1. FORM CANVAS & TOPBAR --- */
+#visitFormView {
+  background: transparent !important;
+  padding: 10px 12px 10px 12px !important;
+}
+
+#visitFormView .cx-visit-form-topbar {
+  margin: 0 0 10px 0 !important;
+  min-height: 36px !important;
+  gap: 8px !important;
+}
+
+/* Top-left Back pill */
+#visitFormView .cx-visit-back-pill,
+#visitFormView .cx-visit-form-topbar button[onclick*="cancelVisitForm"] {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+  font-size: 0.79rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  transition: all 0.15s ease !important;
+}
+#visitFormView .cx-visit-back-pill:hover,
+#visitFormView .cx-visit-form-topbar button[onclick*="cancelVisitForm"]:hover {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+#visitFormView .cx-visit-back-pill i,
+#visitFormView .cx-visit-form-topbar button[onclick*="cancelVisitForm"] i {
+  margin-right: 0 !important;
+  font-size: 0.76rem !important;
+}
+
+/* Form Title with soft pastel icon tile */
+#visitFormView #formVisitTitle {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 1.02rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.2px !important;
+  margin: 0 !important;
+}
+#visitFormView #formVisitTitle > i {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%) !important;
+  border: 1px solid #bfdbfe !important;
+  color: #2563eb !important;
+  font-size: 0.85rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Top-right Meta Pills (Coaching, User, Territory) */
+#visitFormView .cx-visit-form-topbar .rounded-pill,
+#visitFormView .cx-visit-coach-pill {
+  height: 34px !important;
+  min-height: 34px !important;
+  border-radius: 999px !important;
+  border: 1px solid #d7e2ef !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  font-size: 0.78rem !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+/* Crisp explicit switch knob for Joint Visit / Coaching */
+#visitFormView #visitIsCoaching {
+  width: 34px !important;
+  height: 19px !important;
+  margin: 0 !important;
+  float: none !important;
+  cursor: pointer !important;
+  background-color: #cbd5e1 !important;
+  border-color: #cbd5e1 !important;
+  background-repeat: no-repeat !important;
+  background-position: left 2px center !important;
+  background-size: 13px 13px !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3.6' fill='%23ffffff'/%3e%3c/svg%3e") !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, background-position 0.16s ease !important;
+}
+#visitFormView #visitIsCoaching:checked {
+  background-color: #0ea5e9 !important;
+  border-color: #0284c7 !important;
+  background-position: right 2px center !important;
+}
+#visitFormView #visitIsCoaching:focus {
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18) !important;
+}
+#visitFormView .cx-visit-coach-pill:has(#visitIsCoaching:checked) {
+  background: #f0f9ff !important;
+  border-color: #7dd3fc !important;
+}
+
+/* --- 2. TWO-COLUMN SOFT-PASTEL CARDS & SECTION HEADERS --- */
+#visitFormView .cx-visit-form-grid > [class*="col-"] > div,
+#visitFormView .cx-visit-form-grid > [class*="col-"] > .border {
+  background: #ffffff !important;
+  border: 1px solid #d8e2f0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(37, 99, 235, 0.03) !important;
+}
+
+#visitFormView .cx-visit-sec-hdr {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 10px !important;
+  border-bottom: 1px solid #eef2f7 !important;
+}
+
+#visitFormView .cx-visit-sec-hdr i,
+#visitFormView .cx-visit-form-grid h6 > i {
+  border-radius: 9px !important;
+}
+
+/* Calm uniform muted slate icons on all form field labels (matches TOT Modal v7.22) */
+#visitFormView .form-label,
+#visitFormView label {
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin-bottom: 5px !important;
+}
+#visitFormView .form-label .text-danger,
+#visitFormView label .text-danger {
+  color: #e11d48 !important;
+  font-weight: 800 !important;
+}
+#visitFormView .field-wrapper-details > label i,
+#visitFormView .field-wrapper-insight > label i,
+#visitFormView .field-wrapper-nextaction > label i {
+  color: #64748b !important;
+}
+
+/* Subtle History pill beside Doctor Name * */
+#visitFormView .cx-visit-history-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  color: #2563eb !important;
+  background: #eff6ff !important;
+  border: 1px solid #dbeafe !important;
+  text-decoration: none !important;
+  transition: all 0.14s ease !important;
+}
+#visitFormView .cx-visit-history-pill:hover {
+  background: #dbeafe !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+
+/* --- 3. UNIFIED ROUNDED INPUTS, MULTI-SELECT CHIPS, QUICK TIME & MIC --- */
+#visitFormView .form-control,
+#visitFormView .form-select,
+#visitFormView .ts-control {
+  border-radius: 11px !important;
+  border: 1px solid #d0dbe8 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 0.855rem !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+#visitFormView .form-control:hover:not(:disabled),
+#visitFormView .form-select:hover:not(:disabled),
+#visitFormView .ts-control:hover {
+  border-color: #93c5fd !important;
+}
+#visitFormView .form-control:focus,
+#visitFormView .form-select:focus,
+#visitFormView .ts-wrapper.focus .ts-control {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+  outline: none !important;
+}
+#visitFormView .form-control::placeholder {
+  color: #94a3b8 !important;
+  font-weight: 400 !important;
+}
+
+/* Products multi-select chip matches Doctors filter chips (v7.17) */
+#visitFormView .ts-wrapper.multi .ts-control > .item {
+  background: #e8f1ff !important;
+  border: 1px solid #c7dcff !important;
+  color: #1e40af !important;
+  border-radius: 999px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  padding: 2px 9px !important;
+  margin: 2px 4px 2px 0 !important;
+}
+#visitFormView .ts-wrapper.multi .ts-control > .item .remove {
+  color: #3b82f6 !important;
+  border-left: none !important;
+  padding-left: 4px !important;
+}
+#visitFormView .ts-wrapper.multi .ts-control > .item .remove:hover {
+  color: #be123c !important;
+  background: transparent !important;
+}
+
+/* Quiet native time clock icon */
+#visitFormView input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 0.48;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+#visitFormView input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.88;
+}
+
+/* Quick-Time Pills (Now / +30m) */
+#visitFormView .btn-quick-time {
+  border-radius: 999px !important;
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  color: #1d4ed8 !important;
+  font-size: 0.67rem !important;
+  font-weight: 700 !important;
+  padding: 2px 8px !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  transition: all 0.14s ease !important;
+}
+#visitFormView .btn-quick-time:hover:not(:disabled) {
+  background: #dbeafe !important;
+  border-color: #60a5fa !important;
+  color: #1e40af !important;
+}
+
+/* Soft pastel blue dictate Mic circles */
+#visitFormView .btn-dictate-corner,
+#visitFormView .btn-dictate-select-inside {
+  background-color: #f0f7ff !important;
+  border: 1px solid #bfdbfe !important;
+  color: #2563eb !important;
+  box-shadow: none !important;
+}
+#visitFormView .btn-dictate-corner:hover:not(:disabled),
+#visitFormView .btn-dictate-select-inside:hover:not(:disabled) {
+  background-color: #2563eb !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+#visitFormView .btn-dictate-corner:hover:not(:disabled) i,
+#visitFormView .btn-dictate-select-inside:hover:not(:disabled) i {
+  color: #ffffff !important;
+}
+
+/* --- 4. FEATURES & EVIDENCES (CONSISTENT TONAL PASTEL STATES) --- */
+#visitFormView .feature-action-btn-lg {
+  border-radius: 12px !important;
+  border: 1px solid #d0dbe8 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+#visitFormView .feature-action-btn-lg > i {
+  color: #64748b !important;
+  transition: color 0.15s ease !important;
+}
+#visitFormView .feature-action-btn-lg:hover {
+  background: #f0f7ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+  transform: translateY(-0.5px) !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.10) !important;
+}
+#visitFormView .feature-action-btn-lg:hover > i {
+  color: #2563eb !important;
+}
+
+/* Crisp per-feature soft pastel active states (no clash with table evidence icons!) */
+#visitFormView button.feature-action-btn-lg.has-data-gps {
+  background: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+#visitFormView button.feature-action-btn-lg.has-data-gps i { color: #059669 !important; }
+
+#visitFormView button.feature-action-btn-lg.has-data-sig {
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
+}
+#visitFormView button.feature-action-btn-lg.has-data-sig i { color: #2563eb !important; }
+
+#visitFormView button.feature-action-btn-lg.has-data-samples {
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #b45309 !important;
+}
+#visitFormView button.feature-action-btn-lg.has-data-samples i { color: #d97706 !important; }
+
+#visitFormView button.feature-action-btn-lg.has-data-attach {
+  background: #f5f3ff !important;
+  border-color: #ddd6fe !important;
+  color: #6d28d9 !important;
+}
+#visitFormView button.feature-action-btn-lg.has-data-attach i { color: #7c3aed !important; }
+
+.cx-feat-chk {
+  font-size: 0.74rem !important;
+  margin-left: 3px !important;
+  vertical-align: -1px;
+}
+
+/* Soft rose e-Detailing / Presentation button matching Reset/Delete family */
+#visitFormView .btn-edetailing-touch {
+  border-radius: 12px !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  box-shadow: 0 1px 2px rgba(190, 18, 60, 0.04) !important;
+}
+#visitFormView .btn-edetailing-touch:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+
+/* --- 5. BOTTOM STICKY FOOTER: [Esc hint] ...... [Status] | [Cancel] [Save] --- */
+#visitFormView .full-width-action-bar {
+  background: #f8fbff !important;
+  border: 1px solid #d8e2f0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.04) !important;
+  min-height: 54px !important;
+  padding: 8px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+}
+
+/* Left subtle keyboard shortcut hint */
+#visitFormView .cx-form-kbd-hint {
+  margin-right: auto !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: #94a3b8 !important;
+  user-select: none;
+}
+#visitFormView .cx-form-kbd-hint kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 1px 0 #cbd5e1;
+  color: #64748b;
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1;
+}
+
+/* Hairline divider between Status pill & action buttons */
+#visitFormView .cx-footer-divider {
+  width: 1px;
+  height: 22px;
+  background: #dbe4f0;
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+/* Status Pill (999px matching Table pills & TOT Modal) */
+#visitFormView .cx-status-field > label {
+  font-size: 0.79rem !important;
+  font-weight: 700 !important;
+  color: #475569 !important;
+}
+#visitFormView .cx-status-select-wrap {
+  height: 36px !important;
+  min-width: 140px !important;
+  border-radius: 999px !important;
+}
+#visitFormView #visitStatus {
+  border-radius: 999px !important;
+  font-size: 0.81rem !important;
+}
+#visitFormView .cx-status-select-wrap.is-status-pending {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+#visitFormView .cx-status-select-wrap.is-status-submitted {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+
+/* Cancel / Close Pill (placed right beside Save!) */
+#visitFormView #btnFooterCancelVisit,
+#visitFormView .cx-visit-btn-cancel {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  transition: all 0.15s ease !important;
+}
+#visitFormView #btnFooterCancelVisit:hover,
+#visitFormView .cx-visit-btn-cancel:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+#visitFormView #btnFooterCancelVisit:active,
+#visitFormView .cx-visit-btn-cancel:active {
+  transform: scale(0.97);
+}
+
+/* Save Pill (999px matching + Visit, Apply, Log In & TOT Modal Save!) */
+#visitFormView #saveVisitBtn,
+#visitFormView #saveVisitBtn.cx-visit-btn-save {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 22px !important;
+  border-radius: 999px !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  gap: 6px !important;
+  box-shadow:
+    0 3px 10px rgba(37, 99, 235, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+  transition: all 0.15s ease !important;
+}
+#visitFormView #saveVisitBtn i {
+  margin-right: 0 !important;
+  font-size: 0.8rem !important;
+}
+#visitFormView #saveVisitBtn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #1d4ed8 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.28) !important;
+}
+#visitFormView #saveVisitBtn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97) !important;
+}
+
+/* Request Unlock soft amber pill */
+#visitFormView #saveVisitBtn.btn-premium-warning,
+#visitFormView #saveVisitBtn.is-warn-pill {
+  background: #fffbeb !important;
+  border: 1px solid #fde68a !important;
+  color: #92400e !important;
+  box-shadow: 0 1px 2px rgba(217, 119, 6, 0.12) !important;
+}
+#visitFormView #saveVisitBtn.btn-premium-warning:hover:not(:disabled),
+#visitFormView #saveVisitBtn.is-warn-pill:hover:not(:disabled) {
+  background: #fef3c7 !important;
+  border-color: #fcd34d !important;
+  color: #78350f !important;
+}
+
+/* Locked / Read-Only soft slate pill */
+#visitFormView #saveVisitBtn.btn-premium-locked,
+#visitFormView #saveVisitBtn.is-locked-pill {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+}
+
+/* Touch comfort on iPad / Tablet / Mobile */
+@media (max-width: 1199.98px) {
+  #visitFormView #btnFooterCancelVisit,
+  #visitFormView #saveVisitBtn,
+  #visitFormView .cx-status-select-wrap {
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  #visitFormView .full-width-action-bar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 8px 12px !important;
+  }
+  #visitFormView .cx-footer-divider {
+    display: none !important;
+  }
+  #visitFormView #btnFooterCancelVisit {
+    flex: 1 1 auto !important;
+  }
+  #visitFormView #saveVisitBtn {
+    flex: 1.3 1 auto !important;
+  }
+}
