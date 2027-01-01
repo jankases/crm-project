@@ -12542,3 +12542,149 @@ button.cx-btn-plus-pill.cx-btn-plus-primary:hover .cx-plus-chip,
   color: #64748b;
   line-height: 1.35;
 }
+
+
+/* ============================================================================
+   ✨ v7.36 WORKPLACE 2-LINE CARD OVERLAP FIX (ADD / EDIT DOCTOR)
+   - Overrides legacy `.workplace-row { height: 42px !important; align-items: center !important }`
+     which locked the card to 42px and pushed the Position dropdown onto '+ Add Workplace'
+   - Stretches Position row full-width aligned cleanly beneath the Hospital dropdown
+   - Harmonizes Row 1 controls (Icon, Hospital TomSelect, Primary pill, Delete) to 36px
+   - Locks `flex-shrink: 0` on cards & '+ Add Workplace' so multiple workplaces scroll cleanly
+   ============================================================================ */
+
+.workplace-row.cx-wp-edit-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex-shrink: 0 !important;
+  padding: 10px 12px !important;
+  margin-bottom: 0 !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+}
+
+.workplace-row select.wp-position-select.tomselected {
+  display: none !important;
+}
+
+/* Row 1: Hospital Icon (36px) + Hospital Select (36px) + Primary Pill (36px) + Trash (36x36) */
+.workplace-row.cx-wp-edit-card .cx-wp-edit-top {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-edit-ic {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-edit-top .ts-wrapper {
+  width: 100% !important;
+  height: 36px !important;
+  min-height: 36px !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-edit-top .ts-control {
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  padding: 0 32px 0 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid #d0dbe8 !important;
+  background-color: #ffffff !important;
+  font-size: 0.84rem !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-edit-top .ts-control .item,
+.workplace-row.cx-wp-edit-card .cx-wp-edit-top .ts-control input,
+.workplace-row.cx-wp-edit-card .cx-wp-edit-top .ts-control input::placeholder {
+  font-size: 0.84rem !important;
+}
+
+.workplace-row.cx-wp-edit-card .btn-wp-primary-toggle {
+  width: auto !important;
+  min-width: 104px !important;
+  max-width: none !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+}
+
+.workplace-row.cx-wp-edit-card .btn-wp-delete-icon {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+}
+.workplace-row.cx-wp-edit-card .btn-wp-delete-icon:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+
+/* Row 2: Optional Hospital Position — full width, flush with Hospital select (36px icon + 8px gap = 44px) */
+.workplace-row.cx-wp-edit-card .cx-wp-edit-pos-row {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding-left: 44px !important;
+  box-sizing: border-box !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-pos-ic {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  border-radius: 8px !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-edit-pos-row .ts-wrapper {
+  width: 100% !important;
+  height: 33px !important;
+  min-height: 33px !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-edit-pos-row .ts-control {
+  width: 100% !important;
+  height: 33px !important;
+  min-height: 33px !important;
+  max-height: 33px !important;
+  padding: 0 30px 0 11px !important;
+  border-radius: 9px !important;
+  border: 1px solid #d6e2f0 !important;
+  background-color: #ffffff !important;
+  font-size: 0.8rem !important;
+}
+
+.workplace-row.cx-wp-edit-card .cx-wp-edit-pos-row .ts-control .item,
+.workplace-row.cx-wp-edit-card .cx-wp-edit-pos-row .ts-control input,
+.workplace-row.cx-wp-edit-card .cx-wp-edit-pos-row .ts-control input::placeholder {
+  font-size: 0.79rem !important;
+}
+
+/* Dashed '+ Add Workplace' button stays crisp & unclipped below cards */
+.dashed-add-wp-tile.cx-wp-add-dashed {
+  height: 38px !important;
+  min-height: 38px !important;
+  flex-shrink: 0 !important;
+  margin-top: 2px !important;
+  width: 100% !important;
+}
+
+@media (max-width: 575.98px) {
+  .workplace-row.cx-wp-edit-card .cx-wp-edit-pos-row {
+    padding-left: 0 !important;
+  }
+}
