@@ -654,7 +654,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
 
       let validDocsData = [];
       if (!useRpcFast) {
-        let docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status, Specialty_ID, Specialty, DoctorType_ID, Type');
+        let docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status, Specialty_ID, DoctorType_ID, Privacy_Policy, Terms_of_Service');
         if (docDistinctRes.error) {
           console.warn('Doctors KPI/filter query warning:', docDistinctRes.error.message);
           docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status');
@@ -663,13 +663,23 @@ window.loadIndexDropdowns = async function(forceReload = false) {
 
         // Compute scoped Doctor KPI stats from the single query (zero extra DB call)
         const pendingMapForKpi = window.DocManagerCache.pendingDcrMap || {};
+        const _isYesMeta = (v) => v === true || /^(yes|true|1|y)$/i.test(String(v || '').trim());
         const pendingIds = [];
         let activeCnt = 0;
         let inactiveCnt = 0;
+        let missingConsentCnt = 0;
         validDocsData.forEach(item => {
           const st = String(item.Status || 'Active').trim();
-          if (st === 'Inactive') inactiveCnt++;
-          else activeCnt++;
+          if (st === 'Inactive') {
+            inactiveCnt++;
+          } else {
+            activeCnt++;
+            if ('Privacy_Policy' in item || 'Terms_of_Service' in item) {
+              if (!(_isYesMeta(item.Privacy_Policy) && _isYesMeta(item.Terms_of_Service))) {
+                missingConsentCnt++;
+              }
+            }
+          }
           const did = String(item.Doc_ID || '').trim();
           if (did && pendingMapForKpi[did] && pendingIds.indexOf(did) === -1) {
             pendingIds.push(did);
@@ -680,6 +690,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
           active: activeCnt,
           inactive: inactiveCnt,
           pendingDcr: pendingIds.length,
+          missingConsent: missingConsentCnt,
           pendingIds: pendingIds
         };
         if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
@@ -793,6 +804,7 @@ window.restoreDocFilterState = function() {
 // 📊 5. SERVER-SIDE PAGINATION & ENGINE
 // ==========================================
 window.loadDoctors = async function(forceReload = false, isBackground = false) {
+  if (typeof window.ensureDocV729KpiCardsDOM === 'function') window.ensureDocV729KpiCardsDOM();
   const docViewEl = document.getElementById('doctorListView');
   const hasData = (window.globalDoctors && window.globalDoctors.length > 0);
 
@@ -913,12 +925,22 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       }
 
       if (rpcRes.error) {
-        const isMissing = rpcRes.error.code === 'PGRST202' || rpcRes.error.code === '42883' || /rpc_doctors_page/i.test(rpcRes.error.message || '');
-        if (!isMissing) throw rpcRes.error;
+        console.warn('rpc_doctors_page warning (falling back to client query):', rpcRes.error.message || rpcRes.error);
       }
     } catch (docRpcErr) {
-      const isMissingCatch = docRpcErr && (docRpcErr.code === 'PGRST202' || docRpcErr.code === '42883' || /rpc_doctors_page/i.test(docRpcErr.message || ''));
-      if (!isMissingCatch) throw docRpcErr;
+      console.warn('rpc_doctors_page catch (falling back to client query):', docRpcErr && (docRpcErr.message || docRpcErr));
+    }
+
+    // Hydrate client-side scope/KPIs/dropdowns once if RPC was unavailable or returned an error
+    if (!window.DocManagerCache._fallbackScopeHydrated) {
+      const _prevRpcReady = window._rpcScopeReady;
+      window._rpcScopeReady = false;
+      window.DocManagerCache._fallbackScopeHydrated = true;
+      try {
+        await window.loadIndexDropdowns(true);
+      } finally {
+        window._rpcScopeReady = _prevRpcReady;
+      }
     }
 
     const isGlobalViewer = window.myIsGlobalViewer || false;
@@ -3500,9 +3522,17 @@ window.initDoctorPage = async function(forceReload = false) {
       docViewEl.classList.add('is-loading');
   }
 
+  if (typeof window.ensureDocV729KpiCardsDOM === 'function') window.ensureDocV729KpiCardsDOM();
+
   try {
-    await window.loadIndexDropdowns(forceReload); 
-    
+    await window.loadIndexDropdowns(forceReload);
+
+    // Pre-init TomSelect placeholders so raw <select multiple> boxes never flash
+    const _specPre = document.getElementById('filterDocSpecialty');
+    if (_specPre && !_specPre.tomselect && typeof window.renderFilterDropdowns === 'function') {
+      window.renderFilterDropdowns([]);
+    }
+
     await window.loadDoctors(true, false);
     
   } catch (err) {
