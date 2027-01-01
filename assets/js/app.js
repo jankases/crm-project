@@ -912,7 +912,7 @@ window.renderCxVisitTopbarInsight = function(total, pending, submitted) {
     window.updateCxHeaderCounters('drafts', pVal);
 };
 
-window.renderCxDoctorTopbarInsight = function(total, active, pendingDcr, inactive) {
+window.renderCxDoctorTopbarInsight = function(total, active, pendingDcr, inactive, extraStats) {
     var topbar = document.querySelector('#doctorListView .cx-page-topbar');
     if (!topbar) return;
     var strip = document.getElementById('cxDocTopbarInsight');
@@ -924,20 +924,74 @@ window.renderCxDoctorTopbarInsight = function(total, active, pendingDcr, inactiv
         if (kids.length >= 2) topbar.insertBefore(strip, kids[1]);
         else topbar.appendChild(strip);
     }
+    var stats = extraStats || (window.DocManagerCache && window.DocManagerCache.kpiStats) || {};
     var tVal = Math.max(0, parseInt(total, 10) || 0);
     var aVal = Math.max(0, parseInt(active, 10) || 0);
     var dVal = Math.max(0, parseInt(pendingDcr, 10) || 0);
-    var pct = tVal > 0 ? Math.round((aVal / tVal) * 100) : 0;
+    var iVal = Math.max(0, parseInt(inactive, 10) || 0);
     var lang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+    var isTH = (lang === 'th');
+
+    // Sync Missing Consent KPI card label & Total Doctors breakdown tooltip
+    var mcLbl = document.getElementById('docKpiMissingConsentLbl');
+    if (mcLbl) mcLbl.textContent = isTH ? 'ขาด Consent' : 'Missing Consent';
+    var cardAll = document.getElementById('docKpiCardAll');
+    if (cardAll) {
+        cardAll.setAttribute('title', isTH
+            ? ('แพทย์ทั้งหมด ' + tVal.toLocaleString() + ' (ใช้งาน ' + aVal.toLocaleString() + ' · ไม่ใช้งาน ' + iVal.toLocaleString() + ')')
+            : ('Total Doctors: ' + tVal.toLocaleString() + ' (Active: ' + aVal.toLocaleString() + ' · Inactive: ' + iVal.toLocaleString() + ')'));
+    }
+
+    // Rate Bar: 6-Month Visit Coverage among Active Doctors (replaces redundant Active Rate 100%)
+    var hasCov = (stats.visited6m !== undefined && stats.visited6m !== null);
+    var denom = aVal > 0 ? aVal : tVal;
+    var numer = hasCov ? Math.max(0, parseInt(stats.visited6m, 10) || 0) : aVal;
+    var pct = denom > 0 ? Math.min(100, Math.round((numer / denom) * 100)) : 0;
+    var rateLbl = hasCov ? (isTH ? 'เข้าพบ (6 ด.)' : 'Coverage (6m)') : (isTH ? 'แพทย์ใช้งาน' : 'Active Rate');
+    var rateTip = hasCov
+        ? (isTH ? 'สัดส่วนแพทย์ Active ที่เข้าพบแล้วในรอบ 180 วันล่าสุด' : 'Active doctors visited within the last 180 days')
+        : (isTH ? 'สัดส่วนแพทย์ที่ใช้งานอยู่' : 'Active Doctors Rate');
+    var fillCls = hasCov ? 'cx-fill-emerald' : 'cx-fill-blue';
+    var pctCls = hasCov ? '' : ' is-blue';
+
+    // Actionable Quick Filter Pills (mirrors Visit Logs quick filter pills!)
+    var stF = window.docStatusFilter || '';
+    var conF = window.docConsentFilter || '';
+    var recF = window.docVisitRecencyFilter || '';
+    var isAllAct = (!stF && !conF && !recF);
+    var nv6Cnt = (stats.noVisit6m !== undefined && stats.noVisit6m !== null) ? Math.max(0, parseInt(stats.noVisit6m, 10) || 0) : null;
+    var nv90Cnt = (stats.noVisit90d !== undefined && stats.noVisit90d !== null) ? Math.max(0, parseInt(stats.noVisit90d, 10) || 0) : null;
+
+    var nv6Badge = (nv6Cnt !== null) ? ('<span class="cx-qf-cnt">' + nv6Cnt.toLocaleString() + '</span>') : '';
+    var nv6Tip = isTH
+        ? ('แพทย์ Active ที่ยังไม่เคยเข้าพบ หรือเกิน 180 วัน' + (nv6Cnt !== null ? ' (' + nv6Cnt.toLocaleString() + ')' : ''))
+        : ('Active doctors with no submitted visit in 180+ days' + (nv6Cnt !== null ? ' (' + nv6Cnt.toLocaleString() + ')' : ''));
+    var nv90Tip = isTH
+        ? ('แพทย์ Active ที่ยังไม่เคยเข้าพบ หรือเกิน 90 วัน' + (nv90Cnt !== null ? ' (' + nv90Cnt.toLocaleString() + ')' : ''))
+        : ('Active doctors with no submitted visit in 90+ days' + (nv90Cnt !== null ? ' (' + nv90Cnt.toLocaleString() + ')' : ''));
+    var inactBadge = (iVal > 0) ? ('<span class="cx-qf-cnt">' + iVal.toLocaleString() + '</span>') : '';
+    var inactTip = isTH ? ('กรองแพทย์สถานะไม่ใช้งาน (' + iVal.toLocaleString() + ')') : ('Filter Inactive doctors (' + iVal.toLocaleString() + ')');
 
     strip.innerHTML =
-        '<div class="cx-rate-box" title="' + (lang === 'th' ? 'สัดส่วนแพทย์ที่ใช้งานอยู่' : 'Active Doctors Rate') + '">' +
+        '<div class="cx-rate-box" title="' + rateTip + '">' +
             '<div class="cx-rate-top">' +
-                '<span class="cx-rate-lbl">' + (lang === 'th' ? 'แพทย์ใช้งาน' : 'Active Rate') + '</span>' +
-                '<span class="cx-rate-pct is-blue">' + pct + '%</span>' +
-                '<span class="cx-rate-sub">(' + aVal.toLocaleString() + '/' + tVal.toLocaleString() + ')</span>' +
+                '<span class="cx-rate-lbl">' + rateLbl + '</span>' +
+                '<span class="cx-rate-pct' + pctCls + '">' + pct + '%</span>' +
+                '<span class="cx-rate-sub">(' + numer.toLocaleString() + '/' + denom.toLocaleString() + ')</span>' +
             '</div>' +
-            '<div class="cx-rate-track"><div class="cx-rate-fill cx-fill-blue" style="width:' + pct + '%;"></div></div>' +
+            '<div class="cx-rate-track"><div class="cx-rate-fill ' + fillCls + '" style="width:' + pct + '%;"></div></div>' +
+        '</div>' +
+        '<div class="cx-qf-group" role="group" aria-label="Doctor Quick Filters">' +
+            '<button type="button" class="cx-qf-pill' + (isAllAct ? ' active' : '') + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('ALL');">' + (isTH ? 'ทั้งหมด' : 'All') + '</button>' +
+            '<button type="button" class="cx-qf-pill cx-qf-novisit' + (recF === 'NO_VISIT_6M' ? ' active' : '') + '" title="' + nv6Tip + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('NO_VISIT_6M');">' +
+                '<i class="fa-regular fa-calendar-xmark"></i><span>' + (isTH ? 'ไม่พบ 6 ด.+' : 'No Visit 6m+') + '</span>' + nv6Badge +
+            '</button>' +
+            '<button type="button" class="cx-qf-pill cx-qf-novisit90' + (recF === 'NO_VISIT_90D' ? ' active' : '') + '" title="' + nv90Tip + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('NO_VISIT_90D');">' +
+                '<span>' + (isTH ? 'ไม่พบ 90 วัน' : 'No Visit 90d') + '</span>' +
+            '</button>' +
+            '<button type="button" class="cx-qf-pill cx-qf-inactive' + (stF === 'Inactive' ? ' active' : '') + '" title="' + inactTip + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('INACTIVE');">' +
+                '<span>' + (isTH ? 'ไม่ใช้งาน' : 'Inactive') + '</span>' + inactBadge +
+            '</button>' +
         '</div>';
 
     window.updateCxHeaderCounters('dcr', dVal);
