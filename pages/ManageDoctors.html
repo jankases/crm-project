@@ -91,7 +91,7 @@
     .doc-col { height: 100%; display: flex; flex-direction: column; padding: 0; }
     .doc-col-left { padding-right: 0.5rem !important; }
     .doc-col-right { padding-left: 0.5rem !important; }
-    .doc-card { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px !important; }
+    .doc-card { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; min-height: 0; border-radius: 18px !important; }
     .workplace-scroll-area { flex-grow: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; padding-right: 4px; }
 
     /* Tab styling centralized in PharmaPulse style.css (v7.33) */
@@ -280,84 +280,96 @@
       <div class="doc-content doc-content-form custom-scrollbar px-1" style="min-height: 0;">
         <div class="row doc-row">
 
-          <!-- 🔹 Left Column (ADD) -->
+          <!-- 🔹 Left Column (ADD: Personal Details + DCR Workflow Note) -->
           <div class="col-12 col-xl-6 doc-col doc-col-left">
-            <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle h-100">
-              
-              <div class="cx-doc-sec-hdr flex-shrink-0">
-                <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
-                <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
-              </div>
+            <div class="card bg-white shadow-xs doc-card cx-doc-balanced-card border border-light-subtle h-100">
+              <div>
+                <div class="cx-doc-sec-hdr flex-shrink-0">
+                  <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
+                  <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
+                </div>
 
-              <div class="row g-3">
-                <div class="col-5">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="docTitle"></select>
-                </div>
-                <div class="col-7">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="docHcpType"></select>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span> <span class="text-danger">*</span></label>
-                  <input type="text" class="form-control bg-white shadow-xs premium-radius" id="docNameEn" placeholder="e.g. Surasak Jank" required>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_th">Name (TH)</span></label>
-                  <input type="text" class="form-control bg-white shadow-xs premium-radius" id="docNameTh" placeholder="e.g. สุรศักดิ์ จันทร์">
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_specialty">Specialty</label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="docSpecialty"></select>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="docType"></select>
-                </div>
-              </div>
-
-              <div class="cx-doc-sec-hdr mt-4 flex-shrink-0">
-                <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
-                <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
-              </div>
-
-              <div class="row g-3 flex-shrink-0">
-                <div class="col-sm-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-envelope text-muted me-2 opacity-50"></i><span data-i18n="lbl_email">Email</span></label>
-                  <input type="email" class="form-control bg-white shadow-xs premium-radius" id="docEmail">
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-phone text-muted me-2 opacity-50"></i><span data-i18n="lbl_mobile">Mobile</span></label>
-                  <input type="text" class="form-control bg-white shadow-xs premium-radius" id="docMobile">
-                </div>
-                
-                <div class="col-6">
-                  <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0" style="height: 38px;">
-                    <span class="fw-semibold text-secondary" style="font-size: 0.82rem;" data-i18n="lbl_privacy">Privacy Policy</span>
-                    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="docPrivacyToggle" checked onchange="document.getElementById('docPrivacy').value = this.checked ? 'Yes' : 'No';" style="width: 2.5em; height: 1.3em; cursor: pointer;"></div>
+                <div class="row g-2 cx-doc-field-grid">
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="docTitle"></select>
                   </div>
-                  <input type="hidden" id="docPrivacy" value="Yes">
-                </div>
-                <div class="col-6">
-                  <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0" style="height: 38px;">
-                    <span class="fw-semibold text-secondary" style="font-size: 0.82rem;" data-i18n="lbl_tos">Terms of Service</span>
-                    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="docTosToggle" checked onchange="document.getElementById('docTos').value = this.checked ? 'Yes' : 'No';" style="width: 2.5em; height: 1.3em; cursor: pointer;"></div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="docHcpType"></select>
                   </div>
-                  <input type="hidden" id="docTos" value="Yes">
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span> <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control bg-white shadow-xs premium-radius" id="docNameEn" placeholder="e.g. Surasak Jank" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_th">Name (TH)</span></label>
+                    <input type="text" class="form-control bg-white shadow-xs premium-radius" id="docNameTh" placeholder="e.g. สุรศักดิ์ จันทร์">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_specialty">Specialty</label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="docSpecialty"></select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="docType"></select>
+                  </div>
                 </div>
               </div>
 
+              <div class="cx-doc-dcr-hint-box mt-auto pt-3 flex-shrink-0">
+                <div class="cx-doc-dcr-hint-inner">
+                  <span class="cx-doc-dcr-hint-ic"><i class="fa-solid fa-file-shield"></i></span>
+                  <div class="min-w-0">
+                    <div class="cx-doc-dcr-hint-title" data-cx-doc-lbl="dcr_hint_add_title">Data Change Request (DCR)</div>
+                    <div class="cx-doc-dcr-hint-desc" data-cx-doc-lbl="dcr_hint_add_desc">New HCP profiles are sent for Admin verification before appearing in the active directory.</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- 🔹 Right Column (ADD) -->
+          <!-- 🔹 Right Column (ADD: Workplace + Contact & Consent) -->
           <div class="col-12 col-xl-6 doc-col doc-col-right">
-            <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle">
+            <div class="card bg-white shadow-xs doc-card cx-doc-balanced-card border border-light-subtle h-100">
               <div class="cx-doc-sec-hdr flex-shrink-0">
                 <span class="cx-doc-sec-tile is-sky"><i class="fa-regular fa-hospital"></i></span>
                 <h6 class="mb-0" data-i18n="lbl_workplace">Workplace</h6>
               </div>
               <div id="workplaceContainerAdd" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2"></div>
+
+              <div class="cx-doc-bottom-dock mt-auto pt-3 flex-shrink-0">
+                <div class="cx-doc-sec-hdr">
+                  <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
+                  <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
+                </div>
+
+                <div class="row g-2 cx-doc-field-grid">
+                  <div class="col-sm-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-envelope text-muted me-2 opacity-50"></i><span data-i18n="lbl_email">Email</span></label>
+                    <input type="email" class="form-control bg-white shadow-xs premium-radius" id="docEmail" placeholder="name@hospital.org">
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-phone text-muted me-2 opacity-50"></i><span data-i18n="lbl_mobile">Mobile</span></label>
+                    <input type="text" class="form-control bg-white shadow-xs premium-radius" id="docMobile" placeholder="08x-xxx-xxxx">
+                  </div>
+
+                  <div class="col-6">
+                    <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0 cx-consent-row-box">
+                      <span class="fw-semibold text-secondary" style="font-size: 0.8rem;" data-i18n="lbl_privacy">Privacy Policy</span>
+                      <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="docPrivacyToggle" checked onchange="document.getElementById('docPrivacy').value = this.checked ? 'Yes' : 'No';"></div>
+                    </div>
+                    <input type="hidden" id="docPrivacy" value="Yes">
+                  </div>
+                  <div class="col-6">
+                    <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0 cx-consent-row-box">
+                      <span class="fw-semibold text-secondary" style="font-size: 0.8rem;" data-i18n="lbl_tos">Terms of Service</span>
+                      <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="docTosToggle" checked onchange="document.getElementById('docTos').value = this.checked ? 'Yes' : 'No';"></div>
+                    </div>
+                    <input type="hidden" id="docTos" value="Yes">
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -403,99 +415,112 @@
       <div class="doc-content doc-content-form custom-scrollbar px-1" style="min-height: 0;">
         <div class="row doc-row">
 
-          <!-- 🔹 Left Column (EDIT) -->
+          <!-- 🔹 Left Column (EDIT: Personal Details + Pending DCR / Hint) -->
           <div class="col-12 col-xl-6 doc-col doc-col-left">
-            <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle h-100">
-              
-              <div class="cx-doc-sec-hdr flex-shrink-0">
-                <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
-                <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
-              </div>
+            <div class="card bg-white shadow-xs doc-card cx-doc-balanced-card border border-light-subtle h-100">
+              <div>
+                <div class="cx-doc-sec-hdr flex-shrink-0">
+                  <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
+                  <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
+                </div>
 
-              <div class="row g-3">
-                <div class="col-5">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="editDocTitle"></select>
-                </div>
-                <div class="col-7">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="editDocHcpType"></select>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span> <span class="text-danger">*</span></label>
-                  <input type="text" class="form-control bg-white shadow-xs premium-radius" id="editDocNameEn" placeholder="e.g. Surasak Jank" required>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_th">Name (TH)</span></label>
-                  <input type="text" class="form-control bg-white shadow-xs premium-radius" id="editDocNameTh" placeholder="e.g. สุรศักดิ์ จันทร์">
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_specialty">Specialty</label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="editDocSpecialty"></select>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
-                  <select class="form-select bg-white shadow-xs premium-radius" id="editDocType"></select>
-                </div>
-              </div>
-
-              <div class="cx-doc-sec-hdr mt-4 flex-shrink-0">
-                <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
-                <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
-              </div>
-
-              <div class="row g-3 flex-shrink-0">
-                <div class="col-sm-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-envelope text-muted me-2 opacity-50"></i><span data-i18n="lbl_email">Email</span></label>
-                  <input type="email" class="form-control bg-white shadow-xs premium-radius" id="editDocEmail">
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-phone text-muted me-2 opacity-50"></i><span data-i18n="lbl_mobile">Mobile</span></label>
-                  <input type="text" class="form-control bg-white shadow-xs premium-radius" id="editDocMobile">
-                </div>
-                
-                <div class="col-6">
-                  <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0" style="height: 38px;">
-                    <span class="fw-semibold text-secondary" style="font-size: 0.82rem;" data-i18n="lbl_privacy">Privacy Policy</span>
-                    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="editDocPrivacyToggle" onchange="window.updateConsentHiddenInput('editDocPrivacy', this.checked)" style="width: 2.5em; height: 1.3em; cursor: pointer;"></div>
+                <div class="row g-2 cx-doc-field-grid">
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="editDocTitle"></select>
                   </div>
-                  <input type="hidden" id="editDocPrivacy" value="Yes">
-                </div>
-                <div class="col-6">
-                  <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0" style="height: 38px;">
-                    <span class="fw-semibold text-secondary" style="font-size: 0.82rem;" data-i18n="lbl_tos">Terms of Service</span>
-                    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="editDocTosToggle" onchange="window.updateConsentHiddenInput('editDocTos', this.checked)" style="width: 2.5em; height: 1.3em; cursor: pointer;"></div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="editDocHcpType"></select>
                   </div>
-                  <input type="hidden" id="editDocTos" value="Yes">
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span> <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control bg-white shadow-xs premium-radius" id="editDocNameEn" placeholder="e.g. Surasak Jank" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_th">Name (TH)</span></label>
+                    <input type="text" class="form-control bg-white shadow-xs premium-radius" id="editDocNameTh" placeholder="e.g. สุรศักดิ์ จันทร์">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_specialty">Specialty</label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="editDocSpecialty"></select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
+                    <select class="form-select bg-white shadow-xs premium-radius" id="editDocType"></select>
+                  </div>
                 </div>
               </div>
 
+              <div class="mt-auto pt-3 flex-shrink-0">
+                <div id="pendingDcrSummaryCard" class="p-3 rounded-4 border border-warning-subtle bg-warning-subtle shadow-xs d-none" style="border-radius: 14px !important;">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center text-warning-emphasis fw-bold small">
+                      <i class="fa-solid fa-clock-rotate-left me-2 fs-6"></i>
+                      <span data-i18n="title_pending_dcr_summary">Pending DCR Summary</span>
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap justify-content-between align-items-center tiny text-secondary mb-2">
+                    <div><i class="fa-solid fa-user me-1 text-warning"></i><span id="pendingDcrRequester" class="fw-semibold text-dark">-</span></div>
+                    <div><i class="fa-regular fa-clock me-1 text-warning"></i><span id="pendingDcrDate">-</span></div>
+                  </div>
+                  <div id="pendingDcrChangesList" class="tiny text-dark overflow-hidden"></div>
+                </div>
+
+                <div id="editDcrInfoHint" class="cx-doc-dcr-hint-box">
+                  <div class="cx-doc-dcr-hint-inner">
+                    <span class="cx-doc-dcr-hint-ic"><i class="fa-solid fa-file-shield"></i></span>
+                    <div class="min-w-0">
+                      <div class="cx-doc-dcr-hint-title" data-cx-doc-lbl="dcr_hint_edit_title">DCR Approval Workflow</div>
+                      <div class="cx-doc-dcr-hint-desc" data-cx-doc-lbl="dcr_hint_edit_desc">Profile edits are submitted as a DCR request and take effect once approved by Admin.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- 🔹 Right Column (EDIT) -->
+          <!-- 🔹 Right Column (EDIT: Workplace + Contact & Consent) -->
           <div class="col-12 col-xl-6 doc-col doc-col-right">
-            <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle">
+            <div class="card bg-white shadow-xs doc-card cx-doc-balanced-card border border-light-subtle h-100">
               <div class="cx-doc-sec-hdr flex-shrink-0">
                 <span class="cx-doc-sec-tile is-sky"><i class="fa-regular fa-hospital"></i></span>
                 <h6 class="mb-0" data-i18n="lbl_workplace">Workplace</h6>
               </div>
-              <div id="workplaceContainerEdit" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2 mb-3"></div>
+              <div id="workplaceContainerEdit" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2"></div>
 
-              <div id="pendingDcrSummaryCard" class="flex-shrink-0 p-3 rounded-4 border border-warning-subtle bg-warning-subtle shadow-xs d-none" style="border-radius: 14px !important;">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <div class="d-flex align-items-center text-warning-emphasis fw-bold small">
-                    <i class="fa-solid fa-clock-rotate-left me-2 fs-6"></i>
-                    <span data-i18n="title_pending_dcr_summary">Pending DCR Summary</span>
+              <div class="cx-doc-bottom-dock mt-auto pt-3 flex-shrink-0">
+                <div class="cx-doc-sec-hdr">
+                  <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
+                  <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
+                </div>
+
+                <div class="row g-2 cx-doc-field-grid">
+                  <div class="col-sm-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-envelope text-muted me-2 opacity-50"></i><span data-i18n="lbl_email">Email</span></label>
+                    <input type="email" class="form-control bg-white shadow-xs premium-radius" id="editDocEmail">
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-phone text-muted me-2 opacity-50"></i><span data-i18n="lbl_mobile">Mobile</span></label>
+                    <input type="text" class="form-control bg-white shadow-xs premium-radius" id="editDocMobile">
+                  </div>
+
+                  <div class="col-6">
+                    <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0 cx-consent-row-box">
+                      <span class="fw-semibold text-secondary" style="font-size: 0.8rem;" data-i18n="lbl_privacy">Privacy Policy</span>
+                      <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="editDocPrivacyToggle" onchange="window.updateConsentHiddenInput('editDocPrivacy', this.checked)"></div>
+                    </div>
+                    <input type="hidden" id="editDocPrivacy" value="Yes">
+                  </div>
+                  <div class="col-6">
+                    <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0 cx-consent-row-box">
+                      <span class="fw-semibold text-secondary" style="font-size: 0.8rem;" data-i18n="lbl_tos">Terms of Service</span>
+                      <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="editDocTosToggle" onchange="window.updateConsentHiddenInput('editDocTos', this.checked)"></div>
+                    </div>
+                    <input type="hidden" id="editDocTos" value="Yes">
                   </div>
                 </div>
-                <div class="d-flex flex-wrap justify-content-between align-items-center tiny text-secondary mb-2">
-                  <div><i class="fa-solid fa-user me-1 text-warning"></i><span id="pendingDcrRequester" class="fw-semibold text-dark">-</span></div>
-                  <div><i class="fa-regular fa-clock me-1 text-warning"></i><span id="pendingDcrDate">-</span></div>
-                </div>
-                <div id="pendingDcrChangesList" class="tiny text-dark overflow-hidden"></div>
               </div>
-
             </div>
           </div>
 
@@ -542,100 +567,76 @@
       </div>
     </div>
 
-    <!-- 📌 TABS HEADER (Soft-Pastel Pill Tabs) -->
-    <div class="cx-doc-tabs-bar mb-2 flex-shrink-0">
+    <!-- 📌 TABS HEADER (Soft-Pastel Pill Tabs + Right Quick Context Strip) -->
+    <div class="cx-doc-tabs-bar d-flex align-items-center justify-content-between gap-2 mb-2 flex-shrink-0">
       <ul class="nav nav-pills doctor-profile-tabs mb-0" id="docProfileTabs">
-        <li class="nav-item"><button type="button" class="nav-link active" id="tab-btn-info" onclick="window.switchDoctorProfileTab(this, 'tab-doc-info')"><i class="fa-regular fa-id-card"></i><span data-i18n="tab_general_info">General Info</span></button></li>
-        <li class="nav-item"><button type="button" class="nav-link" id="tab-btn-history" onclick="window.switchDoctorProfileTab(this, 'tab-doc-history')"><i class="fa-regular fa-calendar-check"></i><span data-i18n="tab_visit_history">Visit History</span></button></li>
-        <li class="nav-item"><button type="button" class="nav-link" id="tab-doc-target-btn" onclick="window.switchDoctorProfileTab(this, 'tab-doc-target')"><i class="fa-solid fa-bullseye"></i><span data-i18n="tab_target_call">Target Visits</span></button></li>
+        <li class="nav-item">
+          <button type="button" class="nav-link active" id="tab-btn-info" onclick="window.switchDoctorProfileTab(this, 'tab-doc-info')">
+            <i class="fa-regular fa-id-card"></i><span data-i18n="tab_general_info">General Info</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" id="tab-btn-history" onclick="window.switchDoctorProfileTab(this, 'tab-doc-history')">
+            <i class="fa-regular fa-calendar-check"></i><span data-i18n="tab_visit_history">Visit History</span>
+            <span class="cx-doc-tab-cnt" id="docTabHistoryCnt">0</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" id="tab-doc-target-btn" onclick="window.switchDoctorProfileTab(this, 'tab-doc-target')">
+            <i class="fa-solid fa-bullseye"></i><span data-i18n="tab_target_call">Target Visits</span>
+            <span class="cx-doc-tab-cnt" id="docTabTargetCnt">0</span>
+          </button>
+        </li>
       </ul>
+
+      <div class="cx-doc-tabs-meta d-none d-lg-flex align-items-center gap-2 ms-auto pe-1" id="docProfileQuickMeta"></div>
     </div>
 
     <!-- 📌 TAB CONTENT -->
     <div class="tab-content doc-content">
 
-      <!-- 🌟 TAB 1: General Info -->
+      <!-- 🌟 TAB 1: General Info (Balanced 50/50 Architecture) -->
       <div class="tab-pane fade show active spa-tab-pane custom-scrollbar" id="tab-doc-info">
         <div class="row doc-row">
 
-          <!-- 🔹 Left Column (PROFILE VIEW) -->
+          <!-- 🔹 Left Column (PROFILE: Personal Details + Engagement Snapshot) -->
           <div class="col-12 col-xl-6 doc-col doc-col-left">
-            <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle h-100">
-
-              <div class="cx-doc-sec-hdr flex-shrink-0">
-                <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
-                <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
-              </div>
-
-              <div class="row g-3">
-                <div class="col-5">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocTitle" readonly>
-                </div>
-                <div class="col-7">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocHcpType" readonly>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span></label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocNameEn" readonly>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_th">Name (TH)</span></label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocNameTh" readonly>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_specialty">Specialty</label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocSpecialty" readonly>
-                </div>
-                <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocType" readonly>
-                </div>
-              </div>
-
-              <div class="cx-doc-sec-hdr mt-4 flex-shrink-0">
-                <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
-                <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
-              </div>
-
-              <div class="row g-3">
-                <div class="col-sm-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-envelope text-muted me-2 opacity-50"></i><span data-i18n="lbl_email">Email</span></label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-medium text-dark" id="viewDocEmail" readonly>
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-phone text-muted me-2 opacity-50"></i><span data-i18n="lbl_mobile">Mobile</span></label>
-                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-medium text-dark" id="viewDocMobile" readonly>
+            <div class="card bg-white shadow-xs doc-card cx-doc-balanced-card border border-light-subtle h-100">
+              <div>
+                <div class="cx-doc-sec-hdr flex-shrink-0">
+                  <span class="cx-doc-sec-tile"><i class="fa-regular fa-id-card"></i></span>
+                  <h6 class="mb-0" data-i18n="sec_personal_details">Personal Details</h6>
                 </div>
 
-                <div class="col-6">
-                  <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 py-2 border-0 h-100">
-                    <span class="fw-semibold text-secondary" style="font-size: 0.82rem;" data-i18n="lbl_privacy">Privacy Policy</span>
-                    <span class="badge bg-success-subtle text-success fw-bold px-2 py-1 rounded-2" id="viewDocPrivacy">Yes</span>
+                <div class="row g-2 cx-doc-field-grid">
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocTitle" readonly>
                   </div>
-                </div>
-                <div class="col-6">
-                  <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 py-2 border-0 h-100">
-                    <span class="fw-semibold text-secondary" style="font-size: 0.82rem;" data-i18n="lbl_tos">Terms of Service</span>
-                    <span class="badge bg-success-subtle text-success fw-bold px-2 py-1 rounded-2" id="viewDocTos">Yes</span>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocHcpType" readonly>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span></label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocNameEn" readonly>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_th">Name (TH)</span></label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocNameTh" readonly>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_specialty">Specialty</label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocSpecialty" readonly>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocType" readonly>
                   </div>
                 </div>
               </div>
 
-            </div>
-          </div>
-
-          <!-- 🔹 Right Column (PROFILE VIEW) -->
-          <div class="col-12 col-xl-6 doc-col doc-col-right">
-            <div class="card p-3 p-md-4 bg-white shadow-xs doc-card border border-light-subtle">
-              <div class="cx-doc-sec-hdr flex-shrink-0">
-                <span class="cx-doc-sec-tile is-sky"><i class="fa-regular fa-hospital"></i></span>
-                <h6 class="mb-0" data-i18n="lbl_workplace">Workplace</h6>
-              </div>
-              <div id="viewWorkplaceContainer" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2 mb-3"></div>
-
-              <div id="profilePendingDcrSummaryCard" class="flex-shrink-0 p-3 rounded-4 border border-warning-subtle bg-warning-subtle shadow-xs d-none" style="border-radius: 14px !important;">
+              <div id="profilePendingDcrSummaryCard" class="flex-shrink-0 p-3 mt-3 rounded-4 border border-warning-subtle bg-warning-subtle shadow-xs d-none" style="border-radius: 14px !important;">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                   <div class="d-flex align-items-center text-warning-emphasis fw-bold small">
                     <i class="fa-solid fa-clock-rotate-left me-2 fs-6"></i>
@@ -649,6 +650,79 @@
                 <div id="profilePendingDcrChangesList" class="tiny text-dark overflow-hidden"></div>
               </div>
 
+              <!-- Engagement & Target Snapshot (balances Left Card & jumps straight to tabs!) -->
+              <div class="cx-doc-bottom-dock mt-auto pt-3 flex-shrink-0">
+                <div class="cx-doc-sec-hdr">
+                  <span class="cx-doc-sec-tile is-indigo"><i class="fa-solid fa-chart-simple"></i></span>
+                  <h6 class="mb-0" data-cx-doc-lbl="engagement_snapshot">Activity &amp; Target Snapshot</h6>
+                </div>
+                <div class="row g-2" id="docProfileSnapshotGrid">
+                  <div class="col-4">
+                    <div class="cx-prof-snap-tile is-neutral" id="profSnapLastVisitCard">
+                      <span class="cx-prof-snap-lbl" data-cx-doc-lbl="snap_last_visit">Last Visit</span>
+                      <span class="cx-prof-snap-val" id="profSnapLastVisitVal">-</span>
+                      <span class="cx-prof-snap-sub" id="profSnapLastVisitSub">-</span>
+                    </div>
+                  </div>
+                  <div class="col-4">
+                    <button type="button" class="cx-prof-snap-tile is-clickable is-sky w-100 text-start" id="profSnapHistoryCard" onclick="window.switchDoctorProfileTab('tab-doc-history')">
+                      <span class="cx-prof-snap-lbl"><span data-cx-doc-lbl="snap_submitted_visits">Visit Logs</span><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                      <span class="cx-prof-snap-val" id="profSnapHistoryVal">-</span>
+                      <span class="cx-prof-snap-sub" id="profSnapHistorySub">-</span>
+                    </button>
+                  </div>
+                  <div class="col-4">
+                    <button type="button" class="cx-prof-snap-tile is-clickable is-violet w-100 text-start" id="profSnapTargetCard" onclick="window.switchDoctorProfileTab('tab-doc-target')">
+                      <span class="cx-prof-snap-lbl"><span data-cx-doc-lbl="snap_cycle_target">Cycle Target</span><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                      <span class="cx-prof-snap-val" id="profSnapTargetVal">-</span>
+                      <span class="cx-prof-snap-sub" id="profSnapTargetSub">-</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 🔹 Right Column (PROFILE: Workplace + Contact & Consent) -->
+          <div class="col-12 col-xl-6 doc-col doc-col-right">
+            <div class="card bg-white shadow-xs doc-card cx-doc-balanced-card border border-light-subtle h-100">
+              <div class="cx-doc-sec-hdr flex-shrink-0">
+                <span class="cx-doc-sec-tile is-sky"><i class="fa-regular fa-hospital"></i></span>
+                <h6 class="mb-0" data-i18n="lbl_workplace">Workplace</h6>
+                <span class="cx-doc-sec-count-pill ms-auto" id="viewWorkplaceCountPill">1</span>
+              </div>
+              <div id="viewWorkplaceContainer" class="workplace-scroll-area custom-scrollbar d-flex flex-column gap-2"></div>
+
+              <div class="cx-doc-bottom-dock mt-auto pt-3 flex-shrink-0">
+                <div class="cx-doc-sec-hdr">
+                  <span class="cx-doc-sec-tile is-mint"><i class="fa-solid fa-shield-halved"></i></span>
+                  <h6 class="mb-0" data-i18n="sec_contact_consent">Contact &amp; Consent</h6>
+                </div>
+
+                <div class="row g-2 cx-doc-field-grid">
+                  <div class="col-sm-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-envelope text-muted me-2 opacity-50"></i><span data-i18n="lbl_email">Email</span></label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-medium text-dark" id="viewDocEmail" readonly>
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label text-muted small fw-bold mb-1"><i class="fa-solid fa-phone text-muted me-2 opacity-50"></i><span data-i18n="lbl_mobile">Mobile</span></label>
+                    <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-medium text-dark" id="viewDocMobile" readonly>
+                  </div>
+
+                  <div class="col-6">
+                    <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0 cx-consent-row-box">
+                      <span class="fw-semibold text-secondary" style="font-size: 0.8rem;" data-i18n="lbl_privacy">Privacy Policy</span>
+                      <span class="cx-consent-pill is-ok" id="viewDocPrivacy">Yes</span>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <div class="d-flex align-items-center justify-content-between px-3 bg-light-subtle rounded-3 border-0 cx-consent-row-box">
+                      <span class="fw-semibold text-secondary" style="font-size: 0.8rem;" data-i18n="lbl_tos">Terms of Service</span>
+                      <span class="cx-consent-pill is-ok" id="viewDocTos">Yes</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
