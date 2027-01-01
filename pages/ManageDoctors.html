@@ -209,6 +209,10 @@
               </div>
             </div>
 
+            <div class="cx-toolbar-select cx-sel-hcp">
+              <select id="filterDocHcpType" onchange="window.filterDoctors()" multiple></select>
+            </div>
+
             <div class="cx-toolbar-select cx-sel-spec">
               <select id="filterDocSpecialty" onchange="window.filterDoctors()" multiple></select>
             </div>
@@ -286,9 +290,13 @@
               </div>
 
               <div class="row g-3">
-                <div class="col-12">
+                <div class="col-5">
                   <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
                   <select class="form-select bg-white shadow-xs premium-radius" id="docTitle"></select>
+                </div>
+                <div class="col-7">
+                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
+                  <select class="form-select bg-white shadow-xs premium-radius" id="docHcpType"></select>
                 </div>
                 <div class="col-6">
                   <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span> <span class="text-danger">*</span></label>
@@ -303,7 +311,7 @@
                   <select class="form-select bg-white shadow-xs premium-radius" id="docSpecialty"></select>
                 </div>
                 <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_type">Type</label>
+                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
                   <select class="form-select bg-white shadow-xs premium-radius" id="docType"></select>
                 </div>
               </div>
@@ -405,9 +413,13 @@
               </div>
 
               <div class="row g-3">
-                <div class="col-12">
+                <div class="col-5">
                   <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
                   <select class="form-select bg-white shadow-xs premium-radius" id="editDocTitle"></select>
+                </div>
+                <div class="col-7">
+                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
+                  <select class="form-select bg-white shadow-xs premium-radius" id="editDocHcpType"></select>
                 </div>
                 <div class="col-6">
                   <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span> <span class="text-danger">*</span></label>
@@ -422,7 +434,7 @@
                   <select class="form-select bg-white shadow-xs premium-radius" id="editDocSpecialty"></select>
                 </div>
                 <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_type">Type</label>
+                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
                   <select class="form-select bg-white shadow-xs premium-radius" id="editDocType"></select>
                 </div>
               </div>
@@ -556,9 +568,13 @@
               </div>
 
               <div class="row g-3">
-                <div class="col-12">
+                <div class="col-5">
                   <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_doc_title">Title</label>
                   <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocTitle" readonly>
+                </div>
+                <div class="col-7">
+                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="hcp_type">HCP Type</span></label>
+                  <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocHcpType" readonly>
                 </div>
                 <div class="col-6">
                   <label class="form-label text-muted small fw-bold mb-1"><span data-i18n="lbl_doc_name_en">Name (EN)</span></label>
@@ -573,7 +589,7 @@
                   <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocSpecialty" readonly>
                 </div>
                 <div class="col-6">
-                  <label class="form-label text-muted small fw-bold mb-1" data-i18n="lbl_type">Type</label>
+                  <label class="form-label text-muted small fw-bold mb-1"><span data-cx-doc-lbl="role_influence">Role / Influence</span></label>
                   <input type="text" class="form-control bg-light-subtle border-0 shadow-none premium-radius fw-bold text-dark" id="viewDocType" readonly>
                 </div>
               </div>
