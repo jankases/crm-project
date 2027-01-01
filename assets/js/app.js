@@ -982,14 +982,14 @@ window.renderCxDoctorTopbarInsight = function(total, active, pendingDcr, inactiv
             '<div class="cx-rate-track"><div class="cx-rate-fill ' + fillCls + '" style="width:' + pct + '%;"></div></div>' +
         '</div>' +
         '<div class="cx-qf-group" role="group" aria-label="Doctor Quick Filters">' +
-            '<button type="button" class="cx-qf-pill' + (isAllAct ? ' active' : '') + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('ALL');">' + (isTH ? 'ทั้งหมด' : 'All') + '</button>' +
-            '<button type="button" class="cx-qf-pill cx-qf-novisit' + (recF === 'NO_VISIT_6M' ? ' active' : '') + '" title="' + nv6Tip + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('NO_VISIT_6M');">' +
+            '<button type="button" class="cx-qf-pill' + (isAllAct ? ' active' : '') + '" onclick="if(typeof window.applyCxDoctorQuickFilter===\'function\') window.applyCxDoctorQuickFilter(\'ALL\');">' + (isTH ? 'ทั้งหมด' : 'All') + '</button>' +
+            '<button type="button" class="cx-qf-pill cx-qf-novisit' + (recF === 'NO_VISIT_6M' ? ' active' : '') + '" title="' + nv6Tip + '" onclick="if(typeof window.applyCxDoctorQuickFilter===\'function\') window.applyCxDoctorQuickFilter(\'NO_VISIT_6M\');">' +
                 '<i class="fa-regular fa-calendar-xmark"></i><span>' + (isTH ? 'ไม่พบ 6 ด.+' : 'No Visit 6m+') + '</span>' + nv6Badge +
             '</button>' +
-            '<button type="button" class="cx-qf-pill cx-qf-novisit90' + (recF === 'NO_VISIT_90D' ? ' active' : '') + '" title="' + nv90Tip + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('NO_VISIT_90D');">' +
+            '<button type="button" class="cx-qf-pill cx-qf-novisit90' + (recF === 'NO_VISIT_90D' ? ' active' : '') + '" title="' + nv90Tip + '" onclick="if(typeof window.applyCxDoctorQuickFilter===\'function\') window.applyCxDoctorQuickFilter(\'NO_VISIT_90D\');">' +
                 '<span>' + (isTH ? 'ไม่พบ 90 วัน' : 'No Visit 90d') + '</span>' +
             '</button>' +
-            '<button type="button" class="cx-qf-pill cx-qf-inactive' + (stF === 'Inactive' ? ' active' : '') + '" title="' + inactTip + '" onclick="if(typeof window.applyCxDoctorQuickFilter==='function') window.applyCxDoctorQuickFilter('INACTIVE');">' +
+            '<button type="button" class="cx-qf-pill cx-qf-inactive' + (stF === 'Inactive' ? ' active' : '') + '" title="' + inactTip + '" onclick="if(typeof window.applyCxDoctorQuickFilter===\'function\') window.applyCxDoctorQuickFilter(\'INACTIVE\');">' +
                 '<span>' + (isTH ? 'ไม่ใช้งาน' : 'Inactive') + '</span>' + inactBadge +
             '</button>' +
         '</div>';
