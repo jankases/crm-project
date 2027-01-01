@@ -581,39 +581,38 @@ window.loadProductMedia = async function() {
   var unitText = appLang === 'en' ? 'items' : 'เล่ม';
 
   if (headerEl) {
-    headerEl.innerHTML = 
+    headerEl.innerHTML =
       '<div class="d-flex align-items-center justify-content-between w-100 me-2">' +
-        '<h6 class="modal-title fw-bold text-dark mb-0 fs-6">' +
-          '<i class="fa-solid fa-file-powerpoint text-danger me-2 fs-5"></i>' +
-          '<span>' + titleText + '</span>' +
-        '</h6>' +
-        '<span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fw-bold px-3 py-1.5" style="font-size:0.82rem;">' + matchedMedia.length + ' ' + unitText + '</span>' +
+        '<div class="d-flex align-items-center gap-2">' +
+          '<span class="cx-modal-hdr-tile is-rose"><i class="fa-solid fa-file-powerpoint"></i></span>' +
+          '<h6 class="modal-title fw-bold text-dark mb-0 fs-6"><span>' + titleText + '</span></h6>' +
+        '</div>' +
+        '<span class="cx-media-count-pill">' + matchedMedia.length + ' ' + unitText + '</span>' +
       '</div>';
   }
 
   var html = '';
-  var btnClass = isPreviewMode ? 'btn-outline-secondary' : 'btn-primary';
+  var btnModeCls = isPreviewMode ? 'is-preview' : 'is-present';
   var btnIcon = isPreviewMode ? 'fa-eye' : 'fa-display';
   var btnText = isPreviewMode ? (appLang === 'en' ? 'Preview' : 'เปิดดู') : (appLang === 'en' ? 'Present' : 'นำเสนอ');
 
-  // 📱 การ์ดสไตล์ iPad Touch-Friendly
   matchedMedia.forEach(function(m) {
-    var icon = m.Type === 'Video' ? 'fa-circle-play text-danger' : 'fa-file-pdf text-danger';
+    var icon = m.Type === 'Video' ? 'fa-circle-play' : 'fa-file-pdf';
     var typeText = m.Type || 'PDF';
-    
-    html += 
-      '<div class="p-3 bg-light border rounded-4 d-flex align-items-center justify-content-between gap-3 shadow-xs">' +
+
+    html +=
+      '<div class="cx-media-item-card d-flex align-items-center justify-content-between gap-3">' +
         '<div class="d-flex align-items-center gap-3 overflow-hidden flex-grow-1">' +
-          '<div class="bg-white rounded-3 p-2.5 shadow-xs d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; flex-shrink: 0;">' +
-            '<i class="fa-solid ' + icon + ' fs-3"></i>' +
+          '<div class="cx-media-ic-tile">' +
+            '<i class="fa-solid ' + icon + '"></i>' +
           '</div>' +
           '<div class="overflow-hidden">' +
-            '<div class="fw-bold text-dark fs-6 text-truncate mb-0.5" title="' + m.Title + '">' + m.Title + '</div>' +
-            '<span class="badge bg-secondary-subtle text-secondary border px-2 py-0.5" style="font-size: 0.72rem;">' + typeText + '</span>' +
+            '<div class="cx-media-item-title text-truncate" title="' + m.Title + '">' + m.Title + '</div>' +
+            '<span class="cx-media-type-chip">' + typeText + '</span>' +
           '</div>' +
         '</div>' +
-        '<button type="button" class="btn ' + btnClass + ' px-4 fw-bold shadow-xs d-flex align-items-center justify-content-center gap-2 flex-shrink-0" style="min-height: 46px; border-radius: 12px; font-size: 0.95rem;" onclick="window.openMediaPresentation(\'' + m.Media_ID + '\', ' + isPreviewMode + ')">' +
-          '<i class="fa-solid ' + btnIcon + ' fs-6"></i> ' + btnText +
+        '<button type="button" class="btn cx-media-act-pill ' + btnModeCls + ' flex-shrink-0" onclick="window.openMediaPresentation(\'' + m.Media_ID + '\', ' + isPreviewMode + ')">' +
+          '<i class="fa-solid ' + btnIcon + '"></i><span>' + btnText + '</span>' +
         '</button>' +
       '</div>';
   });
@@ -3445,10 +3444,22 @@ window.polishVisitFormUI = function() {
     backBtn.classList.add('cx-visit-back-pill');
   }
 
-  // Harmonize History link button beside Doctor Name
-  var histBtn = formView.querySelector('a[onclick*="History"], button[onclick*="History"]');
+  // Harmonize History link button beside Doctor Name + bind modal refresh
+  var histBtn = formView.querySelector('a[onclick*="History"], button[onclick*="History"], button[onclick*="lastVisitHistoryModal"]');
   if (histBtn) {
     histBtn.classList.add('cx-visit-history-pill');
+  }
+  var histModal = document.getElementById('lastVisitHistoryModal');
+  if (histModal && !histModal.dataset.cxHistBound) {
+    histModal.dataset.cxHistBound = '1';
+    histModal.addEventListener('show.bs.modal', function() {
+      var curDoc = (window.tomSelectDocInstance && window.tomSelectDocInstance.getValue())
+        || (document.getElementById('visitDocId') && document.getElementById('visitDocId').value)
+        || '';
+      if (typeof window.fetchLastVisitHistory === 'function') {
+        window.fetchLastVisitHistory(curDoc);
+      }
+    });
   }
 
   // Clean Coaching pill wrapper detection for crisp CSS targeting
@@ -3738,7 +3749,7 @@ window.toggleVisitFormEditable = function(isEditable) {
 
     if (btnGps) {
       btnGps.className = 'btn btn-success w-100 py-3 mb-4 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2';
-      btnGps.style.borderRadius = '16px';
+      btnGps.style.removeProperty('border-radius');
       var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
       btnGps.innerHTML = '<i class="fa-solid fa-check fs-5"></i> <span>' + (appLang === 'en' ? 'Checked-in' : 'เช็คอินแล้ว') + '</span>';
     }
@@ -3751,7 +3762,7 @@ window.toggleVisitFormEditable = function(isEditable) {
 
     if (btnGps) {
       btnGps.className = 'btn btn-premium-primary w-100 py-3 mb-4 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2';
-      btnGps.style.borderRadius = '16px';
+      btnGps.style.removeProperty('border-radius');
       var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
       btnGps.innerHTML = '<i class="fa-solid fa-crosshairs fs-5"></i> <span>' + (appLang === 'en' ? 'Get Current Location' : 'ดึงพิกัดปัจจุบัน') + '</span>';
     }
@@ -3905,7 +3916,7 @@ window.openAddVisitView = async function(presetDate) {
   if (btnGps) {
     btnGps.disabled = false;
     btnGps.className = 'btn btn-premium-primary w-100 py-3 mb-4 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2';
-    btnGps.style.borderRadius = '16px';
+    btnGps.style.removeProperty('border-radius');
     var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
     btnGps.innerHTML = '<i class="fa-solid fa-crosshairs fs-5"></i> <span>' + (appLang === 'en' ? 'Get Current Location' : 'ดึงพิกัดปัจจุบัน') + '</span>';
   }
@@ -4489,7 +4500,7 @@ window.getLocationCheckin = function() {
 
       // 🌟 อัปเกรดคลาส CSS เป็นปุ่มสีเขียวขนาดใหญ่ (Hero Button) เมื่อสำเร็จ
       btn.className = 'btn btn-success w-100 py-3 mb-4 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2';
-      btn.style.borderRadius = '16px';
+      btn.style.removeProperty('border-radius');
       var currentLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
       btn.innerHTML = '<i class="fa-solid fa-check fs-5"></i> <span>' + (currentLang === 'en' ? 'Checked-in' : 'เช็คอินแล้ว') + '</span>';
 
@@ -4506,14 +4517,14 @@ window.getLocationCheckin = function() {
       btn.disabled = false;
       // 🌟 คืนค่าปุ่มกลับเป็นหน้าตาพรีเมียมสีน้ำเงินเหมือนเดิม กรณีเกิด Error (ผู้ใช้ไม่อนุญาต/ไม่มีสัญญาณ)
       btn.className = 'btn btn-premium-primary w-100 py-3 mb-4 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2';
-      btn.style.borderRadius = '16px';
+      btn.style.removeProperty('border-radius');
       btn.innerHTML = '<i class="fa-solid fa-crosshairs fs-5"></i> <span>' + (appLang === 'en' ? 'Get Current Location' : 'ดึงพิกัดปัจจุบัน') + '</span>';
       
       var errorMsg = appLang === 'en' ? "Cannot retrieve location." : "ไม่สามารถดึงพิกัดได้";
       if (error.code === 1) {
           errorMsg = appLang === 'en' ? "Please allow the browser to access your location." : "กรุณากดอนุญาต (Allow) ให้เบราว์เซอร์เข้าถึงตำแหน่ง (Location) ของคุณ";
       }
-      if(window.showToast) window.showToast("⚠️ " + errorMsg, "warning");
+      if(window.showToast) window.showToast(errorMsg, "warning");
     },
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
@@ -4551,7 +4562,7 @@ window.openViewOnlyGpsModal = function(lat, lng, checkinTime) {
     var btnGps = document.getElementById('btnGpsCheckin');
     if (btnGps) {
         btnGps.className = 'btn btn-success w-100 py-3 mb-3 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2 pe-none'; // ใส่ pe-none ให้กดไม่ได้
-        btnGps.style.borderRadius = '16px';
+        btnGps.style.removeProperty('border-radius');
         var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
         btnGps.innerHTML = '<i class="fa-solid fa-location-dot fs-5"></i> <span>' + (appLang === 'en' ? 'Checked-in Location' : 'พิกัดที่บันทึกไว้') + '</span>';
     }
@@ -4681,8 +4692,7 @@ window.handleFileUpload = async function(event) {
             fileName + 
           '</div>' +
           
-          // ปุ่มกากบาทสีแดงกลม วางซ้อนมุมขวาบนพอดี
-          '<button type="button" class="btn btn-danger position-absolute p-0 rounded-circle shadow-sm d-flex align-items-center justify-content-center" style="top: -6px; right: -6px; width: 28px; height: 28px; border: 2px solid #ffffff; font-size: 0.9rem; z-index: 10;" onclick="window.removeAttachment(' + idx + ')">&times;</button>' +
+          '<button type="button" class="btn cx-att-del-btn position-absolute p-0 rounded-circle d-flex align-items-center justify-content-center" onclick="window.removeAttachment(' + idx + ')" title="Remove"><i class="fa-solid fa-xmark"></i></button>' +
         '</div>' +
       '</div>';
   });
@@ -4954,31 +4964,48 @@ window.formatShortCalRepTag = function(repObj) {
 };
 
 window.calcCalMaxEvents = function(viewObj) {
-    if (window.innerWidth < 768) return 2;
     var calEl = document.getElementById('calendar');
-    var availH = (calEl && calEl.clientHeight > 220) ? calEl.clientHeight : (window.innerHeight - 210);
-    // Subtract slim toolbar (~38px) + clean weekday header (~24px)
-    var gridH = Math.max(220, availH - 62);
-    var weeks = 6;
+    var weeks = 5;
     try {
-        var refDate = null;
-        if (viewObj && viewObj.currentStart) {
-            refDate = viewObj.currentStart;
-        } else if (window.globalCalendarInstance && typeof window.globalCalendarInstance.getDate === 'function') {
-            refDate = window.globalCalendarInstance.getDate();
-        }
-        if (refDate) {
-            var y = refDate.getFullYear();
-            var m = refDate.getMonth();
-            var firstDow = new Date(y, m, 1).getDay();
-            var daysInMo = new Date(y, m + 1, 0).getDate();
-            weeks = Math.max(4, Math.ceil((firstDow + daysInMo) / 7));
+        var domRows = document.querySelectorAll('#calendar .fc-dayGridMonth-view .fc-scrollgrid-sync-table tbody tr');
+        if (domRows && domRows.length >= 4 && domRows.length <= 6) {
+            weeks = domRows.length;
+        } else if (viewObj && viewObj.activeStart && viewObj.activeEnd) {
+            var spanWeeks = Math.round((viewObj.activeEnd.getTime() - viewObj.activeStart.getTime()) / (7 * 86400000));
+            if (spanWeeks >= 4 && spanWeeks <= 6) weeks = spanWeeks;
+        } else {
+            var refDate = (viewObj && viewObj.currentStart)
+                ? viewObj.currentStart
+                : ((window.globalCalendarInstance && typeof window.globalCalendarInstance.getDate === 'function')
+                    ? window.globalCalendarInstance.getDate()
+                    : new Date());
+            if (refDate) {
+                var y = refDate.getFullYear();
+                var m = refDate.getMonth();
+                var firstDow = new Date(y, m, 1).getDay();
+                var daysInMo = new Date(y, m + 1, 0).getDate();
+                weeks = Math.max(4, Math.min(6, Math.ceil((firstDow + daysInMo) / 7)));
+            }
         }
     } catch (e) {}
+
+    if (calEl) {
+        calEl.style.setProperty('--cx-cal-weeks', String(weeks));
+    }
+    if (window.innerWidth < 768) return 2;
+
+    var bodyEl = document.querySelector('#calendar .fc-dayGridMonth-view .fc-daygrid-body');
+    var gridH = 0;
+    if (bodyEl && bodyEl.clientHeight > 180) {
+        gridH = bodyEl.clientHeight;
+    } else {
+        var availH = (calEl && calEl.clientHeight > 220) ? calEl.clientHeight : (window.innerHeight - 212);
+        gridH = Math.max(220, availH - 66);
+    }
     var rowH = gridH / weeks;
-    // Reserve: centered day number (22px) + "N more" slot (16px) + cell padding/border (4px) = 42px
-    // Each single-line event bar/dot row = 19px (17px height + 2px vertical margin)
-    var fit = Math.floor((rowH - 42) / 19);
+    // Reserve: centered day number (22px) + "N more" slot (15px) + cell padding/border (3px) = 40px
+    // Each single-line event row = 19px (17px height + 2px vertical margin)
+    var fit = Math.floor((rowH - 40) / 19);
     return Math.max(1, Math.min(fit, 5));
 };
 
@@ -6278,19 +6305,43 @@ window.attachAutosaveListeners = function() {
  // ==========================================
 // 🔍 LAST VISIT HISTORY ENGINE
 // ==========================================
+window.setLastVisitHistoryModalState = function(hasHistory, emptyMsg) {
+    const historyBox = document.getElementById('lastVisitHistoryBox');
+    if (!historyBox) return;
+    historyBox.classList.remove('d-none');
+    const innerCard = historyBox.querySelector('.card');
+    let emptyBox = document.getElementById('cxNoLastVisitBox');
+    if (!emptyBox) {
+        emptyBox = document.createElement('div');
+        emptyBox.id = 'cxNoLastVisitBox';
+        emptyBox.className = 'cx-hist-empty-box d-none';
+        historyBox.appendChild(emptyBox);
+    }
+    if (hasHistory) {
+        if (innerCard) innerCard.classList.remove('d-none');
+        emptyBox.classList.add('d-none');
+    } else {
+        if (innerCard) innerCard.classList.add('d-none');
+        const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+        const fallbackMsg = (appLang === 'en')
+            ? 'No previous submitted visit found for this doctor.'
+            : 'ยังไม่มีประวัติการเข้าพบที่ส่งแล้วของแพทย์ท่านนี้';
+        emptyBox.innerHTML =
+            '<div class="cx-hist-empty-ic"><i class="fa-regular fa-calendar-xmark"></i></div>' +
+            '<div class="cx-hist-empty-txt">' + (emptyMsg || fallbackMsg) + '</div>';
+        emptyBox.classList.remove('d-none');
+    }
+};
+
 window.fetchLastVisitHistory = async function(docId) {
     const historyBox = document.getElementById('lastVisitHistoryBox');
-    
-    if (!docId || !historyBox) {
-        if (historyBox) historyBox.classList.add('d-none');
-        return;
-    }
+    if (!historyBox) return;
+    const appLangInit = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
 
-    const currentStatusEl = document.getElementById('visitStatus');
-    const currentStatus = currentStatusEl ? currentStatusEl.value : '';
-    
-    if (currentStatus === 'Submitted') {
-        historyBox.classList.add('d-none');
+    if (!docId) {
+        window.setLastVisitHistoryModalState(false, appLangInit === 'en'
+            ? 'Please select a doctor first to view previous visit history.'
+            : 'กรุณาเลือกชื่อแพทย์ก่อนเพื่อดูประวัติการเข้าพบล่าสุด');
         return;
     }
 
@@ -6380,14 +6431,14 @@ window.fetchLastVisitHistory = async function(docId) {
             
             document.getElementById('lastVisitDetails').innerText = detailsText;
             document.getElementById('lastVisitNextAction').innerText = lastVisit.Next_Action || '-';
-            
-            historyBox.classList.remove('d-none');
+
+            window.setLastVisitHistoryModalState(true);
         } else {
-            historyBox.classList.add('d-none');
+            window.setLastVisitHistoryModalState(false);
         }
     } catch (err) {
         console.error("Error fetching last visit:", err);
-        if (historyBox) historyBox.classList.add('d-none');
+        window.setLastVisitHistoryModalState(false);
     }
 };
 
@@ -6601,17 +6652,17 @@ window.renderAllSampleDropdowns = function() {
 
     // 🌟 เติมคลาส btn-delete-sample กลับเข้าไปที่ปุ่มถังขยะ เพื่อให้ฟังก์ชันล็อกสิทธิ์สั่งซ่อนได้
     const rowHTML = `
-        <div class="d-flex align-items-center gap-2 sample-item-row p-2 mb-2 bg-light border rounded-4" id="${rowId}">
+        <div class="d-flex align-items-center gap-2 sample-item-row cx-sample-row mb-2" id="${rowId}">
             <div class="flex-grow-1">
-                <select class="form-select border-0 shadow-sm sample-id-select fw-semibold text-secondary" style="min-height: 46px; border-radius: 12px;" onchange="window.handleSampleSelectChange(this)" required>
+                <select class="form-select sample-id-select cx-sample-select" onchange="window.handleSampleSelectChange(this)" required>
                 </select>
             </div>
-            <div style="width: 85px;">
-                <input type="number" class="form-control border-0 shadow-sm text-center sample-qty fw-bold text-primary" style="min-height: 46px; border-radius: 12px;" placeholder="${isEN ? 'Qty' : 'จำนวน'}" min="1" value="${qty}">
+            <div style="width: 88px;">
+                <input type="number" class="form-control text-center sample-qty cx-sample-qty" placeholder="${isEN ? 'Qty' : 'จำนวน'}" min="1" value="${qty}">
             </div>
             <div>
-                <button type="button" class="btn btn-white text-danger border-0 shadow-sm d-flex align-items-center justify-content-center btn-delete-sample" style="width: 46px; height: 46px; border-radius: 12px; background-color: #ffffff;" onclick="document.getElementById('${rowId}').remove(); window.handleSampleRowRemoved();">
-                    <i class="fa-solid fa-trash-can fs-5"></i>
+                <button type="button" class="btn btn-delete-sample cx-sample-del-btn d-flex align-items-center justify-content-center" onclick="document.getElementById('${rowId}').remove(); window.handleSampleRowRemoved();" title="${isEN ? 'Remove' : 'ลบ'}">
+                    <i class="fa-regular fa-trash-can"></i>
                 </button>
             </div>
         </div>
