@@ -9634,3 +9634,443 @@ table.cx-grouped-table thead th.cx-th-static {
     min-height: 66px !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.27 GOOGLE CALENDAR CLEAN STYLE + ZERO VERTICAL SCROLLBAR (MONTH VIEW)
+   - Airy hairline grid (#e5e7eb), pure white canvas, centered weekday & day numbers
+   - Dual event language:
+     * Visits = borderless dot rows (filled emerald / hollow amber / hollow slate)
+     * Holiday, Company Event & TOT = solid rounded pill bars with white text
+   - Zero vertical scrollbar on desktop Month view (.fc-dayGridMonth-view)
+     paired with dynamic height-based calcCalMaxEvents() in visitCtrl.js
+   - Minimalist Google-style toolbar ([Today] < > January 2027) & "2 more" link
+   ============================================================================ */
+
+/* --- 1. LOCK ZERO VERTICAL SCROLLBAR IN MONTH VIEW (DESKTOP/IPAD >= 768px) --- */
+#visitCalendarZone {
+  padding: 8px 12px 10px 12px !important;
+  overflow: hidden !important;
+}
+
+@media (min-width: 768px) {
+  #calendar .fc-dayGridMonth-view .fc-scroller-liquid-absolute,
+  #calendar .fc-dayGridMonth-view .fc-scroller,
+  #calendar .fc-dayGridMonth-view .fc-scroller-harness {
+    overflow: hidden !important;
+    overflow-y: hidden !important;
+    overflow-x: hidden !important;
+  }
+  #calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+}
+
+/* Keep Week & Day hourly grids scrollable as expected */
+#calendar .fc-timegrid .fc-scroller-liquid-absolute,
+#calendar .fc-timegrid .fc-scroller {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* --- 2. GOOGLE-STYLE AIRY HAIRLINE GRID & CENTERED HEADERS/NUMBERS --- */
+#calendar .fc-scrollgrid {
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+}
+
+#calendar .fc-theme-standard td,
+#calendar .fc-theme-standard th,
+#calendar .fc-scrollgrid-section > td,
+#calendar .fc-scrollgrid-section > th {
+  border-color: #e5e7eb !important;
+}
+
+/* Quiet pure-white uppercase weekday header (SUN, MON, TUE...) */
+#calendar .fc-col-header-cell {
+  background: #ffffff !important;
+  border-bottom: none !important;
+}
+
+#calendar .fc-col-header-cell-cushion {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  padding: 6px 2px 3px 2px !important;
+  font-size: 0.67rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.45px !important;
+  text-transform: uppercase !important;
+  color: #70757a !important;
+}
+
+#calendar .fc-scrollgrid-section-header > th {
+  border-bottom-color: #eef2f6 !important;
+}
+
+/* Centered day numbers & Google-blue circular Today badge (no cell tint!) */
+#calendar .fc-daygrid-day-top {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding-top: 2px !important;
+  padding-bottom: 1px !important;
+  flex-direction: row !important;
+}
+
+#calendar .fc-daygrid-day-number {
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  font-size: 0.71rem !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  color: #3c4043 !important;
+  border-radius: 999px !important;
+}
+
+#calendar .fc-day-other {
+  background: #ffffff !important;
+}
+
+#calendar .fc-day-other .fc-daygrid-day-number {
+  color: #9aa0a6 !important;
+  font-weight: 500 !important;
+}
+
+#calendar .fc-day-today {
+  background: #ffffff !important;
+}
+
+#calendar .fc-day-today .fc-daygrid-day-number {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  min-width: 21px !important;
+  height: 21px !important;
+  margin: 0 !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.28) !important;
+}
+
+/* --- 3. EVENT HARNESS: TIGHT, CLEAN 17px ROWS (NO OVERFLOW) --- */
+#calendar .fc-daygrid-event-harness {
+  margin-top: 1px !important;
+  margin-bottom: 1px !important;
+}
+
+#calendar .fc-daygrid-event {
+  box-sizing: border-box !important;
+  max-width: calc(100% - 6px) !important;
+  height: 17px !important;
+  min-height: 17px !important;
+  line-height: 17px !important;
+  padding: 0 5px !important;
+  margin: 0 3px !important;
+  border-radius: 5px !important;
+  border: none !important;
+  border-left-width: 0 !important;
+  font-size: 0.69rem !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transition: background-color 0.12s ease, filter 0.12s ease !important;
+}
+
+#calendar .fc-daygrid-event-harness-abs .fc-daygrid-event {
+  max-width: none !important;
+}
+
+#calendar .fc-daygrid-event .fc-event-main,
+#calendar .fc-daygrid-event .fc-event-title {
+  line-height: 17px !important;
+}
+
+/* --- 3A. VISITS: GOOGLE CALENDAR BORDERLESS DOT STYLE --- */
+#calendar .fc-event.cx-cal-dot-ev,
+#calendar .fc-event.cx-cal-dot-ev.is-submitted,
+#calendar .fc-event.cx-cal-dot-ev.is-pending,
+#calendar .fc-event.cx-cal-dot-ev.is-unlock {
+  background: transparent !important;
+  border: none !important;
+  color: #1f2937 !important;
+  padding: 0 4px !important;
+}
+
+#calendar .fc-event.cx-cal-dot-ev:hover {
+  background: #f1f5f9 !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+#calendar .fc-event.cx-cal-dot-ev .cx-fc-ev-txt {
+  font-weight: 500 !important;
+  color: #1f2937 !important;
+}
+
+/* Filled emerald dot (Submitted), hollow amber ring (Pending), hollow slate ring (Unlock) */
+.cx-fc-ev-dot {
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  opacity: 1 !important;
+}
+.cx-fc-ev-dot.is-dot-submitted {
+  background: #10b981 !important;
+  border: none !important;
+}
+.cx-fc-ev-dot.is-dot-pending {
+  background: #ffffff !important;
+  border: 1.8px solid #f59e0b !important;
+}
+.cx-fc-ev-dot.is-dot-unlock {
+  background: #ffffff !important;
+  border: 1.8px solid #64748b !important;
+}
+
+/* Coaching icon tinted cleanly by visit status */
+.cx-fc-ev-ico.is-coach-submitted { color: #10b981 !important; }
+.cx-fc-ev-ico.is-coach-pending   { color: #f59e0b !important; }
+.cx-fc-ev-ico.is-coach-unlock    { color: #64748b !important; }
+
+/* Subtle Rep Tag chip inside dot row (readable without box clutter) */
+#calendar .cx-cal-dot-ev .cx-fc-rep-tag {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  height: 13px !important;
+  padding: 0 3.5px !important;
+  font-size: 0.58rem !important;
+  font-weight: 700 !important;
+  border-radius: 3.5px !important;
+}
+
+/* --- 3B. HOLIDAY, COMPANY EVENT & TOT: SOLID ROUNDED PILL BARS --- */
+#calendar .fc-event.cx-cal-bar-ev {
+  border: none !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  padding: 0 6px !important;
+}
+#calendar .fc-event.cx-cal-bar-ev:hover {
+  filter: brightness(0.95) !important;
+  transform: none !important;
+}
+#calendar .fc-event.cx-cal-bar-ev.is-holiday {
+  background: #e05260 !important;
+  color: #ffffff !important;
+}
+#calendar .fc-event.cx-cal-bar-ev.is-company {
+  background: #7986cb !important;
+  color: #ffffff !important;
+}
+#calendar .fc-event.cx-cal-bar-ev.is-tot-approved {
+  background: #2b95d6 !important;
+  color: #ffffff !important;
+}
+#calendar .fc-event.cx-cal-bar-ev.is-tot-pending {
+  background: #94a3b8 !important;
+  color: #ffffff !important;
+}
+#calendar .fc-event.cx-cal-bar-ev .cx-fc-rep-tag {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+  height: 13px !important;
+  padding: 0 3.5px !important;
+  font-size: 0.58rem !important;
+  font-weight: 700 !important;
+  border-radius: 3.5px !important;
+}
+
+/* --- 4. MINIMALIST GOOGLE-STYLE "2 more" LINK --- */
+#calendar .fc-daygrid-day-bottom {
+  padding: 0 4px 1px 4px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+#calendar .fc-daygrid-more-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 15px !important;
+  line-height: 15px !important;
+  padding: 0 5px !important;
+  margin: 0 !important;
+  border-radius: 4px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #3c4043 !important;
+  font-size: 0.65rem !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+
+#calendar .fc-daygrid-more-link:hover {
+  background: #f1f5f9 !important;
+  color: #1d4ed8 !important;
+}
+
+/* Popover inherits dot rows cleanly */
+.fc .fc-popover .fc-event.cx-cal-dot-ev {
+  background: transparent !important;
+  color: #1f2937 !important;
+  padding: 3px 6px !important;
+}
+.fc .fc-popover .fc-event.cx-cal-dot-ev:hover {
+  background: #f1f5f9 !important;
+}
+.fc .fc-popover .fc-event.cx-cal-bar-ev {
+  color: #ffffff !important;
+  padding: 3px 7px !important;
+}
+
+/* --- 5. GOOGLE-STYLE SLIM TOOLBAR: [Today] < > January 2027 ... right --- */
+#calendar .fc-header-toolbar {
+  margin-bottom: 6px !important;
+  padding: 0 2px !important;
+  gap: 8px !important;
+}
+
+#calendar .fc-toolbar-chunk:first-child {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+#calendar .fc-today-button {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid #dadce0 !important;
+  color: #3c4043 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+#calendar .fc-today-button:hover:not(:disabled) {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+#calendar .fc-today-button:disabled {
+  opacity: 0.48 !important;
+}
+
+/* Bare circular chevron arrows (< >) matching Google Calendar */
+#calendar .fc-prev-button,
+#calendar .fc-next-button {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: #5f6368 !important;
+  box-shadow: none !important;
+}
+#calendar .fc-prev-button:hover,
+#calendar .fc-next-button:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+#calendar .fc-prev-button:active,
+#calendar .fc-next-button:active {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+#calendar .fc-prev-button .fc-icon,
+#calendar .fc-next-button .fc-icon {
+  font-size: 0.95rem !important;
+}
+
+#calendar .fc-toolbar-title {
+  margin-left: 6px !important;
+  font-size: 1.12rem !important;
+  font-weight: 600 !important;
+  color: #1f2937 !important;
+  letter-spacing: -0.2px !important;
+}
+
+/* --- 6. LEGEND SWATCHES (EXACT 1-TO-1 MATCH TO DOTS, RINGS & BARS) --- */
+.cx-leg-swatch {
+  display: inline-block;
+  margin-right: 9px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.cx-leg-swatch.is-dot-submitted {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  margin-left: 4px;
+  margin-right: 12px;
+}
+.cx-leg-swatch.is-dot-pending {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #f59e0b;
+  margin-left: 4px;
+  margin-right: 12px;
+}
+.cx-leg-swatch.is-dot-unlock {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #64748b;
+  margin-left: 4px;
+  margin-right: 12px;
+}
+.cx-leg-swatch.is-bar-holiday {
+  width: 17px;
+  height: 9px;
+  border-radius: 4px;
+  background: #e05260;
+}
+.cx-leg-swatch.is-bar-company {
+  width: 17px;
+  height: 9px;
+  border-radius: 4px;
+  background: #7986cb;
+}
+.cx-leg-swatch.is-bar-tot-approved {
+  width: 17px;
+  height: 9px;
+  border-radius: 4px;
+  background: #2b95d6;
+}
+.cx-leg-swatch.is-bar-tot-pending {
+  width: 17px;
+  height: 9px;
+  border-radius: 4px;
+  background: #94a3b8;
+}
+
+@media (max-width: 767.98px) {
+  #calendar .fc-daygrid-day-frame {
+    min-height: 64px !important;
+  }
+  #calendar .fc-toolbar-title {
+    margin-left: 2px !important;
+    font-size: 0.98rem !important;
+  }
+  #calendar .fc-dayGridMonth-view .fc-scroller-liquid-absolute,
+  #calendar .fc-dayGridMonth-view .fc-scroller {
+    overflow-y: auto !important;
+  }
+}
