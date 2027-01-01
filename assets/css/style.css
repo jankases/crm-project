@@ -9499,3 +9499,138 @@ table.cx-grouped-table thead th.cx-th-static {
 .cx-cal-pop-btn:active {
   transform: scale(0.96);
 }
+
+
+/* ============================================================================
+   ✨ v7.26 CALENDAR VIEWPORT FIT + COMPACT REP TAG + ZERO BLEED
+   - Removes forced 92px cell min-height on desktop so 6-week months (Jan 2027)
+     fit neatly inside the viewport with zero right-side scrollbar
+   - Slimmer 19px single-line event bars & box-sizing: border-box (no bleed)
+   - Subtle micro Rep badge (.cx-fc-rep-tag: T01, Mgr BKK, Pim) so doctor names
+     stay readable in All Users Month view
+   ============================================================================ */
+
+#calendar .fc-header-toolbar {
+  margin-bottom: 6px !important;
+  gap: 6px !important;
+}
+
+#calendar .fc-toolbar-title {
+  font-size: 1.06rem !important;
+}
+
+#calendar .fc-button-primary,
+#calendar .fc-button-group,
+.cx-cal-legend-btn,
+.cx-cal-rep-select {
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+#calendar .fc-button-group > .fc-button {
+  height: 24px !important;
+  min-height: 24px !important;
+}
+
+#calendar .fc-col-header-cell-cushion {
+  padding: 4px 4px !important;
+  font-size: 0.74rem !important;
+}
+
+/* Remove forced 92px min-height on desktop so 5- & 6-week months fit viewport cleanly */
+@media (min-width: 768px) {
+  #calendar .fc-daygrid-day-frame {
+    min-height: 0 !important;
+    padding-bottom: 1px !important;
+  }
+}
+
+#calendar .fc-daygrid-day-top {
+  padding-top: 0 !important;
+}
+
+#calendar .fc-daygrid-day-number {
+  padding: 2px 5px !important;
+  font-size: 0.73rem !important;
+  line-height: 1.1 !important;
+}
+
+#calendar .fc-day-today .fc-daygrid-day-number {
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 5px !important;
+  margin: 1px 2px 0 0 !important;
+}
+
+/* Prevent horizontal edge bleed between adjacent day columns */
+#calendar .fc-daygrid-event-harness {
+  margin-top: 1px !important;
+  margin-bottom: 1px !important;
+}
+
+#calendar .fc-daygrid-event {
+  box-sizing: border-box !important;
+  max-width: calc(100% - 4px) !important;
+  height: 19px !important;
+  min-height: 19px !important;
+  line-height: 17px !important;
+  padding: 0 5px !important;
+  font-size: 0.685rem !important;
+}
+
+/* Multi-day spanning events (width controlled by FullCalendar harness-abs) */
+#calendar .fc-daygrid-event-harness-abs .fc-daygrid-event {
+  max-width: none !important;
+}
+
+#calendar .fc-daygrid-event .fc-event-main,
+#calendar .fc-daygrid-event .fc-event-title {
+  line-height: 17px !important;
+}
+
+.cx-fc-ev-inner {
+  gap: 4px !important;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* Compact Rep code pill inside Month view (e.g., T01, Mgr BKK, Pim) */
+.cx-fc-rep-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 13px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+  font-size: 0.59rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.05px;
+}
+
+#calendar .fc-daygrid-more-link {
+  height: 16px !important;
+  line-height: 14px !important;
+  padding: 0 6px !important;
+  margin-top: 0 !important;
+  font-size: 0.64rem !important;
+}
+
+#calendar .fc-daygrid-day-bottom {
+  padding: 1px 2px 0 2px !important;
+}
+
+/* Ensure popover shows full readable rep tag cleanly */
+.fc .fc-popover .cx-fc-rep-tag {
+  height: 15px;
+  font-size: 0.63rem;
+}
+
+/* Mobile fallback stays comfortable for touch */
+@media (max-width: 767.98px) {
+  #calendar .fc-daygrid-day-frame {
+    min-height: 66px !important;
+  }
+}
