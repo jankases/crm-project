@@ -634,6 +634,23 @@ window.loadIndexDropdowns = async function(forceReload = false) {
       window.globalMatrixData = window.DocManagerCache.matrixData;
       window.globalTargetData = window.DocManagerCache.targetData;
       window.globalBUs = window.DocManagerCache.bus;
+      window._docProdMasterIndex = {};
+      (window.DocManagerCache.products || []).forEach(p => {
+        const pid = String(p.Product_ID || p.id || '').trim();
+        if (pid) {
+          window._docProdMasterIndex[pid] = p;
+          window._docProdMasterIndex[pid.toLowerCase()] = p;
+        }
+      });
+      window.globalTeamProducts = (typeof window.filterProductsByUserScope === 'function')
+        ? window.filterProductsByUserScope(
+            window.DocManagerCache.products,
+            window.DocManagerCache.teamProdLinks,
+            window.DocManagerCache.teamList,
+            window.DocManagerCache.territories,
+            false
+          )
+        : (window.DocManagerCache.products || []);
       if (typeof window.updateCxHeaderScopeChip === 'function') window.updateCxHeaderScopeChip();
 
       window.buildDocIndexes();
@@ -660,6 +677,16 @@ window.loadIndexDropdowns = async function(forceReload = false) {
           var pmProdIds = pmProdsRaw ? JSON.parse(pmProdsRaw) : [];
 
           if (pmProdIds.length > 0) {
+            const pmSetLow = new Set(pmProdIds.map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+            const pmTeamIds = (teamProdRes || [])
+              .filter(tp => pmSetLow.has(String(tp.Product_ID || '').trim().toLowerCase()))
+              .map(tp => String(tp.Team_ID || '').trim());
+            const pmTerrs = allTerritories.filter(ter => pmTeamIds.indexOf(String(ter.Team_ID || '').trim()) !== -1);
+            pmTerrs.forEach(ter => {
+              const tStr = String(ter.Territory_ID || '').trim();
+              if (tStr && allowedTerIds.indexOf(tStr) === -1) allowedTerIds.push(tStr);
+            });
+
             const { data: vpDocs } = await sb.from('Visit_Products').select('Visit_ID').in('Product_ID', pmProdIds);
             const vIds = [...new Set((vpDocs || []).map(vp => vp.Visit_ID).filter(Boolean))];
             for (const ch of _chunkIdsDoc(vIds)) {
@@ -3022,8 +3049,29 @@ window.sortDoctorVisits = function(col) {
         }
     }
     
-    window.globalCurrentDoctorVisits = visits;
-    window.globalCurrentDoctorVisitProducts = vpData;
+    let scopedVisits = visits;
+    let scopedVpData = vpData;
+    if (!window.myIsGlobalViewer && typeof window.isVisitInUserRoleScope === 'function') {
+      const vpByVisitMap = {};
+      vpData.forEach(vp => {
+        const k = String(vp.Visit_ID || '').trim().toLowerCase();
+        if (!k) return;
+        if (!vpByVisitMap[k]) vpByVisitMap[k] = [];
+        vpByVisitMap[k].push(String(vp.Product_ID || '').trim().toLowerCase());
+      });
+      const allowedProdIdsNow = (window._teamProductsScopedReady && Array.isArray(window.globalTeamProducts))
+        ? window.globalTeamProducts.map(p => String(p.Product_ID || p.id || '').trim().toLowerCase()).filter(Boolean)
+        : (window.myAllowedProductIds || []);
+      scopedVisits = visits.filter(v => {
+        const vk = String(v.Visit_ID || '').trim().toLowerCase();
+        return window.isVisitInUserRoleScope(v, vpByVisitMap[vk] || [], allowedProdIdsNow);
+      });
+      const allowedVisitSet = new Set(scopedVisits.map(v => String(v.Visit_ID || '').trim().toLowerCase()));
+      scopedVpData = vpData.filter(vp => allowedVisitSet.has(String(vp.Visit_ID || '').trim().toLowerCase()));
+    }
+
+    window.globalCurrentDoctorVisits = scopedVisits;
+    window.globalCurrentDoctorVisitProducts = scopedVpData;
     if (typeof window.updateDoctorProfileSnapshot === 'function') {
       window.updateDoctorProfileSnapshot();
     }
@@ -3427,7 +3475,9 @@ window.renderProfileVisitProductDropdown = function() {
   const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
   const placeholderText = (appLang === 'en') ? 'All Products' : 'ผลิตภัณฑ์ทั้งหมด';
 
-  const prodList = (window.DocManagerCache && window.DocManagerCache.products) || window.globalProducts || window.globalTeamProducts || [];
+  const prodList = window._teamProductsScopedReady
+    ? (window.globalTeamProducts || [])
+    : ((window.DocManagerCache && window.DocManagerCache.products) || window.globalProducts || []);
 
   let html = '';
   prodList.forEach(p => {
@@ -3480,7 +3530,18 @@ window.openEditVisitFromDoctorProfile = function(visitId, overrideDocId, overrid
   const docId = overrideDocId || window.currentTargetDocId;
   if (!docId || !visitId) return;
 
-  // เซ็ตสถานะไว้ เพื่อให้รู้ว่ากดกลับมาต้องเจอหมอคนเดิม
+  const _profDocObj = (window.globalDoctors || []).find(x => String(x.Doc_ID || x.id) === String(docId));
+  const _snapEditDoc = {
+    Doc_ID: docId,
+    Doc_Name: (_profDocObj && _profDocObj.Doc_Name) || (document.getElementById('viewDocNameEn') ? document.getElementById('viewDocNameEn').value : ''),
+    Doc_Name_TH: (_profDocObj && _profDocObj.Doc_Name_TH) || (document.getElementById('viewDocNameTh') ? document.getElementById('viewDocNameTh').value : ''),
+    Hospital_ID: (_profDocObj && _profDocObj.Hospital_ID) || ''
+  };
+  window._docIndex = window._docIndex || {};
+  window._docIndex[String(docId)] = _profDocObj || _snapEditDoc;
+  window._docIndex[String(docId).toLowerCase()] = _profDocObj || _snapEditDoc;
+  try { sessionStorage.setItem('returnToDocSnapshot', JSON.stringify(_snapEditDoc)); } catch (e) {}
+
   sessionStorage.setItem('returnToDocId', docId);
   sessionStorage.setItem('pendingEditVisitId', visitId);
   if (overridePurposeId) sessionStorage.setItem('pendingEditPurposeId', overridePurposeId);
@@ -3573,8 +3634,34 @@ window.loadDoctorRatings = async function(docId) {
  // =========================================================
 // 🌟 1. ฟังก์ชันวาดตาราง Target Visit (ฉบับสมบูรณ์ + Premium Progress Bar)
 // =========================================================
+window.getScopedDoctorTeamProducts = function() {
+  if (window._teamProductsScopedReady) {
+    return Array.isArray(window.globalTeamProducts) ? window.globalTeamProducts : [];
+  }
+  if (typeof window.filterProductsByUserScope === 'function' && window.DocManagerCache && Array.isArray(window.DocManagerCache.products) && window.DocManagerCache.products.length > 0) {
+    window.globalTeamProducts = window.filterProductsByUserScope(
+      window.DocManagerCache.products,
+      window.DocManagerCache.teamProdLinks,
+      window.DocManagerCache.teamList,
+      window.DocManagerCache.territories,
+      false
+    );
+    return window.globalTeamProducts;
+  }
+  return (window.globalTeamProducts && window.globalTeamProducts.length > 0)
+    ? window.globalTeamProducts
+    : (window.globalProducts || []);
+};
+
 window.renderRatingTable = function(ratings) {
-  window.globalCurrentDoctorRatings = Array.isArray(ratings) ? ratings : [];
+  const scopedProdsForRating = window.getScopedDoctorTeamProducts();
+  let visibleRatings = Array.isArray(ratings) ? ratings : [];
+  if (!window.myIsGlobalViewer && window._teamProductsScopedReady) {
+    const allowedRatingProdSet = new Set(scopedProdsForRating.map(p => String(p.Product_ID || p.id || '').trim().toLowerCase()).filter(Boolean));
+    visibleRatings = visibleRatings.filter(r => allowedRatingProdSet.has(String(r.Product_ID || '').trim().toLowerCase()));
+  }
+  ratings = visibleRatings;
+  window.globalCurrentDoctorRatings = visibleRatings;
   if (typeof window.updateDoctorProfileSnapshot === 'function') {
     window.updateDoctorProfileSnapshot();
   }
@@ -3648,10 +3735,10 @@ window.renderRatingTable = function(ratings) {
   }
 
   let html = '';
-  const availableProducts = (window.globalTeamProducts && window.globalTeamProducts.length > 0) ? window.globalTeamProducts : (window.globalProducts || []);
+  const availableProducts = (typeof window.getScopedDoctorTeamProducts === 'function') ? window.getScopedDoctorTeamProducts() : (window.globalProducts || []);
 
   ratings.forEach((item, index) => {
-    const prodObj = availableProducts.find(p => String(p.Product_ID) === String(item.Product_ID));
+    const prodObj = availableProducts.find(p => String(p.Product_ID) === String(item.Product_ID)) || (window._docProdMasterIndex && window._docProdMasterIndex[String(item.Product_ID).trim().toLowerCase()]);
     const productName = prodObj ? (prodObj.Product || prodObj.Product_Name || prodObj.Product_TH) : (item.Product_ID || '-');
 
     let clsColor = 'bg-secondary-subtle text-secondary';
@@ -3858,7 +3945,7 @@ window.addNewRatingRow = function() {
   const tbody = document.getElementById('ratingTableBody');
   if (!tbody) return;
   
-  const availableProducts = (window.globalTeamProducts && window.globalTeamProducts.length > 0) ? window.globalTeamProducts : (window.globalProducts || []);
+  const availableProducts = (typeof window.getScopedDoctorTeamProducts === 'function') ? window.getScopedDoctorTeamProducts() : (window.globalProducts || []);
   const usedIds = window.getSelectedRatingProductIds();
   const remainingProducts = availableProducts.filter(p => !usedIds.includes(String(p.Product_ID)));
 
@@ -3894,7 +3981,7 @@ window.addRatingRowHTML = function(prodId, adopt, pot, cls, tgt) {
 
   const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
 
-  const availableProducts = (window.globalTeamProducts && window.globalTeamProducts.length > 0) ? window.globalTeamProducts : (window.globalProducts || []);
+  const availableProducts = (typeof window.getScopedDoctorTeamProducts === 'function') ? window.getScopedDoctorTeamProducts() : (window.globalProducts || []);
   const usedProductIds = window.getSelectedRatingProductIds(selectId);
   
   const selectProdText = appLang === 'en' ? 'Select Product' : 'เลือกผลิตภัณฑ์';
@@ -4316,15 +4403,28 @@ window.fetchDoctorsLastVisitBatch = async function(docRows) {
 window.goToQuickAddCallForDoc = async function(docId) {
   if (!docId) return;
   const dObj = (window.globalDoctors || []).find(x => String(x.Doc_ID || x.id) === String(docId));
-  if (dObj) {
-    window._docIndex = window._docIndex || {};
-    window._docIndex[String(docId)] = dObj;
-    window._docIndex[String(docId).toLowerCase()] = dObj;
-  }
+  const enInput = document.getElementById('viewDocNameEn');
+  const thInput = document.getElementById('viewDocNameTh');
+  const snapObj = {
+    Doc_ID: docId,
+    Doc_Name: (dObj && dObj.Doc_Name) || (String(window.currentTargetDocId) === String(docId) && enInput && enInput.value !== '-' ? enInput.value : ''),
+    Doc_Name_TH: (dObj && dObj.Doc_Name_TH) || (String(window.currentTargetDocId) === String(docId) && thInput && thInput.value !== '-' ? thInput.value : ''),
+    Hospital_ID: (dObj && dObj.Hospital_ID) || ''
+  };
+
+  window._docIndex = window._docIndex || {};
+  window._docIndex[String(docId)] = dObj || snapObj;
+  window._docIndex[String(docId).toLowerCase()] = dObj || snapObj;
+  try { sessionStorage.setItem('returnToDocSnapshot', JSON.stringify(snapObj)); } catch (e) {}
   sessionStorage.setItem('returnToDocId', docId);
 
   if (typeof window.loadComponent === 'function') {
     await window.loadComponent('visit');
+  }
+
+  if (typeof window.openAddVisitView === 'function' && document.getElementById('visitForm')) {
+    await window.openAddVisitView();
+    return;
   }
 
   let attempts = 0;
@@ -4336,7 +4436,7 @@ window.goToQuickAddCallForDoc = async function(docId) {
     } else if (attempts > 50) {
       clearInterval(checkReady);
     }
-  }, 80);
+  }, 60);
 };
 
 window.initDoctorPage = async function(forceReload = false) {
