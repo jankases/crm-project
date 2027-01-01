@@ -85,6 +85,8 @@ window.safeTranslate = function(key, fallbackText) {
 window._titleIndex = window._titleIndex || {};
 window._specialtyIndex = window._specialtyIndex || {};
 window._docTypeIndex = window._docTypeIndex || {};
+window._hcpTypeIndex = window._hcpTypeIndex || {};
+window._hospPosIndex = window._hospPosIndex || {};
 
 window.buildTitleIndex = function() {
   window.buildDocIndexes();
@@ -94,6 +96,8 @@ window.buildDocIndexes = function() {
   window._titleIndex = {};
   window._specialtyIndex = {};
   window._docTypeIndex = {};
+  window._hcpTypeIndex = {};
+  window._hospPosIndex = {};
 
   const indexes = window.globalIndexes || (window.DocManagerCache ? window.DocManagerCache.indexes : []) || [];
   indexes.forEach(item => {
@@ -102,6 +106,8 @@ window.buildDocIndexes = function() {
       window._titleIndex[key] = item;
       window._specialtyIndex[key] = item;
       window._docTypeIndex[key] = item;
+      window._hcpTypeIndex[key] = item;
+      window._hospPosIndex[key] = item;
     }
   });
 };
@@ -161,6 +167,82 @@ window.getDoctorTypeText = function(typeId, fallbackText) {
 
   var appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
   return (appLang === 'en') ? (obj.Value1 || obj.Value || '-') : (obj.Value || obj.Value1 || '-');
+};
+
+window.getHcpTypeText = function(hcpId, fallbackText) {
+  if (!hcpId) return fallbackText || '-';
+  if (Object.keys(window._hcpTypeIndex || {}).length === 0) window.buildDocIndexes();
+
+  const rawKey = String(hcpId).trim().toLowerCase();
+  let obj = window._hcpTypeIndex[rawKey];
+  if (!obj) {
+    const indexes = window.globalIndexes || (window.DocManagerCache ? window.DocManagerCache.indexes : []) || [];
+    obj = indexes.find(i =>
+      String(i.Value || '').trim().toLowerCase() === rawKey ||
+      String(i.Value1 || '').trim().toLowerCase() === rawKey
+    );
+  }
+  if (!obj) return fallbackText || hcpId || '-';
+
+  const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  return (appLang === 'en') ? (obj.Value1 || obj.Value || '-') : (obj.Value || obj.Value1 || '-');
+};
+
+window.isPhysicianHcp = function(hcpId) {
+  if (!hcpId) return true;
+  const rawKey = String(hcpId).trim().toLowerCase();
+  if (rawKey === 'physician' || rawKey === 'doctor' || rawKey === 'แพทย์') return true;
+  if (Object.keys(window._hcpTypeIndex || {}).length === 0) window.buildDocIndexes();
+  const obj = window._hcpTypeIndex[rawKey];
+  if (!obj) return false;
+  const vEn = String(obj.Value1 || '').trim().toLowerCase();
+  const vTh = String(obj.Value || '').trim().toLowerCase();
+  return vEn === 'physician' || vEn === 'doctor' || vTh === 'แพทย์';
+};
+
+window.getDefaultPhysicianHcpId = function() {
+  const types = (window.DocManagerCache && window.DocManagerCache.indexTypes) || window.globalIndexTypes || [];
+  const indexes = (window.DocManagerCache && window.DocManagerCache.indexes) || window.globalIndexes || [];
+  const hcpCat = types.find(t => {
+    const nm = String(t.Name || '').trim().toLowerCase();
+    return nm === 'hcp type' || nm === 'hcptype' || nm === 'hcp_type';
+  });
+  if (!hcpCat) return '';
+  const phy = indexes.find(i =>
+    String(i.IndexType_ID) === String(hcpCat.IndexType_ID) &&
+    (String(i.Value1 || '').trim().toLowerCase() === 'physician' || String(i.Value || '').trim() === 'แพทย์')
+  );
+  return phy ? String(phy.Index_ID || phy.id || '') : '';
+};
+
+window.getHospitalPositionText = function(posVal, fallbackText) {
+  if (!posVal) return fallbackText || '';
+  if (Object.keys(window._hospPosIndex || {}).length === 0) window.buildDocIndexes();
+
+  const rawKey = String(posVal).trim().toLowerCase();
+  let obj = window._hospPosIndex[rawKey];
+  if (!obj) {
+    const indexes = window.globalIndexes || (window.DocManagerCache ? window.DocManagerCache.indexes : []) || [];
+    obj = indexes.find(i =>
+      String(i.Value || '').trim().toLowerCase() === rawKey ||
+      String(i.Value1 || '').trim().toLowerCase() === rawKey
+    );
+  }
+  if (!obj) return String(posVal).trim();
+
+  const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  return (appLang === 'en') ? (obj.Value1 || obj.Value || '') : (obj.Value || obj.Value1 || '');
+};
+
+window.syncDocCustomFieldLabels = function() {
+  const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const isEN = (appLang === 'en');
+  document.querySelectorAll('[data-cx-doc-lbl="hcp_type"]').forEach(el => {
+    el.textContent = isEN ? 'HCP Type' : 'ประเภทบุคลากร';
+  });
+  document.querySelectorAll('[data-cx-doc-lbl="role_influence"]').forEach(el => {
+    el.textContent = isEN ? 'Role / Influence' : 'บทบาท / อิทธิพล';
+  });
 };
 
 window.getDoctorNameByLang = function(docObj, defaultId) {
@@ -283,8 +365,9 @@ window.renderFilterDropdowns = function(validDocsData) {
   window.DocManagerCache.validDocsData = validDocsData;
 
   const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
+  const phHcp = (appLang === 'en') ? 'All HCP Types' : 'ประเภทบุคลากรทั้งหมด';
   const phSpec = (appLang === 'en') ? 'All Specialties' : 'ความเชี่ยวชาญทั้งหมด';
-  const phType = (appLang === 'en') ? 'All Types' : 'ประเภททั้งหมด';
+  const phType = (appLang === 'en') ? 'All Roles' : 'บทบาททั้งหมด';
 
   const updateSelectElement = (elementId, optionsArray, placeholder) => {
     const el = document.getElementById(elementId);
@@ -342,6 +425,26 @@ window.renderFilterDropdowns = function(validDocsData) {
     label: (typeof window.getDoctorTypeText === 'function') ? window.getDoctorTypeText(id, id) : id
   }));
 
+  const typesList = (window.DocManagerCache && window.DocManagerCache.indexTypes) || window.globalIndexTypes || [];
+  const idxList = (window.DocManagerCache && window.DocManagerCache.indexes) || window.globalIndexes || [];
+  const hcpCatObj = typesList.find(t => {
+    const nm = String(t.Name || '').trim().toLowerCase();
+    return nm === 'hcp type' || nm === 'hcptype' || nm === 'hcp_type';
+  });
+  const configuredHcpIds = hcpCatObj
+    ? idxList.filter(i => String(i.IndexType_ID) === String(hcpCatObj.IndexType_ID)).map(i => String(i.Index_ID || i.id || '').trim()).filter(Boolean)
+    : [];
+  const dataHcpIds = validDocsData
+    .map(d => d.HCP_Type_ID || d.HCP_Type)
+    .filter(v => v && String(v).trim() !== '' && v !== '-' && v !== 'null' && v !== 'undefined')
+    .map(v => String(v).trim());
+  const uniqueHcpIds = [...new Set([].concat(configuredHcpIds, dataHcpIds))];
+  const hcpOptions = uniqueHcpIds.map(id => ({
+    id: id,
+    label: (typeof window.getHcpTypeText === 'function') ? window.getHcpTypeText(id, id) : id
+  }));
+
+  updateSelectElement('filterDocHcpType', hcpOptions, phHcp);
   updateSelectElement('filterDocSpecialty', specOptions, phSpec);
   updateSelectElement('filterDocType', typeOptions, phType);
 };
@@ -654,7 +757,7 @@ window.loadIndexDropdowns = async function(forceReload = false) {
 
       let validDocsData = [];
       if (!useRpcFast) {
-        let docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status, Specialty_ID, DoctorType_ID, Privacy_Policy, Terms_of_Service');
+        let docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status, HCP_Type_ID, Specialty_ID, DoctorType_ID, Privacy_Policy, Terms_of_Service');
         if (docDistinctRes.error) {
           console.warn('Doctors KPI/filter query warning:', docDistinctRes.error.message);
           docDistinctRes = await safeFetchDoctorsMeta('Doc_ID, Status');
@@ -701,11 +804,17 @@ window.loadIndexDropdowns = async function(forceReload = false) {
 
       const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
       const selectTitleText = (appLang === 'en') ? 'Select Title' : 'เลือกคำนำหน้า';
+      const selectHcpText = (appLang === 'en') ? 'Select HCP Type' : 'เลือกประเภทบุคลากร';
       const selectSpecText = (appLang === 'en') ? 'Select Specialty' : 'เลือกความเชี่ยวชาญ';
-      const selectTypeText = (appLang === 'en') ? 'Select Type' : 'เลือกประเภท';
+      const selectTypeText = (appLang === 'en') ? 'Select Role / Influence' : 'เลือกบทบาท / อิทธิพล';
+
+      if (typeof window.syncDocCustomFieldLabels === 'function') window.syncDocCustomFieldLabels();
 
       window.updateTomSelect('docTitle', window.getOptionsHtml('Title', selectTitleText), selectTitleText);
       window.updateTomSelect('editDocTitle', window.getOptionsHtml('Title', selectTitleText), selectTitleText);
+
+      window.updateTomSelect('docHcpType', window.getOptionsHtml('HCP Type', selectHcpText), selectHcpText);
+      window.updateTomSelect('editDocHcpType', window.getOptionsHtml('HCP Type', selectHcpText), selectHcpText);
 
       window.updateTomSelect('docSpecialty', window.getOptionsHtml('Specialty', selectSpecText), selectSpecText);
       window.updateTomSelect('editDocSpecialty', window.getOptionsHtml('Specialty', selectSpecText), selectSpecText);
@@ -726,6 +835,12 @@ window.getIndexValues = function(typeName) {
     const target = typeName.toLowerCase().trim();
     if (target === 'type' || target === 'doctortype') {
       return name === 'type' || name === 'doctortype' || name === 'doctor type' || name === 'doctor_type';
+    }
+    if (target === 'hcp type' || target === 'hcptype' || target === 'hcp_type') {
+      return name === 'hcp type' || name === 'hcptype' || name === 'hcp_type';
+    }
+    if (target === 'hospital position' || target === 'hospitalposition' || target === 'position' || target === 'hospital_position') {
+      return name === 'hospital position' || name === 'hospitalposition' || name === 'position' || name === 'hospital_position';
     }
     return name === target;
   });
@@ -762,11 +877,13 @@ window.getIndexValues = function(typeName) {
 // ==========================================
 window.saveDocFilterState = function() {
   window.DocManagerCache = window.DocManagerCache || {};
+  const hcpEl = document.getElementById('filterDocHcpType');
   const specEl = document.getElementById('filterDocSpecialty');
   const typeEl = document.getElementById('filterDocType');
   
   window.DocManagerCache.savedFilters = {
     search: document.getElementById('smartDocSearchInput') ? document.getElementById('smartDocSearchInput').value : '',
+    hcpTypes: hcpEl && hcpEl.tomselect ? hcpEl.tomselect.getValue() : [],
     specialties: specEl && specEl.tomselect ? specEl.tomselect.getValue() : [],
     types: typeEl && typeEl.tomselect ? typeEl.tomselect.getValue() : [],
     status: window.docStatusFilter || '',
@@ -784,6 +901,11 @@ window.restoreDocFilterState = function() {
     document.getElementById('smartDocSearchInput').value = sf.search;
   }
   
+  const hcpEl = document.getElementById('filterDocHcpType');
+  if (sf.hcpTypes && sf.hcpTypes.length > 0 && hcpEl && hcpEl.tomselect) {
+    hcpEl.tomselect.setValue(sf.hcpTypes, true);
+  }
+
   const specEl = document.getElementById('filterDocSpecialty');
   if (sf.specialties && sf.specialties.length > 0 && specEl && specEl.tomselect) {
     specEl.tomselect.setValue(sf.specialties, true);
@@ -831,10 +953,13 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       const scRpc = (typeof window.getCrmRoleScope === 'function')
         ? window.getCrmRoleScope()
         : { roleMode: (window.myIsGlobalViewer ? 'GLOBAL' : 'SALES') };
+      const hcpElRpc = document.getElementById('filterDocHcpType');
       const specElRpc = document.getElementById('filterDocSpecialty');
       const typeElRpc = document.getElementById('filterDocType');
+      const selHcpsRpc = hcpElRpc && hcpElRpc.tomselect ? hcpElRpc.tomselect.getValue() : [];
       const selSpecsRpc = specElRpc && specElRpc.tomselect ? specElRpc.tomselect.getValue() : [];
       const selTypesRpc = typeElRpc && typeElRpc.tomselect ? typeElRpc.tomselect.getValue() : [];
+      const hcpArrRpc = (Array.isArray(selHcpsRpc) ? selHcpsRpc : (selHcpsRpc ? [selHcpsRpc] : [])).filter(v => v && String(v).trim() !== '');
       const specArrRpc = (Array.isArray(selSpecsRpc) ? selSpecsRpc : (selSpecsRpc ? [selSpecsRpc] : [])).filter(v => v && String(v).trim() !== '');
       const typeArrRpc = (Array.isArray(selTypesRpc) ? selTypesRpc : (selTypesRpc ? [selTypesRpc] : [])).filter(v => v && String(v).trim() !== '');
       const searchValRpc = document.getElementById('smartDocSearchInput') ? document.getElementById('smartDocSearchInput').value.trim() : '';
@@ -868,14 +993,20 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
         p_statuses: colStatuses.length > 0 ? colStatuses : null
       };
 
-      let rpcRes = await sb.rpc('rpc_doctors_page', Object.assign({}, rpcBaseParams, {
+      const rpcV29Params = Object.assign({}, rpcBaseParams, {
         p_consent_filter: window.docConsentFilter || null,
         p_visit_recency: window.docVisitRecencyFilter || null
+      });
+      let rpcRes = await sb.rpc('rpc_doctors_page', Object.assign({}, rpcV29Params, {
+        p_hcp_type_ids: hcpArrRpc.length > 0 ? hcpArrRpc : null
       }));
 
-      // Seamless backward-compat fallback if DB still has old 17-param signature
+      // Seamless backward-compat fallback (20 -> 19 -> 17 params)
       if (rpcRes && rpcRes.error && (rpcRes.error.code === 'PGRST202' || rpcRes.error.code === '42883' || rpcRes.error.code === 'PGRST203')) {
-        rpcRes = await sb.rpc('rpc_doctors_page', rpcBaseParams);
+        rpcRes = await sb.rpc('rpc_doctors_page', rpcV29Params);
+        if (rpcRes && rpcRes.error && (rpcRes.error.code === 'PGRST202' || rpcRes.error.code === '42883' || rpcRes.error.code === 'PGRST203')) {
+          rpcRes = await sb.rpc('rpc_doctors_page', rpcBaseParams);
+        }
       }
 
       if (!rpcRes.error && rpcRes.data) {
@@ -913,8 +1044,9 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
         });
         if (forceReload || !window.DocManagerCache.filtersLoadedByRpc) {
           const pseudoDocs = [];
-          (payload.distinct_specialties || []).forEach(s => pseudoDocs.push({ Specialty_ID: s, DoctorType_ID: '' }));
-          (payload.distinct_types || []).forEach(t => pseudoDocs.push({ Specialty_ID: '', DoctorType_ID: t }));
+          (payload.distinct_hcp_types || []).forEach(h => pseudoDocs.push({ HCP_Type_ID: h, Specialty_ID: '', DoctorType_ID: '' }));
+          (payload.distinct_specialties || []).forEach(s => pseudoDocs.push({ HCP_Type_ID: '', Specialty_ID: s, DoctorType_ID: '' }));
+          (payload.distinct_types || []).forEach(t => pseudoDocs.push({ HCP_Type_ID: '', Specialty_ID: '', DoctorType_ID: t }));
           window.renderFilterDropdowns(pseudoDocs);
           window.DocManagerCache.filtersLoadedByRpc = true;
         }
@@ -954,8 +1086,10 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
 
     const smartSearchInput = document.getElementById('smartDocSearchInput');
     const rawSearchVal = smartSearchInput ? smartSearchInput.value.trim().toLowerCase() : '';
+    const hcpEl = document.getElementById('filterDocHcpType');
     const specEl = document.getElementById('filterDocSpecialty');
     const typeEl = document.getElementById('filterDocType');
+    const selectedHcps = hcpEl && hcpEl.tomselect ? hcpEl.tomselect.getValue() : [];
     const selectedSpecs = specEl && specEl.tomselect ? specEl.tomselect.getValue() : [];
     const selectedTypes = typeEl && typeEl.tomselect ? typeEl.tomselect.getValue() : [];
 
@@ -970,6 +1104,12 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
           const term = searchTerms[i];
           q = q.or(`Doc_Name.ilike.%${term}%,Doc_Name_TH.ilike.%${term}%`);
         }
+      }
+      if (Array.isArray(selectedHcps)) {
+        const validHcps = selectedHcps.filter(v => v && String(v).trim() !== '');
+        if (validHcps.length > 0) q = q.in('HCP_Type_ID', validHcps);
+      } else if (selectedHcps && String(selectedHcps).trim() !== '') {
+        q = q.eq('HCP_Type_ID', selectedHcps);
       }
       if (Array.isArray(selectedSpecs)) {
         const validSpecs = selectedSpecs.filter(v => v && String(v).trim() !== '');
@@ -1176,7 +1316,20 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       ? window.highlightDocSearchText(rawDocNameTh, searchVal) 
       : rawDocNameTh;
 
+    const rawHcpId = d.HCP_Type_ID || d.HCP_Type || '';
+    const isPhyHcp = window.isPhysicianHcp(rawHcpId);
+    const hcpTypeShow = rawHcpId ? window.getHcpTypeText(rawHcpId, '') : '';
+    const hcpInlineBadge = (!isPhyHcp && hcpTypeShow && hcpTypeShow !== '-')
+      ? `<span class="cx-hcp-inline-chip" title="${_escAttr(hcpTypeShow)}">${hcpTypeShow}</span>`
+      : '';
+
     const specialtyShow = window.getSpecialtyText(d.Specialty_ID || d.Specialty, d.Specialty);
+    const primarySpecBadge = (specialtyShow && specialtyShow !== '-')
+      ? `<span class="badge badge-soft-product">${specialtyShow}</span>`
+      : ((!isPhyHcp && hcpTypeShow && hcpTypeShow !== '-')
+          ? `<span class="badge cx-badge-hcp-alt">${hcpTypeShow}</span>`
+          : `<span class="text-muted small">-</span>`);
+
     const rawDocTypeShow = window.getDoctorTypeText(d.DoctorType_ID || d.Type, d.Type);
     const docTypeSubHtml = (rawDocTypeShow && rawDocTypeShow !== '-')
       ? `<div class="cx-doc-type-sub" title="${_escAttr(rawDocTypeShow)}">${rawDocTypeShow}</div>`
@@ -1189,22 +1342,39 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       ? window.highlightDocSearchText(rawHospName, searchVal)
       : rawHospName;
 
-    // Secondary workplaces '+N' chip (from Workplaces_JSON)
+    // Secondary workplaces '+N' chip + Primary Hospital Position subtitle (from Workplaces_JSON)
     let wpMoreHtml = '';
+    let primaryPosSubHtml = '';
     try {
       const wpRaw = d.Workplaces_JSON || d.workplacesJson;
       if (wpRaw) {
         const wpArr = (typeof wpRaw === 'string') ? JSON.parse(wpRaw) : wpRaw;
-        if (Array.isArray(wpArr) && wpArr.length > 1) {
-          const uniqHids = [...new Set(wpArr.map(w => String(w.hospitalId || w.Hospital_ID || '').trim().toLowerCase()).filter(Boolean))];
-          const extraCnt = Math.max(0, uniqHids.length - 1);
-          if (extraCnt > 0) {
-            const allNames = uniqHids.map(hid => {
+        if (Array.isArray(wpArr) && wpArr.length > 0) {
+          const primWp = wpArr.find(w => w && (w.isPrimary === true || String(w.hospitalId || w.Hospital_ID || '').toLowerCase() === String(d.Hospital_ID || '').toLowerCase())) || wpArr[0];
+          const rawPrimPos = primWp ? (primWp.positionId || primWp.position || '') : '';
+          const primPosTxt = rawPrimPos ? window.getHospitalPositionText(rawPrimPos) : '';
+          if (primPosTxt && primPosTxt !== '-') {
+            primaryPosSubHtml = `<div class="cx-hosp-pos-sub" title="${_escAttr(primPosTxt)}"><i class="fa-solid fa-id-badge"></i><span>${primPosTxt}</span></div>`;
+          }
+
+          if (wpArr.length > 1) {
+            const seenH = new Set();
+            const wpSummaries = [];
+            wpArr.forEach(w => {
+              const hid = String(w.hospitalId || w.Hospital_ID || '').trim().toLowerCase();
+              if (!hid || seenH.has(hid)) return;
+              seenH.add(hid);
               const ho = allHosps.find(h => String(h.Hospital_ID).toLowerCase() === hid);
-              return ho ? window.getHospitalNameByLang(ho) : hid;
-            }).filter(Boolean).join(' · ');
-            const wpTip = (appLang === 'en' ? 'All workplaces: ' : 'สถานที่ทำงานทั้งหมด: ') + allNames;
-            wpMoreHtml = `<span class="cx-wp-more-chip" title="${_escAttr(wpTip)}">+${extraCnt}</span>`;
+              const hNm = ho ? window.getHospitalNameByLang(ho) : hid;
+              const pRaw = w.positionId || w.position || '';
+              const pTxt = pRaw ? window.getHospitalPositionText(pRaw) : '';
+              wpSummaries.push(pTxt ? `${hNm} (${pTxt})` : hNm);
+            });
+            const extraCnt = Math.max(0, wpSummaries.length - 1);
+            if (extraCnt > 0) {
+              const wpTip = (appLang === 'en' ? 'All workplaces: ' : 'สถานที่ทำงานทั้งหมด: ') + wpSummaries.join(' · ');
+              wpMoreHtml = `<span class="cx-wp-more-chip" title="${_escAttr(wpTip)}">+${extraCnt}</span>`;
+            }
           }
         }
       }
@@ -1239,14 +1409,14 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       ? `<button type="button" class="cx-row-add-visit-btn" onclick="event.stopPropagation(); window.goToQuickAddCallForDoc('${d.Doc_ID}'); return false;" title="${_escAttr(qVisitTip)}" aria-label="${_escAttr(qVisitTip)}"><svg viewBox="0 0 14 14" width="11" height="11" fill="none" aria-hidden="true"><path d="M7 2.2v9.6M2.2 7h9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>`
       : '';
 
-    const nameCellLink = `<a href="#" class="table-visit-link cx-doc-en-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;" title="${_escAttr(rawDocNameEn)}">${docNameEnShow}</a>`;
+    const nameCellLink = `<a href="#" class="table-visit-link cx-doc-en-link" onclick="event.stopPropagation(); window.openViewDoctorProfile('${d.Doc_ID}'); return false;" title="${_escAttr(rawDocNameEn)}">${docNameEnShow}</a>${hcpInlineBadge}`;
 
     htmlBuffer += `
       <tr onclick="window.openViewDoctorProfile('${d.Doc_ID}')" style="cursor: pointer;">
-        <td class="text-start ps-3">${nameCellLink}</td>
+        <td class="text-start ps-3"><div class="cx-doc-name-wrap">${nameCellLink}</div></td>
         <td class="text-start fw-medium text-secondary cx-doc-th-cell" title="${_escAttr(rawDocNameTh)}">${docNameThShow}</td>
-        <td class="text-center"><div class="cx-doc-spec-stack"><span class="badge badge-soft-product">${specialtyShow}</span>${docTypeSubHtml}</div></td>
-        <td class="text-start cx-td-hosp text-secondary"><div class="cx-hosp-cell-inner"><small class="cx-hosp-ellipsis" title="${_escAttr(rawHospName)}"><span>${hospNameShow}</span></small>${wpMoreHtml}</div></td>
+        <td class="text-center"><div class="cx-doc-spec-stack">${primarySpecBadge}${docTypeSubHtml}</div></td>
+        <td class="text-start cx-td-hosp text-secondary"><div class="cx-hosp-cell-stack"><div class="cx-hosp-cell-inner"><small class="cx-hosp-ellipsis" title="${_escAttr(rawHospName)}"><span>${hospNameShow}</span></small>${wpMoreHtml}</div>${primaryPosSubHtml}</div></td>
         <td class="text-center">${consentHtml}</td>
         <td class="text-center" data-cx-lv-doc="${_escAttr(docIdKey)}">${lvHtml}</td>
         <td class="text-center">
@@ -1357,6 +1527,7 @@ window.clearDoctorFilters = function() {
   if (typeof window.updateDocKpiCards === 'function') {
     window.updateDocKpiCards();
   }
+  clearTs('filterDocHcpType');
   clearTs('filterDocSpecialty');
   clearTs('filterDocType');
   if (typeof window.clearCxColumnFilters === 'function') {
@@ -1543,7 +1714,7 @@ window.switchDoctorProfileTab = function(btnOrTarget, targetPaneId) {
 window.clearWorkplaceContainer = function(containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
-  const selects = container.querySelectorAll('.hospital-select');
+  const selects = container.querySelectorAll('.hospital-select, .wp-position-select');
   selects.forEach(s => { if (s.tomselect) s.tomselect.destroy(); });
   container.innerHTML = '';
 };
@@ -1551,9 +1722,12 @@ window.clearWorkplaceContainer = function(containerId) {
 window.removeWorkplaceRow = function(btn) {
   const container = btn.closest('#workplaceContainerEdit, #workplaceContainerAdd');
   const row = btn.closest('.workplace-row');
-  const sel = row.querySelector('.hospital-select');
-  if (sel && sel.tomselect) sel.tomselect.destroy();
-  row.remove();
+  if (row) {
+    row.querySelectorAll('.hospital-select, .wp-position-select').forEach(sel => {
+      if (sel && sel.tomselect) sel.tomselect.destroy();
+    });
+    row.remove();
+  }
 
   if (container) {
     window.renderDashedAddWorkplaceTile(container.id);
@@ -1572,10 +1746,10 @@ window.getSelectedHospitalIds = function(containerId, currentSelectId) {
   return selectedIds;
 };
 
- window.addWorkplaceRow = function(containerId, radioGroupName, hospId = '', isPrimary = false) {
+window.addWorkplaceRow = function(containerId, radioGroupName, hospId = '', isPrimary = false, positionVal = '') {
   const container = document.getElementById(containerId);
   if (!container) return;
-  
+
   const oldTile = container.querySelector('.dashed-add-wp-tile');
   if (oldTile) oldTile.remove();
 
@@ -1584,10 +1758,15 @@ window.getSelectedHospitalIds = function(containerId, currentSelectId) {
   const primaryText = isEN ? 'Primary' : 'หลัก';
   const setPrimaryText = isEN ? 'Set Primary' : 'ตั้งเป็นหลัก';
   const selectPlaceholder = isEN ? 'Search workplace or hospital...' : 'ค้นหาหรือเลือกสถานที่ปฏิบัติงาน...';
+  const posPlaceholder = isEN
+    ? 'Position in this hospital (Optional — select or type)...'
+    : 'ตำแหน่งใน รพ. นี้ (ไม่บังคับ — เลือกหรือพิมพ์เพิ่ม)...';
 
   const row = document.createElement('div');
-  row.className = 'workplace-row cx-wp-edit-row d-flex align-items-center mb-2 w-100';
-  const selectId = 'hosp_sel_' + Math.random().toString(36).substr(2, 9);
+  row.className = 'workplace-row cx-wp-edit-card mb-2 w-100';
+  const randKey = Math.random().toString(36).substr(2, 9);
+  const selectId = 'hosp_sel_' + randKey;
+  const posSelectId = 'hosp_pos_' + randKey;
 
   const usedHospIds = window.getSelectedHospitalIds(containerId, selectId);
 
@@ -1601,27 +1780,44 @@ window.getSelectedHospitalIds = function(containerId, currentSelectId) {
     }
   });
 
-  const checked = isPrimary ? 'checked' : ''; 
+  let posOptionsHtml = `<option value="">${posPlaceholder}</option>` + window.getOptionsHtml('Hospital Position', '');
+  const cleanPosVal = String(positionVal || '').trim();
+  if (cleanPosVal && !posOptionsHtml.includes(`value="${cleanPosVal.replace(/"/g, '&quot;')}"`)) {
+    const customPosLbl = window.getHospitalPositionText(cleanPosVal) || cleanPosVal;
+    posOptionsHtml += `<option value="${cleanPosVal.replace(/"/g, '&quot;')}" selected>${customPosLbl}</option>`;
+  }
+
+  const checked = isPrimary ? 'checked' : '';
   row.innerHTML = `
-    <div class="text-primary fs-5 opacity-50 ps-2 pe-3 flex-shrink-0 mt-1 wp-icon" style="transition: all 0.2s;">
-      <i class="fa-solid fa-hospital"></i> 
+    <div class="cx-wp-edit-top d-flex align-items-center gap-2 w-100">
+      <div class="cx-wp-edit-ic wp-icon flex-shrink-0">
+        <i class="fa-regular fa-hospital"></i>
+      </div>
+      <div class="flex-grow-1 min-w-0 d-flex gap-2 align-items-center wp-box-container">
+        <div class="flex-grow-1 min-w-0">
+          <select class="hospital-select" id="${selectId}" required>${optionsHtml}</select>
+        </div>
+        <div class="flex-shrink-0">
+          <input type="radio" class="btn-check primary-radio" name="${radioGroupName}" id="radio_${selectId}" value="true" ${checked} required autocomplete="off" onchange="window.updatePrimaryWorkplaceHighlight('${containerId}')">
+          <label class="btn btn-wp-primary-toggle cursor-pointer" for="radio_${selectId}">
+            <i class="fa-solid fa-circle-check check-icon me-1"></i>
+            <span class="lbl-text-primary" data-i18n="lbl_primary">${primaryText}</span>
+            <span class="lbl-text-set" data-i18n="lbl_set_primary">${setPrimaryText}</span>
+          </label>
+        </div>
+        <div class="flex-shrink-0">
+          <button type="button" class="btn-wp-delete-icon" onclick="window.removeWorkplaceRow(this); setTimeout(() => window.updatePrimaryWorkplaceHighlight('${containerId}'), 50);" title="${isEN ? 'Remove Workplace' : 'ลบสถานที่ทำงาน'}">
+            <i class="fa-regular fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
     </div>
-    <div class="flex-grow-1 min-w-0 bg-transparent border-0 d-flex gap-2 align-items-center wp-box-container" style="transition: all 0.2s;">
+    <div class="cx-wp-edit-pos-row d-flex align-items-center gap-2">
+      <span class="cx-wp-pos-ic" title="${isEN ? 'Hospital Position (Optional)' : 'ตำแหน่งใน รพ. (ไม่บังคับ)'}">
+        <i class="fa-solid fa-id-badge"></i>
+      </span>
       <div class="flex-grow-1 min-w-0">
-        <select class="hospital-select" id="${selectId}" required>${optionsHtml}</select>
-      </div>
-      <div class="flex-shrink-0">
-        <input type="radio" class="btn-check primary-radio" name="${radioGroupName}" id="radio_${selectId}" value="true" ${checked} required autocomplete="off" onchange="window.updatePrimaryWorkplaceHighlight('${containerId}')">
-        <label class="btn btn-wp-primary-toggle cursor-pointer" for="radio_${selectId}">
-          <i class="fa-solid fa-circle-check check-icon me-1"></i>
-          <span class="lbl-text-primary" data-i18n="lbl_primary">${primaryText}</span>
-          <span class="lbl-text-set" data-i18n="lbl_set_primary">${setPrimaryText}</span>
-        </label>
-      </div>
-      <div class="flex-shrink-0">
-        <button type="button" class="btn-wp-delete-icon ms-1" onclick="window.removeWorkplaceRow(this); setTimeout(() => window.updatePrimaryWorkplaceHighlight('${containerId}'), 50);" title="Remove Workplace">
-          <i class="fa-solid fa-trash-can"></i>
-        </button>
+        <select class="wp-position-select" id="${posSelectId}">${posOptionsHtml}</select>
       </div>
     </div>
   `;
@@ -1633,6 +1829,17 @@ window.getSelectedHospitalIds = function(containerId, currentSelectId) {
       placeholder: selectPlaceholder, allowEmptyOption: true, dropdownParent: 'body'
     });
     if (!hospId) ts.clear(true);
+
+    const tsPos = new TomSelect(`#${posSelectId}`, {
+      create: true,
+      persist: false,
+      searchField: ["text"],
+      placeholder: posPlaceholder,
+      allowEmptyOption: true,
+      dropdownParent: 'body'
+    });
+    if (cleanPosVal) tsPos.setValue(cleanPosVal, true);
+    else tsPos.clear(true);
   }
 
   window.renderDashedAddWorkplaceTile(containerId);
@@ -1672,10 +1879,16 @@ window.extractWorkplaces = function(containerId) {
   rows.forEach(row => {
     const hospSelect = row.querySelector('.hospital-select');
     const primaryRadio = row.querySelector('.primary-radio');
+    const posSelect = row.querySelector('.wp-position-select');
     if (hospSelect && primaryRadio) {
       const hospId = hospSelect.value;
       const isPrimary = primaryRadio.checked;
-      if (hospId) workplaces.push({ hospitalId: hospId, isPrimary: isPrimary });
+      const posVal = posSelect ? String(posSelect.value || '').trim() : '';
+      if (hospId) {
+        const wpObj = { hospitalId: hospId, isPrimary: isPrimary };
+        if (posVal) wpObj.positionId = posVal;
+        workplaces.push(wpObj);
+      }
     }
   });
   return workplaces;
@@ -1688,12 +1901,21 @@ window.openAddDoctorView = function() {
   if (document.getElementById('addDoctorForm')) document.getElementById('addDoctorForm').reset();
   
   const clearTs = (id) => { const el = document.getElementById(id); if (el && el.tomselect) el.tomselect.clear(); };
+  if (typeof window.syncDocCustomFieldLabels === 'function') window.syncDocCustomFieldLabels();
   clearTs('docTitle');
+  clearTs('docHcpType');
   clearTs('docSpecialty');
   clearTs('docType');
 
+  const defHcpId = (typeof window.getDefaultPhysicianHcpId === 'function') ? window.getDefaultPhysicianHcpId() : '';
+  const hcpAddEl = document.getElementById('docHcpType');
+  if (defHcpId && hcpAddEl) {
+    if (hcpAddEl.tomselect) hcpAddEl.tomselect.setValue(defHcpId, true);
+    else hcpAddEl.value = defHcpId;
+  }
+
   window.clearWorkplaceContainer('workplaceContainerAdd');
-  window.addWorkplaceRow('workplaceContainerAdd', 'primaryWpAdd', '', true);
+  window.addWorkplaceRow('workplaceContainerAdd', 'primaryWpAdd', '', true, '');
   window.switchDoctorView('doctorAddView');
 };
 
@@ -1830,6 +2052,11 @@ window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId =
       items.push(`<strong>${isEN ? 'Name (TH)' : 'ชื่อ (TH)'}:</strong> ${data.Doc_Name_TH}`);
       highlightField('editDocNameTh');
     }
+    if (data.HCP_Type_ID) {
+      const hcpText = (typeof window.getHcpTypeText === 'function') ? window.getHcpTypeText(data.HCP_Type_ID, data.HCP_Type_ID) : data.HCP_Type_ID;
+      items.push(`<strong>${isEN ? 'HCP Type' : 'ประเภทบุคลากร'}:</strong> ${hcpText}`);
+      highlightField('editDocHcpType');
+    }
     if (data.Specialty_ID) {
       const specText = (typeof window.getSpecialtyText === 'function') ? window.getSpecialtyText(data.Specialty_ID, data.Specialty_ID) : data.Specialty_ID;
       items.push(`<strong>${isEN ? 'Specialty' : 'ความเชี่ยวชาญ'}:</strong> ${specText}`);
@@ -1837,7 +2064,7 @@ window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId =
     }
     if (data.DoctorType_ID) {
       const typeText = (typeof window.getDoctorTypeText === 'function') ? window.getDoctorTypeText(data.DoctorType_ID, data.DoctorType_ID) : data.DoctorType_ID;
-      items.push(`<strong>${isEN ? 'Type' : 'ประเภท'}:</strong> ${typeText}`);
+      items.push(`<strong>${isEN ? 'Role / Influence' : 'บทบาท / อิทธิพล'}:</strong> ${typeText}`);
       highlightField('editDocType');
     }
     if (data.Status) {
@@ -1890,7 +2117,7 @@ window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId =
     }
   });
 
-  ['editDocTitle', 'editDocSpecialty', 'editDocType'].forEach(id => {
+  ['editDocTitle', 'editDocHcpType', 'editDocSpecialty', 'editDocType'].forEach(id => {
     const el = document.getElementById(id);
     if (el && el.tomselect) {
       if (isReadOnly) el.tomselect.disable();
@@ -1912,7 +2139,7 @@ window.renderPendingDcrChanges = function(requestedDataJson, targetContainerId =
       addTile.style.opacity = isReadOnly ? '0.4' : '1';
     }
 
-    const hospSelects = container.querySelectorAll('.hospital-select');
+    const hospSelects = container.querySelectorAll('.hospital-select, .wp-position-select');
     hospSelects.forEach(s => {
       if (s.tomselect) {
         if (isReadOnly) s.tomselect.disable();
@@ -1980,11 +2207,19 @@ window.openEditDoctorView = async function(id) {
   setVal('editDocEmail', d.Email || d.email);
   setVal('editDocMobile', d.Mobile || d.mobile);
 
+  if (typeof window.syncDocCustomFieldLabels === 'function') window.syncDocCustomFieldLabels();
   const setTs = (elementId, val) => {
     const el = document.getElementById(elementId);
-    if (el && el.tomselect && val) el.tomselect.setValue(val, true);
+    if (!el) return;
+    if (el.tomselect) {
+      if (val) el.tomselect.setValue(val, true);
+      else el.tomselect.clear(true);
+    } else {
+      el.value = val || '';
+    }
   };
   setTs('editDocTitle', d.Title_ID || d.Title);
+  setTs('editDocHcpType', d.HCP_Type_ID || d.HCP_Type || window.getDefaultPhysicianHcpId());
   setTs('editDocSpecialty', d.Specialty_ID || d.Specialty);
   setTs('editDocType', d.DoctorType_ID || d.Type);
 
@@ -2017,16 +2252,16 @@ window.openEditDoctorView = async function(id) {
 
   parsedWp.sort((a, b) => (b.isPrimary === true) - (a.isPrimary === true));
 
-  if(parsedWp.length > 0) {
+  if (parsedWp.length > 0) {
     parsedWp.forEach(wp => {
       if (typeof window.addWorkplaceRow === 'function') {
-        window.addWorkplaceRow('workplaceContainerEdit', 'primaryWpEdit', wp.hospitalId, wp.isPrimary);
+        window.addWorkplaceRow('workplaceContainerEdit', 'primaryWpEdit', wp.hospitalId, wp.isPrimary, wp.positionId || wp.position || '');
       }
     });
   } else {
     if (typeof window.addWorkplaceRow === 'function') {
       const fallbackHospId = d.Hospital_ID || d.hospitalId || '';
-      window.addWorkplaceRow('workplaceContainerEdit', 'primaryWpEdit', fallbackHospId, true);
+      window.addWorkplaceRow('workplaceContainerEdit', 'primaryWpEdit', fallbackHospId, true, '');
     }
   }
 
@@ -2048,7 +2283,9 @@ window.openEditDoctorView = async function(id) {
   const isEN = String(rawLang).toLowerCase().includes('en');
   const primaryBadgeText = isEN ? 'Primary' : 'หลัก';
 
+  if (typeof window.syncDocCustomFieldLabels === 'function') window.syncDocCustomFieldLabels();
   const titleText = window.getTitleText(d.Title_ID || d.title_id || d.Title);
+  const hcpTypeText = window.getHcpTypeText(d.HCP_Type_ID || d.HCP_Type, isEN ? 'Physician' : 'แพทย์');
   const specText = window.getSpecialtyText(d.Specialty_ID || d.Specialty);
   const typeText = window.getDoctorTypeText(d.DoctorType_ID || d.Type);
 
@@ -2088,6 +2325,7 @@ window.openEditDoctorView = async function(id) {
   }
 
   if (document.getElementById('viewDocTitle')) document.getElementById('viewDocTitle').value = titleText;
+  if (document.getElementById('viewDocHcpType')) document.getElementById('viewDocHcpType').value = hcpTypeText;
   if (document.getElementById('viewDocNameEn')) document.getElementById('viewDocNameEn').value = d.Doc_Name || d.nameEn || '-';
   if (document.getElementById('viewDocNameTh')) document.getElementById('viewDocNameTh').value = d.Doc_Name_TH || '-';
   if (document.getElementById('viewDocSpecialty')) document.getElementById('viewDocSpecialty').value = specText;
@@ -2115,28 +2353,36 @@ window.openEditDoctorView = async function(id) {
 
   parsedWp.sort((a, b) => (b.isPrimary === true) - (a.isPrimary === true));
 
-  const premiumWpTemplate = (hospName, isPrimary) => {
+  const premiumWpTemplate = (hospName, isPrimary, posText) => {
     const stateCls = isPrimary ? 'is-primary' : 'is-secondary';
     const subBadge = isPrimary
       ? `<span class="cx-wp-primary-pill"><i class="fa-solid fa-circle-check"></i><span>${primaryBadgeText}</span></span>`
       : `<span class="cx-wp-secondary-pill">${isEN ? 'Secondary' : 'รอง'}</span>`;
+    const posLineHtml = (posText && posText !== '-')
+      ? `<div class="cx-wp-view-pos"><i class="fa-solid fa-id-badge"></i><span>${posText}</span></div>`
+      : '';
     return `
     <div class="cx-wp-view-card ${stateCls}">
       <div class="cx-wp-view-ic"><i class="fa-regular fa-hospital"></i></div>
-      <div class="cx-wp-view-name text-truncate" title="${String(hospName || '-').replace(/"/g, '&quot;')}">${hospName}</div>
+      <div class="cx-wp-view-body min-w-0 flex-grow-1">
+        <div class="cx-wp-view-name text-truncate" title="${String(hospName || '-').replace(/"/g, '&quot;')}">${hospName}</div>
+        ${posLineHtml}
+      </div>
       ${subBadge}
     </div>
     `;
   };
 
-  if(parsedWp.length > 0) {
+  if (parsedWp.length > 0) {
     parsedWp.forEach(wp => {
       const hospObj = (window.DocManagerCache.hospitals || []).find(h => String(h.Hospital_ID).toLowerCase() === String(wp.hospitalId).toLowerCase());
-      wpHTML += premiumWpTemplate(window.getHospitalNameByLang(hospObj), wp.isPrimary);
+      const rawPos = wp.positionId || wp.position || '';
+      const posShow = rawPos ? window.getHospitalPositionText(rawPos) : '';
+      wpHTML += premiumWpTemplate(window.getHospitalNameByLang(hospObj), wp.isPrimary, posShow);
     });
   } else {
     const hospObj = (window.DocManagerCache.hospitals || []).find(h => String(h.Hospital_ID).toLowerCase() === String(d.Hospital_ID || d.hospitalId).toLowerCase());
-    wpHTML = premiumWpTemplate(window.getHospitalNameByLang(hospObj), true);
+    wpHTML = premiumWpTemplate(window.getHospitalNameByLang(hospObj), true, '');
   }
 
   if (document.getElementById('viewWorkplaceContainer')) {
@@ -2178,10 +2424,11 @@ window.handleAddDoctor = async function(e) {
   const whoUpdated = crmUser ? (crmUser.Email || crmUser.Rep_Name || "User") : "Unknown";
 
   const payload = {
-    Title_ID: document.getElementById('docTitle').value, 
+    Title_ID: document.getElementById('docTitle').value,
+    HCP_Type_ID: document.getElementById('docHcpType') ? document.getElementById('docHcpType').value : '',
     Doc_Name: document.getElementById('docNameEn').value.trim(),
     Doc_Name_TH: document.getElementById('docNameTh').value.trim(),
-    Specialty_ID: document.getElementById('docSpecialty').value, 
+    Specialty_ID: document.getElementById('docSpecialty').value,
     DoctorType_ID: document.getElementById('docType').value,    
     Hospital_ID: primaryHospId, 
     Workplaces_JSON: JSON.stringify(workplaces), 
@@ -2227,7 +2474,8 @@ window.handleAddDoctor = async function(e) {
   const whoUpdated = crmUser ? (crmUser.Email || crmUser.Rep_Name || "User") : "Unknown";
 
   const payload = {
-    Title_ID: document.getElementById('editDocTitle').value, 
+    Title_ID: document.getElementById('editDocTitle').value,
+    HCP_Type_ID: document.getElementById('editDocHcpType') ? document.getElementById('editDocHcpType').value : '',
     Doc_Name: document.getElementById('editDocNameEn').value.trim(),
     Doc_Name_TH: document.getElementById('editDocNameTh').value.trim(),
     Specialty_ID: document.getElementById('editDocSpecialty').value,
@@ -3409,17 +3657,20 @@ window.syncDocLoadingText = function() {
 
 window.getDoctorTotalActiveFilterCount = function() {
   const searchVal = document.getElementById('smartDocSearchInput') ? document.getElementById('smartDocSearchInput').value.trim() : '';
+  const hcpEl = document.getElementById('filterDocHcpType');
   const specEl = document.getElementById('filterDocSpecialty');
   const typeEl = document.getElementById('filterDocType');
+  const hcpVal = hcpEl && hcpEl.tomselect ? hcpEl.tomselect.getValue() : [];
   const specVal = specEl && specEl.tomselect ? specEl.tomselect.getValue() : [];
   const typeVal = typeEl && typeEl.tomselect ? typeEl.tomselect.getValue() : [];
+  const hcpCnt = (Array.isArray(hcpVal) ? hcpVal.filter(Boolean).length : (hcpVal ? 1 : 0));
   const specCnt = (Array.isArray(specVal) ? specVal.filter(Boolean).length : (specVal ? 1 : 0));
   const typeCnt = (Array.isArray(typeVal) ? typeVal.filter(Boolean).length : (typeVal ? 1 : 0));
   const statusCnt = window.docStatusFilter ? 1 : 0;
   const consentCnt = window.docConsentFilter ? 1 : 0;
   const recencyCnt = window.docVisitRecencyFilter ? 1 : 0;
   const colCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('doctors') : 0;
-  return (searchVal ? 1 : 0) + specCnt + typeCnt + statusCnt + consentCnt + recencyCnt + colCnt;
+  return (searchVal ? 1 : 0) + hcpCnt + specCnt + typeCnt + statusCnt + consentCnt + recencyCnt + colCnt;
 };
 
 window.syncDoctorResetBtn = function() {
@@ -3671,11 +3922,17 @@ window.initDoctorPage = async function(forceReload = false) {
     if (window.DocManagerCache && window.DocManagerCache.indexLoaded) {
       const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'th';
       const selectTitleText = (appLang === 'en') ? 'Select Title' : 'เลือกคำนำหน้า';
+      const selectHcpText = (appLang === 'en') ? 'Select HCP Type' : 'เลือกประเภทบุคลากร';
       const selectSpecText = (appLang === 'en') ? 'Select Specialty' : 'เลือกความเชี่ยวชาญ';
-      const selectTypeText = (appLang === 'en') ? 'Select Type' : 'เลือกประเภท';
+      const selectTypeText = (appLang === 'en') ? 'Select Role / Influence' : 'เลือกบทบาท / อิทธิพล';
+
+      if (typeof window.syncDocCustomFieldLabels === 'function') window.syncDocCustomFieldLabels();
 
       window.updateTomSelect('docTitle', window.getOptionsHtml('Title', selectTitleText), selectTitleText);
       window.updateTomSelect('editDocTitle', window.getOptionsHtml('Title', selectTitleText), selectTitleText);
+
+      window.updateTomSelect('docHcpType', window.getOptionsHtml('HCP Type', selectHcpText), selectHcpText);
+      window.updateTomSelect('editDocHcpType', window.getOptionsHtml('HCP Type', selectHcpText), selectHcpText);
 
       window.updateTomSelect('docSpecialty', window.getOptionsHtml('Specialty', selectSpecText), selectSpecText);
       window.updateTomSelect('editDocSpecialty', window.getOptionsHtml('Specialty', selectSpecText), selectSpecText);
@@ -3689,14 +3946,19 @@ window.initDoctorPage = async function(forceReload = false) {
       window.toggleDoctorStatusText(editToggle);
     }
 
-    const editWpContainer = document.getElementById('workplaceContainerEdit');
-    if (editWpContainer) {
-      const editWpData = window.extractWorkplaces('workplaceContainerEdit');
-      if (editWpData.length > 0) {
-        window.clearWorkplaceContainer('workplaceContainerEdit');
-        editWpData.forEach(wp => window.addWorkplaceRow('workplaceContainerEdit', 'primaryWpEdit', wp.hospitalId, wp.isPrimary));
+    if (typeof window.syncDocCustomFieldLabels === 'function') window.syncDocCustomFieldLabels();
+
+    ['workplaceContainerAdd', 'workplaceContainerEdit'].forEach(cid => {
+      const wpC = document.getElementById(cid);
+      if (wpC && wpC.querySelectorAll('.workplace-row').length > 0) {
+        const rName = (cid === 'workplaceContainerEdit') ? 'primaryWpEdit' : 'primaryWpAdd';
+        const wpData = window.extractWorkplaces(cid);
+        if (wpData.length > 0) {
+          window.clearWorkplaceContainer(cid);
+          wpData.forEach(wp => window.addWorkplaceRow(cid, rName, wp.hospitalId, wp.isPrimary, wp.positionId || wp.position || ''));
+        }
       }
-    }
+    });
 
     const editView = document.getElementById('doctorEditView');
     const editDocIdEl = document.getElementById('editDocId');
@@ -3729,6 +3991,12 @@ window.getOptionsHtml = function(typeName, defaultText) {
     if (target === 'type' || target === 'doctortype') {
       return name === 'type' || name === 'doctortype' || name === 'doctor type' || name === 'doctor_type';
     }
+    if (target === 'hcp type' || target === 'hcptype' || target === 'hcp_type') {
+      return name === 'hcp type' || name === 'hcptype' || name === 'hcp_type';
+    }
+    if (target === 'hospital position' || target === 'hospitalposition' || target === 'position' || target === 'hospital_position') {
+      return name === 'hospital position' || name === 'hospitalposition' || name === 'position' || name === 'hospital_position';
+    }
     return name === target;
   });
 
@@ -3758,24 +4026,17 @@ window.getOptionsHtml = function(typeName, defaultText) {
 // ==========================================
 window.updatePrimaryWorkplaceHighlight = function(containerId) {
   const container = document.getElementById(containerId);
-  if(!container) return;
-  
+  if (!container) return;
+
   const rows = container.querySelectorAll('.workplace-row');
   rows.forEach(row => {
     const radio = row.querySelector('.primary-radio');
-    const box = row.querySelector('.wp-box-container');
+    const isPrim = !!(radio && radio.checked);
+    row.classList.toggle('is-primary-card', isPrim);
     const icon = row.querySelector('.wp-icon');
-    
-    box.className = 'flex-grow-1 min-w-0 bg-transparent border-0 d-flex gap-2 align-items-center wp-box-container';
-    box.style.borderLeft = '';
-    box.style.boxShadow = 'none';
-    
-    if(radio && radio.checked) {
-      icon.classList.remove('opacity-50');
-      icon.classList.add('opacity-100');
-    } else {
-      icon.classList.remove('opacity-100');
-      icon.classList.add('opacity-50');
+    if (icon) {
+      icon.classList.toggle('opacity-100', isPrim);
+      icon.classList.toggle('opacity-50', !isPrim);
     }
   });
 };
