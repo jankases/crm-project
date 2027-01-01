@@ -10630,3 +10630,762 @@ table.cx-grouped-table thead th.cx-th-static {
     flex: 1.3 1 auto !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.29 PHARMAPULSE FULL INNER MODALS + CALENDAR EQUAL ROWS + DOCTORS INSIGHT
+   1. Fixes Edit Visit feature active states (#section*.has-data-* > button)
+      & e-Detailing icon rose color & History pill padding
+   2. Harmonizes all 6 inner Visit Modals (#lastVisitHistoryModal, #gpsDrawerModal,
+      #signatureModal, #samplesDrawerModal, #attachmentsDrawerModal, #mediaDrawerModal
+      & #mediaPresentationModal) to PharmaPulse soft-pastel capsule theme
+   3. Fixes Calendar equal week row heights (--cx-cal-weeks), distinct weekday
+      header divider (#dbe4f0) & fixed-width .cx-fc-ev-ico (zero Rep tag overlap)
+   4. Styles Doctors v7.29 Missing Consent KPI card & Coverage/Recency Quick Pills
+   ============================================================================ */
+
+/* --- 1. FIX VISIT FORM FEATURE BUTTONS & HISTORY PILL --- */
+#visitFormView .feature-item-col.has-data-gps,
+#visitFormView .feature-item-col.has-data-sig,
+#visitFormView .feature-item-col.has-data-samples,
+#visitFormView .feature-item-col.has-data-attach {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+#visitFormView .feature-item-col.has-data-gps > button.feature-action-btn-lg,
+#visitFormView button.feature-action-btn-lg.has-data-gps {
+  background: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #047857 !important;
+  font-weight: 700 !important;
+}
+#visitFormView .feature-item-col.has-data-gps > button.feature-action-btn-lg i,
+#visitFormView button.feature-action-btn-lg.has-data-gps i {
+  color: #059669 !important;
+}
+
+#visitFormView .feature-item-col.has-data-sig > button.feature-action-btn-lg,
+#visitFormView button.feature-action-btn-lg.has-data-sig {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+}
+#visitFormView .feature-item-col.has-data-sig > button.feature-action-btn-lg i,
+#visitFormView button.feature-action-btn-lg.has-data-sig i {
+  color: #2563eb !important;
+}
+
+#visitFormView .feature-item-col.has-data-samples > button.feature-action-btn-lg,
+#visitFormView button.feature-action-btn-lg.has-data-samples {
+  background: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #b45309 !important;
+  font-weight: 700 !important;
+}
+#visitFormView .feature-item-col.has-data-samples > button.feature-action-btn-lg i,
+#visitFormView button.feature-action-btn-lg.has-data-samples i {
+  color: #d97706 !important;
+}
+
+#visitFormView .feature-item-col.has-data-attach > button.feature-action-btn-lg,
+#visitFormView button.feature-action-btn-lg.has-data-attach {
+  background: #f5f3ff !important;
+  border-color: #c4b5fd !important;
+  color: #6d28d9 !important;
+  font-weight: 700 !important;
+}
+#visitFormView .feature-item-col.has-data-attach > button.feature-action-btn-lg i,
+#visitFormView button.feature-action-btn-lg.has-data-attach i {
+  color: #7c3aed !important;
+}
+
+#visitFormView .btn-edetailing-touch > i,
+#visitFormView .btn-edetailing-touch i {
+  color: #be123c !important;
+}
+#visitFormView .btn-edetailing-touch:hover > i,
+#visitFormView .btn-edetailing-touch:hover i {
+  color: #9f1239 !important;
+}
+
+/* Override Bootstrap .p-0 on History button so capsule pill padding renders crisply */
+#visitFormView .cx-visit-history-pill,
+#visitFormView button[onclick*="lastVisitHistoryModal"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 24px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  color: #1d4ed8 !important;
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  text-decoration: none !important;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.06) !important;
+  transition: all 0.14s ease !important;
+}
+#visitFormView .cx-visit-history-pill:hover,
+#visitFormView button[onclick*="lastVisitHistoryModal"]:hover {
+  background: #dbeafe !important;
+  border-color: #93c5fd !important;
+  color: #1e40af !important;
+}
+#visitFormView .cx-visit-history-pill i,
+#visitFormView button[onclick*="lastVisitHistoryModal"] i {
+  margin-right: 0 !important;
+  font-size: 0.69rem !important;
+  color: #2563eb !important;
+}
+
+/* --- 2. ALL 6 INNER VISIT MODALS — PHARMAPULSE SOFT-PASTEL CHROME --- */
+#lastVisitHistoryModal .modal-content,
+#gpsDrawerModal .modal-content,
+#signatureModal .modal-content,
+#samplesDrawerModal .modal-content,
+#attachmentsDrawerModal .modal-content,
+#mediaDrawerModal .modal-content {
+  border-radius: 20px !important;
+  border: 1px solid #d8e2f0 !important;
+  background: #ffffff !important;
+  box-shadow:
+    0 24px 52px -14px rgba(15, 23, 42, 0.22),
+    0 4px 16px rgba(37, 99, 235, 0.06) !important;
+  overflow: hidden !important;
+}
+
+/* Balanced dialog widths (prevents huge empty 800px boxes on desktop) */
+#gpsDrawerModal .modal-dialog { max-width: 440px !important; }
+#lastVisitHistoryModal .modal-dialog { max-width: 500px !important; }
+#samplesDrawerModal .modal-dialog { max-width: 560px !important; }
+#attachmentsDrawerModal .modal-dialog { max-width: 600px !important; }
+#mediaDrawerModal .modal-dialog { max-width: 600px !important; }
+#signatureModal .modal-dialog { max-width: 640px !important; }
+
+/* Crisp 28x28px SVG '×' close button across all 6 inner modals */
+#lastVisitHistoryModal .modal-header .btn-close,
+#gpsDrawerModal .modal-header .btn-close,
+#signatureModal .modal-header .btn-close,
+#samplesDrawerModal .modal-header .btn-close,
+#attachmentsDrawerModal .modal-header .btn-close,
+#mediaDrawerModal .modal-header .btn-close {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 13px 13px !important;
+  opacity: 0.9 !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease !important;
+}
+#lastVisitHistoryModal .modal-header .btn-close:hover,
+#gpsDrawerModal .modal-header .btn-close:hover,
+#signatureModal .modal-header .btn-close:hover,
+#samplesDrawerModal .modal-header .btn-close:hover,
+#attachmentsDrawerModal .modal-header .btn-close:hover,
+#mediaDrawerModal .modal-header .btn-close:hover {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23be123c' stroke-width='2.1' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") !important;
+  opacity: 1 !important;
+  transform: scale(1.04) !important;
+}
+
+/* Compact 52x52px soft-pastel hero icon tiles (replaces oversized 72x72px fs-1 circles) */
+#gpsDrawerModal .modal-header .rounded-circle,
+#signatureModal .modal-header .rounded-circle,
+#samplesDrawerModal .modal-header .rounded-circle,
+#attachmentsDrawerModal .modal-header .rounded-circle {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 16px !important;
+  margin-bottom: 10px !important;
+}
+#gpsDrawerModal .modal-header .rounded-circle i,
+#signatureModal .modal-header .rounded-circle i,
+#samplesDrawerModal .modal-header .rounded-circle i,
+#attachmentsDrawerModal .modal-header .rounded-circle i {
+  font-size: 1.32rem !important;
+}
+#gpsDrawerModal .modal-header .rounded-circle {
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%) !important;
+  border: 1.5px solid #bfdbfe !important;
+  color: #2563eb !important;
+  box-shadow: 0 6px 14px -4px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+#signatureModal .modal-header .rounded-circle {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
+  border: 1.5px solid #a7f3d0 !important;
+  color: #059669 !important;
+  box-shadow: 0 6px 14px -4px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+#samplesDrawerModal .modal-header .rounded-circle {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+  border: 1.5px solid #fde68a !important;
+  color: #d97706 !important;
+  box-shadow: 0 6px 14px -4px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+#attachmentsDrawerModal .modal-header .rounded-circle {
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%) !important;
+  border: 1.5px solid #ddd6fe !important;
+  color: #7c3aed !important;
+  box-shadow: 0 6px 14px -4px rgba(124, 58, 237, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+#gpsDrawerModal .modal-header,
+#signatureModal .modal-header,
+#samplesDrawerModal .modal-header,
+#attachmentsDrawerModal .modal-header {
+  padding: 18px 20px 12px 20px !important;
+  background: #f8fbff !important;
+  border-bottom: 1px solid #e2eaf6 !important;
+}
+#gpsDrawerModal .modal-header h5,
+#signatureModal .modal-header h5,
+#samplesDrawerModal .modal-header h5,
+#attachmentsDrawerModal .modal-header h5 {
+  font-size: 1.04rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.2px !important;
+}
+#gpsDrawerModal .modal-body,
+#samplesDrawerModal .modal-body,
+#attachmentsDrawerModal .modal-body {
+  padding: 16px 20px 20px 20px !important;
+}
+
+/* Primary Pill CTA inside GPS, Samples & Attachments modals (replaces chunky py-3 rounded-16 blocks) */
+#gpsDrawerModal #btnGpsCheckin,
+#samplesDrawerModal .modal-body > button.btn-premium-primary,
+#attachmentsDrawerModal .modal-body > label.btn-premium-primary {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 20px !important;
+  margin-bottom: 14px !important;
+  border-radius: 999px !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+}
+#gpsDrawerModal #btnGpsCheckin i,
+#samplesDrawerModal .modal-body > button.btn-premium-primary i,
+#attachmentsDrawerModal .modal-body > label.btn-premium-primary i {
+  font-size: 0.9rem !important;
+}
+#gpsDrawerModal #btnGpsCheckin:hover:not(:disabled),
+#samplesDrawerModal .modal-body > button.btn-premium-primary:hover,
+#attachmentsDrawerModal .modal-body > label.btn-premium-primary:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #1d4ed8 !important;
+  transform: translateY(-1px) !important;
+}
+
+/* GPS Checked-in state -> Soft Mint Pastel Pill matching form badge */
+#gpsDrawerModal #btnGpsCheckin.btn-success {
+  background: #ecfdf5 !important;
+  border: 1.5px solid #6ee7b7 !important;
+  color: #047857 !important;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.12) !important;
+}
+#gpsDrawerModal #btnGpsCheckin.btn-success i {
+  color: #059669 !important;
+}
+
+/* Inner soft slate containers inside GPS, Samples & Attachments */
+#gpsDrawerModal .modal-body > .bg-light,
+#samplesDrawerModal .modal-body > .bg-light,
+#attachmentsDrawerModal .modal-body > .bg-light {
+  background: #f8fbff !important;
+  border: 1px solid #e2eaf6 !important;
+  border-radius: 14px !important;
+  padding: 13px !important;
+}
+#gpsDrawerModal #gpsMapContainer {
+  border: 1px solid #d8e2f0 !important;
+  border-radius: 14px !important;
+  height: 200px !important;
+  margin-bottom: 12px !important;
+}
+#gpsDrawerModal #visitLat,
+#gpsDrawerModal #visitLng {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem !important;
+  color: #0f172a !important;
+}
+#gpsDrawerModal #btnOpenGoogleMaps {
+  border-radius: 999px !important;
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+  padding: 2px 10px !important;
+}
+#gpsDrawerModal #btnOpenGoogleMaps:hover {
+  background: #dbeafe !important;
+  color: #1e40af !important;
+}
+
+/* Modal 1: #lastVisitHistoryModal */
+#lastVisitHistoryModal .modal-header {
+  padding: 13px 18px !important;
+  background: #f8fbff !important;
+  border-bottom: 1px solid #e2eaf6 !important;
+}
+#lastVisitHistoryModal .modal-title {
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+#lastVisitHistoryModal .modal-title i {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+}
+#lastVisitHistoryModal #lastVisitHistoryBox {
+  padding: 14px 16px 16px 16px !important;
+  background: #ffffff !important;
+}
+#lastVisitHistoryModal #lastVisitHistoryBox > .card {
+  background: #f8fbff !important;
+  border: 1px solid #e2eaf6 !important;
+  border-radius: 15px !important;
+  box-shadow: none !important;
+}
+#lastVisitHistoryModal #lastVisitHistoryBox .card-body {
+  padding: 14px 16px !important;
+}
+#lastVisitHistoryModal #lastVisitDetails {
+  margin-left: 0 !important;
+  background: #ffffff !important;
+  border: 1px solid #dce5f2 !important;
+  border-radius: 11px !important;
+  padding: 10px 12px !important;
+  font-size: 0.85rem !important;
+  color: #1e293b !important;
+}
+#lastVisitHistoryModal #lastVisitNextAction {
+  margin-left: 0 !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  border-radius: 11px !important;
+  padding: 10px 12px !important;
+  font-size: 0.85rem !important;
+  color: #9f1239 !important;
+}
+.cx-hist-empty-box {
+  padding: 26px 16px;
+  text-align: center;
+  background: #f8fbff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+}
+.cx-hist-empty-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  margin: 0 auto 8px auto;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cx-hist-empty-txt {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* Modal 3: #signatureModal */
+#signatureModal .modal-body {
+  padding: 14px 20px 18px 20px !important;
+}
+#signatureModal .modal-body > .border-2 {
+  height: 270px !important;
+  border: 2px dashed #cbd5e1 !important;
+  border-radius: 16px !important;
+  background: #fcfdff !important;
+}
+#signatureModal .modal-body button[onclick*="clearModalCanvas"],
+#signatureModal .modal-body button[data-bs-dismiss="modal"],
+#signatureModal .modal-body button[onclick*="saveSignatureFromModal"] {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+#signatureModal .modal-body button[onclick*="clearModalCanvas"] i,
+#signatureModal .modal-body button[onclick*="saveSignatureFromModal"] i {
+  font-size: 0.82rem !important;
+  margin-right: 0 !important;
+}
+#signatureModal .modal-body button[onclick*="clearModalCanvas"] {
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+}
+#signatureModal .modal-body button[onclick*="clearModalCanvas"]:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+#signatureModal .modal-body button[data-bs-dismiss="modal"] {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+}
+#signatureModal .modal-body button[data-bs-dismiss="modal"]:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+#signatureModal .modal-body button[onclick*="saveSignatureFromModal"] {
+  padding: 0 22px !important;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+#signatureModal .modal-body button[onclick*="saveSignatureFromModal"]:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #1d4ed8 !important;
+}
+
+/* Modal 4: #samplesDrawerModal rows */
+.cx-sample-row {
+  background: #ffffff !important;
+  border: 1px solid #dce5f2 !important;
+  border-radius: 12px !important;
+  padding: 6px 8px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025) !important;
+}
+.cx-sample-select,
+.cx-sample-qty {
+  height: 38px !important;
+  min-height: 38px !important;
+  border-radius: 10px !important;
+  border: 1px solid #d0dbe8 !important;
+  background-color: #ffffff !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
+  box-shadow: none !important;
+}
+.cx-sample-qty {
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+}
+.cx-sample-select:focus,
+.cx-sample-qty:focus {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+.cx-sample-del-btn {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+  font-size: 0.85rem !important;
+  transition: all 0.14s ease !important;
+}
+.cx-sample-del-btn:hover {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+
+/* Modal 5: #attachmentsDrawerModal preview cards & soft-rose delete badge */
+#attachmentPreviewContainer > div > .position-relative {
+  background: #ffffff !important;
+  border: 1px solid #dce5f2 !important;
+  border-radius: 14px !important;
+  padding: 8px !important;
+}
+.cx-att-del-btn {
+  top: -6px !important;
+  right: -6px !important;
+  width: 26px !important;
+  height: 26px !important;
+  background: #fff1f2 !important;
+  border: 1.5px solid #fecdd3 !important;
+  color: #be123c !important;
+  font-size: 0.74rem !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10) !important;
+  z-index: 10 !important;
+  transition: all 0.14s ease !important;
+}
+.cx-att-del-btn:hover {
+  background: #e11d48 !important;
+  border-color: #be123c !important;
+  color: #ffffff !important;
+  transform: scale(1.08);
+}
+
+/* Modal 6: #mediaDrawerModal & #mediaPresentationModal */
+#mediaDrawerModal .modal-header {
+  padding: 13px 18px !important;
+  background: #f8fbff !important;
+  border-bottom: 1px solid #e2eaf6 !important;
+}
+.cx-modal-hdr-tile.is-rose {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cx-media-count-pill {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.cx-media-item-card {
+  padding: 11px 13px;
+  background: #f8fbff;
+  border: 1px solid #dce5f2;
+  border-radius: 14px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cx-media-item-card:hover {
+  background: #ffffff;
+  border-color: #93c5fd;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+}
+.cx-media-ic-tile {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cx-media-item-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 2px;
+}
+.cx-media-type-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+.cx-media-act-pill {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+.cx-media-act-pill.is-present {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22) !important;
+}
+.cx-media-act-pill.is-present:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+}
+.cx-media-act-pill.is-preview {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+.cx-media-act-pill.is-preview:hover {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+#mediaPresentationModal .modal-header {
+  background: #0f172a !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  padding: 8px 16px !important;
+}
+#mediaPresentationModal #pdfControls .btn {
+  border-radius: 999px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+}
+#mediaPresentationModal #mediaTimerBadge {
+  border-radius: 999px !important;
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  font-size: 0.78rem !important;
+}
+
+/* --- 3. CALENDAR EQUAL WEEK ROW HEIGHTS + DISTINCT HEADER + ICON SPACING --- */
+#visitCalendarZone {
+  padding: 8px 12px 12px 12px !important;
+}
+
+/* Distinct soft header tint & crisp bottom divider so SUN-SAT never merges with Row 1 */
+#calendar .fc-col-header-cell {
+  background: #f8fbff !important;
+  border-bottom: 1px solid #dbe4f0 !important;
+}
+#calendar .fc-scrollgrid-section-header > th {
+  border-bottom: 1px solid #dbe4f0 !important;
+}
+#calendar .fc-col-header-cell-cushion {
+  padding: 6px 2px 5px 2px !important;
+  color: #475569 !important;
+}
+
+/* Uniform crisp grid border tone across top & bottom week rows */
+#calendar .fc-theme-standard td,
+#calendar .fc-theme-standard th,
+#calendar .fc-scrollgrid-section > td,
+#calendar .fc-scrollgrid-section > th {
+  border-color: #dfe7f2 !important;
+}
+
+/* Lock strictly equal week row heights in Month view on Desktop / iPad (>= 768px) */
+@media (min-width: 768px) {
+  #calendar .fc-dayGridMonth-view .fc-daygrid-body,
+  #calendar .fc-dayGridMonth-view .fc-scrollgrid-sync-table {
+    width: 100% !important;
+    height: 100% !important;
+    table-layout: fixed !important;
+  }
+  #calendar .fc-dayGridMonth-view .fc-scrollgrid-sync-table tbody tr {
+    height: calc(100% / var(--cx-cal-weeks, 5)) !important;
+  }
+  #calendar .fc-dayGridMonth-view .fc-daygrid-day {
+    overflow: hidden !important;
+  }
+}
+
+/* Fixed-width icon box so icons NEVER collide with or overlap [T04] / [Mgr BKK] Rep tags */
+.cx-fc-ev-ico {
+  flex: 0 0 13px !important;
+  width: 13px !important;
+  min-width: 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.63rem !important;
+  line-height: 1 !important;
+  margin-right: 1px !important;
+}
+.cx-fc-ev-inner {
+  gap: 4px !important;
+}
+#calendar .fc-event.cx-cal-bar-ev .cx-fc-rep-tag,
+#calendar .cx-cal-dot-ev .cx-fc-rep-tag {
+  flex-shrink: 0 !important;
+}
+
+/* --- 4. DOCTORS v7.29: MISSING CONSENT KPI CARD + COVERAGE QUICK PILLS --- */
+.kpi-border-rose,
+.kpi-card-elevated.kpi-border-rose {
+  border: 1px solid #cbd5e1 !important;
+  border-left: 4px solid #e11d48 !important;
+}
+.kpi-card-elevated.active-missing {
+  background: #fff1f2 !important;
+  border-color: #fda4af !important;
+  border-left: 4px solid #be123c !important;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.14) !important;
+}
+.cx-kpi-ic-rose {
+  background: #fff1f2 !important;
+  color: #e11d48 !important;
+  border: 1px solid #fecdd3 !important;
+}
+.cx-text-rose {
+  color: #be123c !important;
+}
+
+/* Quick Filter Pills inside Doctors Topbar Insight */
+.cx-qf-pill .cx-qf-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 5px;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.07);
+  color: inherit;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.cx-qf-pill.cx-qf-novisit.active,
+.cx-qf-pill.cx-qf-novisit90.active {
+  background: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #92400e !important;
+}
+.cx-qf-pill.cx-qf-novisit.active .cx-qf-cnt,
+.cx-qf-pill.cx-qf-novisit90.active .cx-qf-cnt {
+  background: rgba(217, 119, 6, 0.16);
+  color: #92400e;
+}
+.cx-qf-pill.cx-qf-inactive.active {
+  background: #fff1f2 !important;
+  border-color: #fda4af !important;
+  color: #be123c !important;
+}
