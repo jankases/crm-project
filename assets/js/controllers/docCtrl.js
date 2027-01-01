@@ -59,6 +59,8 @@ window.rowsPerPage = 20;
 window.currentDocPage = 1;
 window.docRowsPerPage = 20;
 window.docStatusFilter = '';
+window.docConsentFilter = '';
+window.docVisitRecencyFilter = '';
 
 window._isDocInitRunning = false;
 window.isDocInitialLoading = true;
@@ -756,6 +758,9 @@ window.saveDocFilterState = function() {
     search: document.getElementById('smartDocSearchInput') ? document.getElementById('smartDocSearchInput').value : '',
     specialties: specEl && specEl.tomselect ? specEl.tomselect.getValue() : [],
     types: typeEl && typeEl.tomselect ? typeEl.tomselect.getValue() : [],
+    status: window.docStatusFilter || '',
+    consent: window.docConsentFilter || '',
+    recency: window.docVisitRecencyFilter || '',
     page: window.currentDocPage || 1
   };
 };
@@ -778,6 +783,9 @@ window.restoreDocFilterState = function() {
     typeEl.tomselect.setValue(sf.types, true);
   }
 
+  if (sf.status !== undefined) window.docStatusFilter = sf.status;
+  if (sf.consent !== undefined) window.docConsentFilter = sf.consent;
+  if (sf.recency !== undefined) window.docVisitRecencyFilter = sf.recency;
   if (sf.page) window.currentDocPage = sf.page;
 };
 
@@ -828,7 +836,7 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
       const colHospIds = (docColF.hospital || []).filter(Boolean);
       const colStatuses = (docColF.status || []).filter(Boolean);
 
-      const rpcRes = await sb.rpc('rpc_doctors_page', {
+      const rpcBaseParams = {
         p_role_mode: scRpc.roleMode,
         p_rep_id: scRpc.repId || null,
         p_bu_id: scRpc.buId || null,
@@ -846,7 +854,17 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
         p_hospital_ids: colHospIds.length > 0 ? colHospIds : null,
         p_doc_ids: colDocIds.length > 0 ? colDocIds : null,
         p_statuses: colStatuses.length > 0 ? colStatuses : null
-      });
+      };
+
+      let rpcRes = await sb.rpc('rpc_doctors_page', Object.assign({}, rpcBaseParams, {
+        p_consent_filter: window.docConsentFilter || null,
+        p_visit_recency: window.docVisitRecencyFilter || null
+      }));
+
+      // Seamless backward-compat fallback if DB still has old 17-param signature
+      if (rpcRes && rpcRes.error && (rpcRes.error.code === 'PGRST202' || rpcRes.error.code === '42883' || rpcRes.error.code === 'PGRST203')) {
+        rpcRes = await sb.rpc('rpc_doctors_page', rpcBaseParams);
+      }
 
       if (!rpcRes.error && rpcRes.data) {
         window._rpcScopeReady = true;
@@ -859,8 +877,26 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
           active: payload.kpi_active || 0,
           inactive: payload.kpi_inactive || 0,
           pendingDcr: payload.kpi_pending_dcr || 0,
+          missingConsent: (payload.kpi_missing_consent !== undefined) ? (payload.kpi_missing_consent || 0) : null,
+          visited6m: (payload.kpi_visited_6m !== undefined) ? (payload.kpi_visited_6m || 0) : null,
+          noVisit6m: (payload.kpi_no_visit_6m !== undefined) ? (payload.kpi_no_visit_6m || 0) : null,
+          noVisit90d: (payload.kpi_no_visit_90d !== undefined) ? (payload.kpi_no_visit_90d || 0) : null,
           pendingIds: []
         };
+        // Pre-seed lastVisitMap directly from RPC row.last_visit_date (instant paint, zero extra query!)
+        let crmU = null;
+        try { crmU = JSON.parse(sessionStorage.getItem('crmUser')); } catch (e) {}
+        const curOwnerId = crmU ? String(crmU.Rep_ID || crmU.id || crmU.User_ID || '').trim() : '';
+        if (window.DocManagerCache.lastVisitOwnerId !== curOwnerId || !window.DocManagerCache.lastVisitMap) {
+          window.DocManagerCache.lastVisitOwnerId = curOwnerId;
+          window.DocManagerCache.lastVisitMap = {};
+        }
+        window.globalDoctors.forEach(r => {
+          if (r && ('last_visit_date' in r)) {
+            const dk = String(r.Doc_ID || r.id || '').trim().toLowerCase();
+            if (dk) window.DocManagerCache.lastVisitMap[dk] = r.last_visit_date || null;
+          }
+        });
         if (forceReload || !window.DocManagerCache.filtersLoadedByRpc) {
           const pseudoDocs = [];
           (payload.distinct_specialties || []).forEach(s => pseudoDocs.push({ Specialty_ID: s, DoctorType_ID: '' }));
@@ -927,6 +963,9 @@ window.loadDoctors = async function(forceReload = false, isBackground = false) {
         q = q.eq('Status', 'Active');
       } else if (window.docStatusFilter === 'Inactive') {
         q = q.eq('Status', 'Inactive');
+      }
+      if (window.docConsentFilter === 'MISSING') {
+        q = q.eq('Status', 'Active').or('Privacy_Policy.neq.Yes,Terms_of_Service.neq.Yes,Privacy_Policy.is.null,Terms_of_Service.is.null');
       }
       return q;
     };
@@ -1282,8 +1321,13 @@ window.clearDoctorFilters = function() {
     if (el && el.tomselect) el.tomselect.clear(true);
   };
   window.docStatusFilter = '';
+  window.docConsentFilter = '';
+  window.docVisitRecencyFilter = '';
   if (typeof window.updateDocStatCardActiveUI === 'function') {
     window.updateDocStatCardActiveUI('');
+  }
+  if (typeof window.updateDocKpiCards === 'function') {
+    window.updateDocKpiCards();
   }
   clearTs('filterDocSpecialty');
   clearTs('filterDocType');
@@ -3240,8 +3284,10 @@ window.getDoctorTotalActiveFilterCount = function() {
   const specCnt = (Array.isArray(specVal) ? specVal.filter(Boolean).length : (specVal ? 1 : 0));
   const typeCnt = (Array.isArray(typeVal) ? typeVal.filter(Boolean).length : (typeVal ? 1 : 0));
   const statusCnt = window.docStatusFilter ? 1 : 0;
+  const consentCnt = window.docConsentFilter ? 1 : 0;
+  const recencyCnt = window.docVisitRecencyFilter ? 1 : 0;
   const colCnt = (typeof window.getActiveCxFilterCount === 'function') ? window.getActiveCxFilterCount('doctors') : 0;
-  return (searchVal ? 1 : 0) + specCnt + typeCnt + statusCnt + colCnt;
+  return (searchVal ? 1 : 0) + specCnt + typeCnt + statusCnt + consentCnt + recencyCnt + colCnt;
 };
 
 window.syncDoctorResetBtn = function() {
@@ -4068,40 +4114,83 @@ document.addEventListener('DOMContentLoaded', function() {
 // ==========================================
 // 📊 DOCTOR KPI STRIP & QUICK STATUS FILTER (v6.2)
 // ==========================================
+window.ensureDocV729KpiCardsDOM = function() {
+  const cAct = document.getElementById('docKpiCardActive');
+  const cIna = document.getElementById('docKpiCardInactive');
+  if (cAct) cAct.classList.add('d-none');
+  if (cIna) cIna.classList.add('d-none');
+
+  if (!document.getElementById('docKpiCardMissingConsent')) {
+    const cPnd = document.getElementById('docKpiCardPendingDcr');
+    const host = cPnd ? cPnd.parentElement : document.querySelector('#doctorListView .cx-page-topbar > .d-flex:first-child');
+    if (host) {
+      const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+      const mcHtml =
+        '<div class="kpi-card-elevated kpi-border-rose kpi-card-clickable doc-kpi-card" id="docKpiCardMissingConsent" onclick="window.clickDocConsentCard(\'MISSING\')">' +
+          '<div class="kpi-icon-square cx-kpi-ic-rose"><i class="fa-solid fa-shield-halved"></i></div>' +
+          '<div class="d-flex flex-column justify-content-center overflow-hidden">' +
+            '<span class="kpi-label-text" id="docKpiMissingConsentLbl">' + (appLang === 'th' ? 'ขาด Consent' : 'Missing Consent') + '</span>' +
+            '<span class="kpi-value-text cx-text-rose" id="docKpiMissingConsent">-</span>' +
+          '</div>' +
+        '</div>';
+      host.insertAdjacentHTML('beforeend', mcHtml);
+    }
+  }
+};
+
 window.updateDocKpiCards = function() {
+  window.ensureDocV729KpiCardsDOM();
   const stats = (window.DocManagerCache && window.DocManagerCache.kpiStats) || null;
   const elTotal = document.getElementById('docKpiTotal');
   const elActive = document.getElementById('docKpiActive');
   const elPending = document.getElementById('docKpiPendingDcr');
   const elInactive = document.getElementById('docKpiInactive');
+  const elMissingConsent = document.getElementById('docKpiMissingConsent');
+
+  let _dTotalNum = 0, _dActiveNum = 0, _dPendNum = 0, _dInactNum = 0, _dMissConNum = 0;
+  const _isConsentYesKpi = (val) => val === true || /^(yes|true|1|y)$/i.test(String(val || '').trim());
 
   const hasRowsNow = (window.totalDoctorsCount || 0) > 0 || (Array.isArray(window.globalDoctors) && window.globalDoctors.length > 0);
   if (stats && !(stats.total === 0 && hasRowsNow)) {
-    if (elTotal) elTotal.innerText = stats.total;
-    if (elActive) elActive.innerText = stats.active;
-    if (elPending) elPending.innerText = stats.pendingDcr;
-    if (elInactive) elInactive.innerText = stats.inactive;
+    _dTotalNum = stats.total || 0;
+    _dActiveNum = stats.active || 0;
+    _dPendNum = stats.pendingDcr || 0;
+    _dInactNum = stats.inactive || 0;
+    if (stats.missingConsent !== null && stats.missingConsent !== undefined) {
+      _dMissConNum = stats.missingConsent;
+    } else {
+      const rowsNow = window.globalDoctors || [];
+      _dMissConNum = rowsNow.filter(r => String(r.Status || 'Active').trim() === 'Active' && !(_isConsentYesKpi(r.Privacy_Policy) && _isConsentYesKpi(r.Terms_of_Service))).length;
+    }
   } else {
     const rowsNow = window.globalDoctors || [];
     const pMap = (window.DocManagerCache && window.DocManagerCache.pendingDcrMap) || {};
-    const fbTotal = window.totalDoctorsCount || rowsNow.length;
-    const fbInactive = rowsNow.filter(r => String(r.Status || 'Active').trim() === 'Inactive').length;
-    const fbActive = rowsNow.length > 0 ? (rowsNow.length - fbInactive) : 0;
-    const fbPending = rowsNow.filter(r => pMap[String(r.Doc_ID || r.id || '').trim()]).length;
-    if (elTotal) elTotal.innerText = fbTotal;
-    if (elActive) elActive.innerText = fbActive;
-    if (elPending) elPending.innerText = fbPending;
-    if (elInactive) elInactive.innerText = fbInactive;
+    _dTotalNum = window.totalDoctorsCount || rowsNow.length;
+    _dInactNum = rowsNow.filter(r => String(r.Status || 'Active').trim() === 'Inactive').length;
+    _dActiveNum = rowsNow.length > 0 ? (rowsNow.length - _dInactNum) : _dTotalNum;
+    _dPendNum = rowsNow.filter(r => pMap[String(r.Doc_ID || r.id || '').trim()]).length;
+    _dMissConNum = rowsNow.filter(r => String(r.Status || 'Active').trim() === 'Active' && !(_isConsentYesKpi(r.Privacy_Policy) && _isConsentYesKpi(r.Terms_of_Service))).length;
   }
-  const _dTotalNum = elTotal ? (parseInt(elTotal.innerText, 10) || 0) : 0;
-  const _dActiveNum = elActive ? (parseInt(elActive.innerText, 10) || 0) : 0;
-  const _dPendNum = elPending ? (parseInt(elPending.innerText, 10) || 0) : 0;
-  const _dInactNum = elInactive ? (parseInt(elInactive.innerText, 10) || 0) : 0;
+
+  if (elTotal) elTotal.innerText = _dTotalNum;
+  if (elActive) elActive.innerText = _dActiveNum;
+  if (elPending) elPending.innerText = _dPendNum;
+  if (elInactive) elInactive.innerText = _dInactNum;
+  if (elMissingConsent) elMissingConsent.innerText = _dMissConNum;
+
+  const appLang = (typeof window.getCurrentAppLang === 'function') ? window.getCurrentAppLang() : 'en';
+  const mcCard = document.getElementById('docKpiCardMissingConsent');
+  if (mcCard) {
+    mcCard.setAttribute('title', appLang === 'th'
+      ? `กรองแพทย์ Active ที่ยังขาดความยินยอม PDPA (${_dMissConNum.toLocaleString()} รายการ)`
+      : `Filter Active doctors missing Privacy Policy or Terms of Service (${_dMissConNum.toLocaleString()})`);
+  }
+
   if (typeof window.updateCxRailBadges === 'function') {
     window.updateCxRailBadges('doctor', _dPendNum);
   }
   if (typeof window.renderCxDoctorTopbarInsight === 'function') {
-    window.renderCxDoctorTopbarInsight(_dTotalNum, _dActiveNum, _dPendNum, _dInactNum);
+    window.renderCxDoctorTopbarInsight(_dTotalNum, _dActiveNum, _dPendNum, _dInactNum, stats);
   }
   if (typeof window.updateCxHeaderScopeChip === 'function') {
     window.updateCxHeaderScopeChip();
@@ -4114,31 +4203,94 @@ window.updateDocStatCardActiveUI = function(statusKey) {
   const cAct = document.getElementById('docKpiCardActive');
   const cPnd = document.getElementById('docKpiCardPendingDcr');
   const cIna = document.getElementById('docKpiCardInactive');
+  const cMis = document.getElementById('docKpiCardMissingConsent');
 
-  [cAll, cAct, cPnd, cIna].forEach(c => {
-    if (c) c.classList.remove('active-total', 'active-submitted', 'active-pending', 'active-inactive');
+  [cAll, cAct, cPnd, cIna, cMis].forEach(c => {
+    if (c) c.classList.remove('active-total', 'active-submitted', 'active-pending', 'active-inactive', 'active-missing');
   });
 
-  if (statusKey === 'Active') {
+  const st = (statusKey !== undefined ? statusKey : window.docStatusFilter) || '';
+  const con = window.docConsentFilter || '';
+  const rec = window.docVisitRecencyFilter || '';
+
+  if (con === 'MISSING' && cMis) {
+    cMis.classList.add('active-missing');
+  }
+  if (st === 'Active') {
     if (cAct) cAct.classList.add('active-submitted');
-  } else if (statusKey === 'DCR_PENDING') {
+  } else if (st === 'DCR_PENDING') {
     if (cPnd) cPnd.classList.add('active-pending');
-  } else if (statusKey === 'Inactive') {
+  } else if (st === 'Inactive') {
     if (cIna) cIna.classList.add('active-inactive');
-  } else {
+  } else if (!con && !rec) {
     if (cAll) cAll.classList.add('active-total');
   }
 };
 
 window.clickDocStatCard = function(statusKey) {
-  const nextStatus = (window.docStatusFilter === statusKey && statusKey !== '') ? '' : statusKey;
-  window.docStatusFilter = nextStatus;
+  if (statusKey === '') {
+    window.docStatusFilter = '';
+    window.docConsentFilter = '';
+    window.docVisitRecencyFilter = '';
+  } else {
+    const nextStatus = (window.docStatusFilter === statusKey) ? '' : statusKey;
+    window.docStatusFilter = nextStatus;
+    if (nextStatus === 'Inactive') {
+      window.docConsentFilter = '';
+      window.docVisitRecencyFilter = '';
+    }
+  }
   if (window.cxColFilters && window.cxColFilters.doctors) {
     window.cxColFilters.doctors.status = [];
     if (window._cxColFilterLabels && window._cxColFilterLabels.doctors) delete window._cxColFilterLabels.doctors.status;
   }
   if (typeof window.syncCxHeaderIndicators === 'function') window.syncCxHeaderIndicators('doctors');
-  window.updateDocStatCardActiveUI(nextStatus);
+  window.updateDocStatCardActiveUI(window.docStatusFilter);
+  if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
+  if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
+  window.currentDocPage = 1;
+  window.loadDoctors(true, true);
+};
+
+window.clickDocConsentCard = function(mode) {
+  const target = mode || 'MISSING';
+  window.docConsentFilter = (window.docConsentFilter === target) ? '' : target;
+  if (window.docConsentFilter && window.docStatusFilter === 'Inactive') {
+    window.docStatusFilter = '';
+  }
+  window.updateDocStatCardActiveUI(window.docStatusFilter);
+  if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
+  if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
+  window.currentDocPage = 1;
+  window.loadDoctors(true, true);
+};
+
+window.applyCxDoctorQuickFilter = function(key) {
+  const k = String(key || 'ALL').toUpperCase();
+  if (k === 'ALL') {
+    window.docStatusFilter = '';
+    window.docConsentFilter = '';
+    window.docVisitRecencyFilter = '';
+  } else if (k === 'NO_VISIT_6M' || k === 'NO_VISIT_90D' || k === 'VISITED_6M') {
+    window.docVisitRecencyFilter = (window.docVisitRecencyFilter === k) ? '' : k;
+    if (window.docVisitRecencyFilter && window.docStatusFilter === 'Inactive') {
+      window.docStatusFilter = '';
+    }
+  } else if (k === 'INACTIVE') {
+    const nextSt = (window.docStatusFilter === 'Inactive') ? '' : 'Inactive';
+    window.docStatusFilter = nextSt;
+    if (nextSt === 'Inactive') {
+      window.docConsentFilter = '';
+      window.docVisitRecencyFilter = '';
+    }
+    if (window.cxColFilters && window.cxColFilters.doctors) {
+      window.cxColFilters.doctors.status = [];
+      if (window._cxColFilterLabels && window._cxColFilterLabels.doctors) delete window._cxColFilterLabels.doctors.status;
+    }
+    if (typeof window.syncCxHeaderIndicators === 'function') window.syncCxHeaderIndicators('doctors');
+  }
+  window.updateDocStatCardActiveUI(window.docStatusFilter);
+  if (typeof window.updateDocKpiCards === 'function') window.updateDocKpiCards();
   if (typeof window.syncDoctorResetBtn === 'function') window.syncDoctorResetBtn();
   window.currentDocPage = 1;
   window.loadDoctors(true, true);
