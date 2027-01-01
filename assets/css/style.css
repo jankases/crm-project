@@ -12688,3 +12688,148 @@ button.cx-btn-plus-pill.cx-btn-plus-primary:hover .cx-plus-chip,
     padding-left: 0 !important;
   }
 }
+
+
+/* ============================================================================
+   ✨ v7.37 SMART DCR DIFF CHIPS & WORKPLACE PENDING POSITION PREVIEW
+   - Clean compact Pending DCR Summary card placed in Right Column (zero scrollbar!)
+   - Shows ONLY changed fields with crisp Old -> New & + Added Position pills
+   - Previews pending Position & pending Added/Removed Workplaces directly on
+     the Workplace card with a soft-amber 'Pending' tag before Admin approval
+   ============================================================================ */
+
+.cx-dcr-summary-card {
+  padding: 11px 14px !important;
+  border-radius: 14px !important;
+  background: #fffbeb !important;
+  border: 1px solid #fde68a !important;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.06) !important;
+}
+
+.cx-dcr-diff-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+  color: #1e293b;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.cx-dcr-diff-chip strong {
+  color: #334155;
+  font-weight: 700;
+}
+
+.cx-dcr-diff-chip .cx-dcr-old {
+  color: #94a3b8;
+  text-decoration: line-through;
+  font-weight: 600;
+}
+
+.cx-dcr-diff-chip .cx-dcr-arr {
+  font-size: 0.6rem;
+  color: #d97706;
+}
+
+.cx-dcr-diff-chip .cx-dcr-new {
+  color: #b45309;
+  font-weight: 800;
+}
+
+.cx-dcr-diff-chip.is-add {
+  background: #fefce8;
+  border-color: #fde047;
+}
+.cx-dcr-diff-chip.is-add .cx-dcr-new {
+  color: #047857;
+}
+
+.cx-dcr-diff-chip.is-remove {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+.cx-dcr-diff-chip.is-remove .cx-dcr-old {
+  color: #be123c;
+}
+
+.cx-dcr-no-diff {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #92400e;
+  opacity: 0.85;
+}
+
+/* Pending Position badge inside Profile Workplace card */
+.cx-wp-view-pos.is-pending {
+  background: #fffbeb !important;
+  border: 1px dashed #f59e0b !important;
+  color: #b45309 !important;
+}
+.cx-wp-view-pos.is-pending i {
+  color: #d97706 !important;
+}
+
+.cx-wp-view-pos.is-pending-del {
+  background: #fff1f2 !important;
+  border: 1px dashed #fda4af !important;
+  color: #be123c !important;
+  text-decoration: line-through;
+}
+.cx-wp-view-pos.is-pending-del i {
+  color: #e11d48 !important;
+}
+
+.cx-wp-pend-tag {
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  text-decoration: none !important;
+  display: inline-block;
+}
+
+/* Pending Added / Removed Workplace card states */
+.cx-wp-view-card.is-pending-add {
+  background: #fffdf5 !important;
+  border: 1.5px dashed #fcd34d !important;
+}
+.cx-wp-view-card.is-pending-add .cx-wp-view-ic {
+  border-color: #fde68a !important;
+  color: #d97706 !important;
+}
+
+.cx-wp-view-card.is-pending-remove {
+  background: #fff5f6 !important;
+  border: 1px dashed #fecdd3 !important;
+  opacity: 0.82;
+}
+
+.cx-wp-pend-pill {
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cx-wp-pend-pill.is-amber {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #b45309;
+}
+.cx-wp-pend-pill.is-remove {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+}
